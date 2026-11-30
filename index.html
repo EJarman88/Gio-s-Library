@@ -1227,7 +1227,7 @@ function goFloor(n,opt){
   if(S.case)closeSheet();closeModal();if(chal.on)quitChallenge();hideBubble();
   var f=$('fade');f.classList.add('on');
   setTimeout(function(){
-    lvl=n;document.body.classList.toggle('f2',n===2);
+    lvl=n;document.body.classList.toggle('f2',n===2);updateHeld();
     setView(n===2?'walk':((opt&&opt.view)||'walk'),0);
     walk.auto=null;walk.near2=null;if(walk.near)setNear(null);$('prompt').hidden=true;
     var st=opt&&opt.stairs;
@@ -1361,7 +1361,7 @@ function bkInfo(b){
 function updateHeld(){
   var h=$('held');
   if(!HELD){h.hidden=true;return;}
-  h.hidden=false;h.innerHTML='<span>Carrying:</span> <b>'+esc(HELD.t)+'</b><button data-act="putback">Put back</button>';
+  h.hidden=false;h.innerHTML='<span>Carrying:</span> <b>'+esc(HELD.t)+'</b>'+(lvl===2&&!walk.sit?'<button data-act="sitnear">Sit down</button>':'')+'<button data-act="putback">Put back</button>';
 }
 function coverTex(b){
   var cv=document.createElement('canvas');cv.width=256;cv.height=360;var c=cv.getContext('2d'),hh=hue(b.t);
@@ -1389,12 +1389,17 @@ function sitAt(k){
   var st=SEATS[k];walk.auto=null;walk.sit=true;walk.seat=k;
   walk.x=st.x;walk.z=st.z-st.sd*0.05;walk.yaw=st.sd>0?0:Math.PI;walk.pitch=-0.5;
   if(walk.near2){walk.near2=null;$('prompt').hidden=true;}
-  showTableBook(st);BK.tab='cover';BK.back=false;BK.sp=0;openBook();
+  updateHeld();showTableBook(st);BK.tab='cover';BK.back=false;BK.sp=0;openBook();
+}
+function sitNearest(){
+  if(lvl!==2||!HELD||walk.sit)return;
+  var best=0,bd=1e9;SEATS.forEach(function(st,k){var d=Math.hypot(st.x-walk.x,st.z-walk.z);if(d<bd){bd=d;best=k;}});
+  sitAt(best);
 }
 function standUp(){
   if(!walk.sit)return;var st=SEATS[walk.seat];walk.sit=false;
   walk.x=st.x;walk.z=st.zt+st.sd*1.25;walk.yaw=st.sd>0?Math.PI:0;walk.pitch=-0.03;
-  hideTableBook();if($('sheet').classList.contains('open'))closeSheet();
+  hideTableBook();updateHeld();if($('sheet').classList.contains('open'))closeSheet();
 }
 function openBook(){
   if(!HELD)return;
@@ -1776,6 +1781,7 @@ document.addEventListener('click',function(e){
   else if(a==='grab'){var gi=parseInt(t.getAttribute('data-i'),10);HELD=S.list[gi];BK={tab:'cover',back:false,sp:0,pred:{}};updateHeld();closeSheet();if(gio)gio.play('cheer');toast('Got it: '+HELD.t+'.');say('Great pick! Carry it up the stairs to the study hall and sit in any chair to examine it.',6500);}
   else if(a==='putback'){if(walk.sit)standUp();HELD=null;updateHeld();if($('sheet').classList.contains('open'))closeSheet();toast('Book put back on the shelf.');}
   else if(a==='stand')standUp();
+  else if(a==='sitnear')sitNearest();
   else if(a==='bktab'){BK.tab=t.getAttribute('data-k');renderBook();}
   else if(a==='bkflipcover'){BK.back=!BK.back;renderBook();}
   else if(a==='bkpage'){BK.sp=clamp(BK.sp+parseInt(t.getAttribute('data-d'),10),0,5);renderBook();}
