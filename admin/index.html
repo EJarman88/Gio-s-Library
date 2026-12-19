@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gio's Library admin</title>
+<style>
+body{margin:0;font-family:system-ui,sans-serif;background:#0d0820;color:#fff;padding:14px}
+h1{font-size:22px;color:#ffe27a;margin:0 0 10px}
+input,select{padding:10px;border-radius:10px;border:2px solid #4a3a8a;background:#120a2c;color:#fff;font-size:16px;margin:4px 4px 4px 0}
+button{border:0;border-radius:10px;padding:9px 12px;font-weight:800;background:#ffd54a;color:#2a1d52;margin:3px 3px 3px 0}
+button.d{background:#ff8a8a}
+.card{background:#1c1240;border:1px solid #4a3a8a;border-radius:14px;padding:12px;margin:10px 0}
+.t{font-weight:800;font-size:17px}.s{font-size:13px;color:#d9cffc;margin:3px 0}
+.tag{display:inline-block;border-radius:8px;padding:2px 8px;font-size:12px;font-weight:800;margin-right:6px;background:#2e2060}
+.tag.pending{background:#ff8f3b;color:#2a1d52}.tag.revoked{background:#ff8a8a;color:#2a1d52}.tag.soon{background:#ffd54a;color:#2a1d52}.tag.exp{background:#ff8a8a;color:#2a1d52}
+#msg{min-height:20px;font-weight:700;color:#7affc2}
+</style></head><body>
+<h1>Gio's Library: admin</h1>
+<div id="login"><input id="key" type="password" placeholder="Admin key"><button id="go">Log in</button></div>
+<div id="app" hidden>
+  <div id="msg"></div>
+  <div class="card"><div class="t">Add a household member</div>
+    <input id="nn" placeholder="Nickname" maxlength="20"><input id="pn" placeholder="PIN (4 to 8 numbers)" maxlength="8">
+    <select id="rl"><option value="kid">Kid</option><option value="parent">Parent</option><option value="guest">Guest</option></select>
+    <button id="add">Add</button></div>
+  <div id="list"></div>
+</div>
+<script src="../config.js"></script>
+<script>
+var API=(window.GIO_CONFIG&&GIO_CONFIG.api||'').replace(/\/$/,''),T='';
+function $(i){return document.getElementById(i)}
+function api(p,body){return fetch(API+p,{method:body?'POST':'GET',headers:{'content-type':'application/json',authorization:'Bearer '+T},body:body?JSON.stringify(body):undefined}).then(function(r){return r.json()})}
+function say(t){$('msg').textContent=t}
+function day(ms){return new Date(ms).toLocaleDateString()}
+$('go').onclick=function(){fetch(API+'/api/admin/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({key:$('key').value})}).then(function(r){return r.json()}).then(function(d){if(d.token){T=d.token;$('login').hidden=true;$('app').hidden=false;load();}else alert(d.error||'No')})};
+function act(id,what,body){return function(){if(what==='delete'&&!confirm('Delete this person?'))return;api('/api/admin/users/'+id+'/'+what,body||{}).then(function(d){say(d.ok?'Done.':(d.error||'Failed'));load();})}}
+function load(){api('/api/admin/users').then(function(d){var L=$('list');L.innerHTML='';(d.users||[]).forEach(function(u){
+ var c=document.createElement('div');c.className='card';
+ var days=u.expires_at?Math.ceil((u.expires_at-Date.now())/864e5):null;
+ var h='<div class="t">'+esc(u.nickname)+'</div><div class="s"><span class="tag '+u.status+'">'+u.status+'</span><span class="tag">'+u.role+'</span>'+(u.locked?'<span class="tag revoked">locked</span>':'')+(days!==null?(days<0?'<span class="tag exp">expired</span>':days<=14?'<span class="tag soon">'+days+' days left</span>':'<span class="tag">'+days+' days left</span>'):'')+'</div>';
+ if(u.role==='guest')h+='<div class="s">Card '+esc(u.card_no||'')+' · Sponsor: '+esc(u.sponsor_name||'')+' ('+esc(u.relation||'')+') · '+esc(u.contact||'')+(u.expires_at?' · Valid until '+day(u.expires_at):'')+'</div>';
+ c.innerHTML=h;
+ function b(t,f,cls){var x=document.createElement('button');x.textContent=t;if(cls)x.className=cls;x.onclick=f;c.appendChild(x)}
+ if(u.status==='pending')b('Approve',act(u.id,'approve'));
+ if(u.role==='guest'&&u.status!=='pending')b('Renew 90 days',act(u.id,'renew'));
+ if(u.locked)b('Unlock',act(u.id,'unlock'));
+ b('Reset PIN',function(){var p=prompt('New PIN (4 to 8 numbers)');if(p)act(u.id,'reset-pin',{pin:p})()});
+ if(u.status!=='revoked')b('Revoke',act(u.id,'revoke'),'d');
+ b('Delete',act(u.id,'delete'),'d');
+ L.appendChild(c)})})}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+$('add').onclick=function(){api('/api/admin/users',{nickname:$('nn').value,pin:$('pn').value,role:$('rl').value}).then(function(d){say(d.ok?'Added.':(d.error||'Failed'));if(d.ok){$('nn').value='';$('pn').value='';load();}})};
+</script></body></html>

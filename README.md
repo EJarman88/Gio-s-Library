@@ -1,8 +1,9 @@
 # Gio's Library
 
-3D household reading library (prototype front end). Walk the library, take a book, read it in the study hall, take the open-book quiz.
+A walkable library, game rooms and arcade for the family, with Gio the butler-librarian.
 
-- `index.html`: the app (Three.js scene, reader, quiz)
-- `books.js`: book files (text, stop-and-think prompts, quizzes)
+- `index.html`: the library. `rooms/`: club, game room and secret arcade. `admin/`: card and account admin.
+- `gio-auth.js`, `config.js`: login gate, library card view, live rooms, scores.
+- `worker/`: Cloudflare Worker (API, D1 database, live room Durable Object).
 
-Published with GitHub Pages from `main`. Backend (Cloudflare Worker) comes next; progress currently saves in the browser only.
+See `DEPLOY.md` to go live.
