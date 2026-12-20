@@ -19,6 +19,7 @@ canvas{display:block;border-radius:14px;box-shadow:0 0 28px #4fe3ff44}
 #card h2{margin:0 0 8px;font-size:13px;color:#8ff0ff;letter-spacing:3px}
 #card p{margin:8px 0;font-size:15px;line-height:1.4;color:#e6dcff}
 #go{margin-top:10px;border:0;border-radius:22px;background:#ffd54a;color:#2a1d52;font-weight:800;font-size:18px;padding:12px 30px}
+.padded #pad{display:none!important}
 </style></head><body>
 <div id="wrap"><canvas id="c"></canvas><div id="bar"><div id="pad"><button id="bUp" aria-label="Up">&#9650;</button><button id="bLt" aria-label="Left">&#9664;</button><button id="bDn" aria-label="Down">&#9660;</button><button id="bRt" aria-label="Right">&#9654;</button></div><button id="snd" aria-label="Sound">&#128266;</button></div></div>
 <div id="ov"><div id="card"><h1>BOOK-MAN</h1><h2>THE DEWEY CHASE</h2><p id="msg">Munch every page dot to clear the shelves. Dodge the ink drops! Grab a glowing bookmark and the ink dries up, so you can erase them. Arrow keys, WASD, swipe, or the pad.</p><p id="sc"></p><button id="go">Play</button></div></div>
@@ -50,7 +51,7 @@ var MAP=[
 var DX=[0,-1,0,1],DY=[-1,0,1,0],ORDER=[0,1,2,3];
 var cv=document.getElementById('c'),cx=cv.getContext('2d');
 var scale=1,dpr=Math.min(2,window.devicePixelRatio||1);
-function resize(){var coarse=window.matchMedia&&matchMedia('(pointer:coarse)').matches;var aw=window.innerWidth-8,ah=window.innerHeight-(coarse?140:56);scale=Math.min(aw/W,ah/H);cv.style.width=(W*scale)+'px';cv.style.height=(H*scale)+'px';cv.width=Math.round(W*scale*dpr);cv.height=Math.round(H*scale*dpr);}
+function resize(){var coarse=!window.__padded&&window.matchMedia&&matchMedia('(pointer:coarse)').matches;var aw=window.innerWidth-8,ah=window.innerHeight-(coarse?140:56);scale=Math.min(aw/W,ah/H);cv.style.width=(W*scale)+'px';cv.style.height=(H*scale)+'px';cv.width=Math.round(W*scale*dpr);cv.height=Math.round(H*scale*dpr);}
 window.addEventListener('resize',resize);resize();
 
 // ---------- audio ----------
@@ -299,4 +300,4 @@ document.getElementById('go').onclick=function(){newGame();};
 document.addEventListener('contextmenu',function(e){e.preventDefault();});
 window.__bm={get s(){return {score:score,lives:lives,level:level,state:state,dots:dotsLeft,pl:pl,gh:gh,frT:frT};},step:function(dt){update(dt);},start:newGame,dir:setDir,want:function(d){pl.want=d;},kill:function(){gh.forEach(function(g){g.st='pen';g.tRel=1e9;});},grid:function(){return grid;}};
 })();
-</script></body></html>
+</script><script>(function(){window.addEventListener('message',function(e){var m=e.data;if(!m||m.gio!=='pad')return;if(m.on!==undefined){window.__padded=!!m.on;document.documentElement.className=m.on?'padded':'';window.dispatchEvent(new Event('resize'));return;}try{window.dispatchEvent(new KeyboardEvent(m.down?'keydown':'keyup',{key:m.key,code:m.code,bubbles:true,cancelable:true}));}catch(x){}});})();</script></body></html>

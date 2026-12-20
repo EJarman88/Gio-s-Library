@@ -20,6 +20,7 @@ canvas{display:block;border-radius:14px;box-shadow:0 0 28px #ff6a2a55}
 #card h2{margin:0 0 8px;font-size:12px;color:#ffe27a;letter-spacing:2px}
 #card p{margin:8px 0;font-size:15px;line-height:1.4;color:#ffe9d2}
 #go{margin-top:10px;border:0;border-radius:22px;background:#ff8f3b;color:#3a1a05;font-weight:800;font-size:18px;padding:12px 30px}
+.padded #pad,.padded #jmp{display:none!important}
 </style></head><body>
 <div id="wrap"><canvas id="c"></canvas><div id="bar"><div id="pad"><button id="bUp" aria-label="Up">&#9650;</button><button id="bLt" aria-label="Left">&#9664;</button><button id="bDn" aria-label="Down">&#9660;</button><button id="bRt" aria-label="Right">&#9654;</button></div><button id="jmp">JUMP</button><button id="snd" aria-label="Sound">&#128266;</button></div></div>
 <div id="ov"><div id="card"><h1>DEWEY KONG</h1><h2>THE GREAT STACK CLIMB</h2><p id="msg">Stacks the gorilla is rolling books down the shelves! Climb the ladders, jump the books, and reach Gio at the top. Grab a date stamp to smash books. Arrows or WASD to move, Space to jump.</p><p id="sc"></p><button id="go">Play</button></div></div>
@@ -28,7 +29,7 @@ canvas{display:block;border-radius:14px;box-shadow:0 0 28px #ff6a2a55}
 var W=360,H=520,PI=Math.PI;
 var cv=document.getElementById('c'),cx=cv.getContext('2d');
 var scale=1,dpr=Math.min(2,window.devicePixelRatio||1);
-function resize(){var coarse=window.matchMedia&&matchMedia('(pointer:coarse)').matches;var aw=window.innerWidth-8,ah=window.innerHeight-(coarse?126:56);scale=Math.min(aw/W,ah/H);cv.style.width=(W*scale)+'px';cv.style.height=(H*scale)+'px';cv.width=Math.round(W*scale*dpr);cv.height=Math.round(H*scale*dpr);}
+function resize(){var coarse=!window.__padded&&window.matchMedia&&matchMedia('(pointer:coarse)').matches;var aw=window.innerWidth-8,ah=window.innerHeight-(coarse?126:56);scale=Math.min(aw/W,ah/H);cv.style.width=(W*scale)+'px';cv.style.height=(H*scale)+'px';cv.width=Math.round(W*scale*dpr);cv.height=Math.round(H*scale*dpr);}
 window.addEventListener('resize',resize);resize();
 
 // ---------- audio ----------
@@ -332,4 +333,4 @@ document.getElementById('go').onclick=function(){startGame();};
 document.addEventListener('contextmenu',function(e){e.preventDefault();});
 window.__dk={get s(){return {score:score,lives:lives,level:level,state:state,bonus:bonus,pl:pl,books:books.length,stampT:stampT};},step:function(dt){update(dt);},start:startGame,keys:keys,L:function(){return L;},books:function(){return books;},setPl:function(o){for(var k in o)pl[k]=o[k];},spawn:spawnBook,noThrow:function(){throwT=1e9;}};
 })();
-</script></body></html>
+</script><script>(function(){window.addEventListener('message',function(e){var m=e.data;if(!m||m.gio!=='pad')return;if(m.on!==undefined){window.__padded=!!m.on;document.documentElement.className=m.on?'padded':'';window.dispatchEvent(new Event('resize'));return;}try{window.dispatchEvent(new KeyboardEvent(m.down?'keydown':'keyup',{key:m.key,code:m.code,bubbles:true,cancelable:true}));}catch(x){}});})();</script></body></html>

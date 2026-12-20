@@ -18,6 +18,7 @@ canvas{display:block;border-radius:14px;box-shadow:0 0 28px #52ffa855}
 #card h2{margin:0 0 8px;font-size:12px;color:#c58bff;letter-spacing:2px}
 #card p{margin:8px 0;font-size:15px;line-height:1.4;color:#d6fbe8}
 #go{margin-top:10px;border:0;border-radius:22px;background:#52ffa8;color:#06210f;font-weight:800;font-size:18px;padding:12px 30px}
+.padded .tb{display:none!important}
 </style></head><body>
 <div id="wrap"><canvas id="c"></canvas><div id="bar"><button class="tb" id="bL" aria-label="Left">&#9664;</button><button class="tb" id="bF" aria-label="Stamp">STAMP</button><button class="tb" id="bR" aria-label="Right">&#9654;</button><button id="snd" aria-label="Sound">&#128266;</button></div></div>
 <div id="ov"><div id="card"><h1>SHELF INVADERS</h1><h2>ATTACK OF THE OVERDUE BOOKS</h2><p id="msg">The overdue books are marching on the library! Slide your book cart and stamp them back to the shelves. Hide behind the reading desks. Arrow keys or A/D to move, Space to stamp.</p><p id="sc"></p><button id="go">Play</button></div></div>
@@ -26,7 +27,7 @@ canvas{display:block;border-radius:14px;box-shadow:0 0 28px #52ffa855}
 var W=360,H=520,PI=Math.PI;
 var cv=document.getElementById('c'),cx=cv.getContext('2d');
 var scale=1,dpr=Math.min(2,window.devicePixelRatio||1);
-function resize(){var coarse=window.matchMedia&&matchMedia('(pointer:coarse)').matches;var aw=window.innerWidth-8,ah=window.innerHeight-(coarse?76:56);scale=Math.min(aw/W,ah/H);cv.style.width=(W*scale)+'px';cv.style.height=(H*scale)+'px';cv.width=Math.round(W*scale*dpr);cv.height=Math.round(H*scale*dpr);}
+function resize(){var coarse=!window.__padded&&window.matchMedia&&matchMedia('(pointer:coarse)').matches;var aw=window.innerWidth-8,ah=window.innerHeight-(coarse?76:56);scale=Math.min(aw/W,ah/H);cv.style.width=(W*scale)+'px';cv.style.height=(H*scale)+'px';cv.width=Math.round(W*scale*dpr);cv.height=Math.round(H*scale*dpr);}
 window.addEventListener('resize',resize);resize();
 
 // ---------- audio ----------
@@ -243,4 +244,4 @@ document.getElementById('go').onclick=function(){startGame();};
 document.addEventListener('contextmenu',function(e){e.preventDefault();});
 window.__si={get s(){return {score:score,lives:lives,wave:wave,state:state,alive:alive,px:px,fy:fy,bolts:bolts.length,ebs:ebs.length};},step:function(dt){update(dt);},start:startGame,fire:fireBolt,keys:keys,setX:function(x){px=x;},killAll:function(){for(var r=0;r<ROWS;r++)for(var c=0;c<COLS;c++)if(inv[r][c]&&!(r===0&&c===0)){inv[r][c]=0;alive--;}},inv:function(){return inv;},shields:function(){return shields;},fx:function(){return fx;},fyy:function(){return fy;}};
 })();
-</script></body></html>
+</script><script>(function(){window.addEventListener('message',function(e){var m=e.data;if(!m||m.gio!=='pad')return;if(m.on!==undefined){window.__padded=!!m.on;document.documentElement.className=m.on?'padded':'';window.dispatchEvent(new Event('resize'));return;}try{window.dispatchEvent(new KeyboardEvent(m.down?'keydown':'keyup',{key:m.key,code:m.code,bubbles:true,cancelable:true}));}catch(x){}});})();</script></body></html>

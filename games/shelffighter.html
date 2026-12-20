@@ -25,6 +25,7 @@ canvas{display:block;border-radius:14px;box-shadow:0 0 28px #ff8f7a55}
 .btn{display:block;width:100%;margin:8px 0 0;border:0;border-radius:22px;background:#ff8f7a;color:#2a0d05;font-weight:800;font-size:16px;padding:12px 18px}
 .btn.alt{background:#c58bff;color:#1d0833}
 .btn.ghost{background:#3a2342;color:#f3dcd6}
+.padded #bar{display:none!important}
 </style></head><body>
 <div id="wrap"><canvas id="c"></canvas>
 <div id="bar"><div class="grp" id="dp"><button class="tb d" id="tU">JUMP</button><button class="tb d" id="tD">BLOCK</button><button class="tb d" id="tL">&#9664;</button><button class="tb d" id="tR">&#9654;</button></div>
@@ -47,7 +48,7 @@ canvas{display:block;border-radius:14px;box-shadow:0 0 28px #ff8f7a55}
 var W=400,H=260,FY=214,GR=900,PI=Math.PI;
 var cv=document.getElementById('c'),cx=cv.getContext('2d');
 var scale=1,dpr=Math.min(2,window.devicePixelRatio||1);
-function resize(){var coarse=window.matchMedia&&matchMedia('(pointer:coarse)').matches;var aw=window.innerWidth-8,ah=window.innerHeight-(coarse?136:56);scale=Math.min(aw/W,ah/H);cv.style.width=(W*scale)+'px';cv.style.height=(H*scale)+'px';cv.width=Math.round(W*scale*dpr);cv.height=Math.round(H*scale*dpr);}
+function resize(){var coarse=!window.__padded&&window.matchMedia&&matchMedia('(pointer:coarse)').matches;var aw=window.innerWidth-8,ah=window.innerHeight-(coarse?136:56);scale=Math.min(aw/W,ah/H);cv.style.width=(W*scale)+'px';cv.style.height=(H*scale)+'px';cv.width=Math.round(W*scale*dpr);cv.height=Math.round(H*scale*dpr);}
 window.addEventListener('resize',resize);resize();
 var $=function(i){return document.getElementById(i);};
 
@@ -422,4 +423,4 @@ setInterval(lobbyTick,250);
 window.addEventListener('pagehide',function(){if(L.on)pres({s:'off',n:++L.n});});
 window.__sf={G:G,F:function(){return F;},PJ:function(){return PJ;},L:L,step:step,render:render,IN1:IN1,IN2:IN2,startSolo:startSolo,ATK:ATK,show:show,toMenu:toMenu};
 })();
-</script></body></html>
+</script><script>(function(){window.addEventListener('message',function(e){var m=e.data;if(!m||m.gio!=='pad')return;if(m.on!==undefined){window.__padded=!!m.on;document.documentElement.className=m.on?'padded':'';window.dispatchEvent(new Event('resize'));return;}try{window.dispatchEvent(new KeyboardEvent(m.down?'keydown':'keyup',{key:m.key,code:m.code,bubbles:true,cancelable:true}));}catch(x){}});})();</script></body></html>
