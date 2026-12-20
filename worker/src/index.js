@@ -1,7 +1,7 @@
 // Gio's Library API (Cloudflare Worker + D1 + Durable Objects)
 // Secrets to set:  ADMIN_KEY (admin passphrase), TOKEN_SECRET (long random string)
 
-const GAMES = { pinball: 500000, claw: 500, hoops: 400, monster: 100000 };
+const GAMES = { pinball: 500000, claw: 500, hoops: 400, monster: 100000, bookman: 200000, shelfinvaders: 200000, deweykong: 300000, shelffighter: 300000 };
 const enc = new TextEncoder();
 const CARD_DAYS = 90; // guest cards must be re-confirmed by their sponsor every 3 months
 const DAY = 86400000;
