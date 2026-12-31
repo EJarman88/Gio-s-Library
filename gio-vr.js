@@ -37,9 +37,9 @@
       c.font='24px sans-serif';c.fillStyle='#e4eae8';c.textAlign='center';c.fillText((page+1)+' / '+pages,480,714);c.textAlign='left';tex.needsUpdate=true;
     }
     function place(){
-      var head=renderer.xr.getCamera(camera);head.updateWorldMatrix(true,false);
+      var head=renderer.xr.getCamera(camera);
       var p=new THREE.Vector3(),q=new THREE.Quaternion(),e=new THREE.Euler(0,0,0,'YXZ');
-      head.getWorldPosition(p);head.getWorldQuaternion(q);e.setFromQuaternion(q);
+      p.setFromMatrixPosition(head.matrixWorld);q.setFromRotationMatrix(head.matrixWorld);e.setFromQuaternion(q);
       p.add(new THREE.Vector3(-Math.sin(e.y)*1.65,-.06,-Math.cos(e.y)*1.65));rig.updateWorldMatrix(true,false);rig.worldToLocal(p);
       mesh.position.copy(p);mesh.rotation.set(0,e.y-rig.rotation.y,0);mesh.updateMatrixWorld(true);
     }

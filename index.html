@@ -1911,7 +1911,7 @@ function swapPlace(out){
   var fd=$('fade');fd.classList.add('on');
   setTimeout(function(){
     /* in a headset, face the player away from the door whichever way their body is turned */
-    var turned=0;if(inVR()){var hq=new THREE.Quaternion();renderer.xr.getCamera(camera).getWorldQuaternion(hq);turned=new THREE.Euler().setFromQuaternion(hq,'YXZ').y-vrRig.rotation.y;}
+    var turned=0;if(inVR()){var hq=new THREE.Quaternion();hq.setFromRotationMatrix(renderer.xr.getCamera(camera).matrixWorld);turned=new THREE.Euler().setFromQuaternion(hq,'YXZ').y-vrRig.rotation.y;}
     if(out){
       closeSheet();closeModal();if(chal.on)quitChallenge();hideBubble();if(walk.sit)standUp();setView('walk');walk.auto=null;if(walk.near)setNear(null);walk.near2=null;$('prompt').hidden=true;
       camera.clearViewOffset();camera.far=200;camera.fov=portrait()?70:58;camera.updateProjectionMatrix();
