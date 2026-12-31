@@ -32,3 +32,5 @@ The website lives on GitHub Pages. The accounts, library cards, scores and live 
 - The admin key is a stopgap until the TutorHub login is connected.
 - Static files (the pages, books list, games) are public by nature. Never put private data in them. Anything private must be fetched from the Worker after login.
 - Scores are checked against a maximum per game, but a determined person calling the API directly could still post a high score.
+
+- Optional cloned voice for Story Time: add secrets `CARTESIA_API_KEY` and `CARTESIA_VOICE_ID` to the `gio-library-api` Worker.

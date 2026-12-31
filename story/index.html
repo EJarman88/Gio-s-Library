@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Gio's Story Time</title>
+<style>
+body{margin:0;background:#fbf6ea;color:#2a1d52;font:500 17px/1.5 Figtree,system-ui,sans-serif;padding:14px 14px 220px;max-width:640px;margin:auto}
+h1{font-size:28px;margin:4px 0 10px}h2{font-size:22px;margin:14px 0 8px}
+a{color:#1e6e69;font-weight:800}
+button{border:0;border-radius:12px;padding:11px 15px;margin:4px 6px 4px 0;font:800 15px Figtree,system-ui,sans-serif;background:#ffd54a;color:#2a1d52}
+button.q{background:#e8e0ff}button.on{background:#1e6e69;color:#fff}button.rec{background:#c0392b;color:#fff}
+.card{background:#fff;border-radius:16px;padding:14px;margin:10px 0;box-shadow:0 2px 8px #0001}
+.p{font-size:22px;line-height:1.65;margin:0 0 6px}.now{background:#fff3b0;border-radius:8px}
+input,textarea{width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:2px solid #cfc3f0;font:inherit;margin:4px 0}
+.s{font-size:14px;color:#6b5f8f}
+</style></head><body>
+<a href="../">&lsaquo; Library</a>
+<h1>Story Time</h1>
+<div id="tabs"></div><div id="view">Loading&hellip;</div>
+<script src="../config.js"></script>
+<script src="../gio-auth.js"></script>
+<script src="../books.js"></script>
+<script src="../gio-words.js"></script>
+<script>
+(function(){
+var V=document.getElementById('view'),T=document.getElementById('tabs');
+if(!window.GioWords){V.textContent='Story Time needs the library log-in.';return}
+var W=GioWords,A=GioAuth,D={},tab='books',open=null,recOn=false,rec=null,run=0;
+function el(t,text,cls){var e=document.createElement(t);if(text)e.textContent=text;if(cls)e.className=cls;return e}
+function btn(text,fn,cls,into){var b=el('button',text,cls);b.onclick=fn;(into||V).appendChild(b);return b}
+function books(){
+  var list=(D.stories||[]).map(function(s){return {id:s.id,title:s.title,added:true,p:s.body.split(/\n\s*\n|\r?\n/).map(function(x){return x.trim()}).filter(Boolean)}});
+  Object.keys(window.BOOKS||{}).forEach(function(k){var p=[];BOOKS[k].ch.forEach(function(c){p=p.concat(c.p)});list.push({id:'b:'+k,title:k,p:p})});
+  return list;
+}
+function has(id,i){return (D.recordings||[]).some(function(r){return r.story_id===id&&r.para===i})}
+function count(id){return (D.recordings||[]).filter(function(r){return r.story_id===id}).length}
+function stop(){run++;W.player.pause();try{speechSynthesis.cancel()}catch(e){}if(rec){try{rec.cancel=true;rec.m.stop()}catch(e){}rec=null}}
+function refresh(){return W.load().then(function(d){D=d;draw()})}
+function draw(){
+  T.innerHTML='';V.innerHTML='';
+  [['books','Books'],['words','My words']].concat(D.grown?[['grown','Grown-ups']]:[]).forEach(function(t){btn(t[1],function(){stop();tab=t[0];open=null;draw()},tab===t[0]?'on':'q',T)});
+  if(open)return reader();
+  if(tab==='words')return myWords();
+  if(tab==='grown')return grownUps();
+  books().forEach(function(b){var c=el('div','','card');c.appendChild(el('h2',b.title));var n=count(b.id);
+    c.appendChild(el('div',n?'\ud83c\udf99 '+n+' of '+b.p.length+' parts recorded by a grown-up':'Not recorded yet','s'));
+    btn('Read',function(){open=b;recOn=false;draw();scrollTo(0,0)},'',c);V.appendChild(c)});
+}
+function readOne(b,i,done){
+  var mine=run;
+  var finish=function(){if(mine===run&&done)done()};
+  W.player.onended=finish;
+  if(has(b.id,i))W.play('/api/story/audio?story='+encodeURIComponent(b.id)+'&para='+i);
+  else if(D.clone&&b.added)W.play('/api/story/say?story='+encodeURIComponent(b.id)+'&para='+i,b.p[i]);
+  else{try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(b.p[i]);u.rate=.85;u.onend=finish;speechSynthesis.speak(u)}catch(e){}}
+}
+function reader(){
+  var b=open;V.appendChild(el('h2',b.title));
+  V.appendChild(el('p','Tap any word to hear it and learn what it means.','s'));
+  btn('\u25b6 Read to me',function(){stop();var i=0;(function next(){var all=V.querySelectorAll('.p');all.forEach(function(x){x.classList.remove('now')});if(i>=b.p.length)return;all[i].classList.add('now');all[i].scrollIntoView({block:'center',behavior:'smooth'});readOne(b,i++,next)})()});
+  btn('Stop',function(){stop();draw()},'q');
+  if(D.grown)btn(recOn?'Done recording':'\ud83c\udf99 Record',function(){stop();recOn=!recOn;draw()},recOn?'on':'q');
+  b.p.forEach(function(text,i){var c=el('div','','card');var p=el('p',text,'p');p.setAttribute('data-words','');c.appendChild(p);
+    btn(has(b.id,i)?'\ud83d\udd0a Hear':'\ud83d\udd08 Hear',function(){stop();readOne(b,i)},'q',c);
+    if(recOn){var rb=btn(has(b.id,i)?'Record again':'Record this part',function(){record(b,i,rb,c)},'rec',c)}
+    V.appendChild(c)});
+}
+function record(b,i,button,box){
+  if(rec&&rec.button===button){rec.m.stop();return}
+  if(rec)return;
+  if(!navigator.mediaDevices||!window.MediaRecorder){button.textContent='This browser cannot record';return}
+  W.player.pause();
+  navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){
+    var type=['audio/mp4','audio/webm','audio/ogg'].filter(function(t){return MediaRecorder.isTypeSupported(t)})[0];
+    var m=new MediaRecorder(stream,type?{mimeType:type,audioBitsPerSecond:48000}:{audioBitsPerSecond:48000}),parts=[],me=rec={m:m,button:button};
+    var limit=setTimeout(function(){if(m.state==='recording')m.stop()},180000);
+    m.ondataavailable=function(e){parts.push(e.data)};
+    m.onstop=function(){clearTimeout(limit);stream.getTracks().forEach(function(t){t.stop()});if(rec===me)rec=null;if(me.cancel)return;
+      var mime=(m.mimeType||type||'audio/mp4').split(';')[0],blob=new Blob(parts,{type:mime});
+      button.textContent='Saving\u2026';button.disabled=true;
+      W.raw('/api/story/audio?story='+encodeURIComponent(b.id)+'&para='+i,{method:'POST',headers:{'content-type':mime},body:blob}).then(function(r){return r.json()}).then(function(d){
+        button.disabled=false;
+        if(!d.ok){button.textContent=d.error||'Not saved. Try again';return}
+        if(!has(b.id,i))D.recordings.push({story_id:b.id,para:i});button.textContent='\u2713 Saved. Record again';
+      }).catch(function(){button.disabled=false;button.textContent='Not saved. Try again'});
+    };
+    m.start();button.textContent='\u25a0 Stop and save';
+  }).catch(function(){button.textContent='Allow the microphone, then tap again'});
+}
+function myWords(){
+  var known={};(D.words||[]).forEach(function(w){known[w.word]=w});
+  if(!(D.mine||[]).length){V.appendChild(el('p','Words you tap while reading will collect here.'));return}
+  D.mine.forEach(function(t){var c=el('div','','card');c.appendChild(el('h2',t.word));c.appendChild(el('div',known[t.word]?known[t.word].meaning:'Waiting for a grown-up to explain.'));btn('Open',function(){W.show(t.word)},'q',c);V.appendChild(c)});
+}
+function grownUps(){
+  V.appendChild(el('h2','Words kids asked about'));
+  if(!(D.ask||[]).length)V.appendChild(el('p','Nothing waiting.'));
+  (D.ask||[]).forEach(function(a){btn(a.word+' ('+a.n+')',function(){W.show(a.word)},'q')});
+  V.appendChild(el('h2','Add a book'));
+  var t=el('input');t.placeholder='Title';var x=el('textarea');x.rows=8;x.placeholder='Type or paste the words. Leave a blank line between parts.';
+  var l=el('label'),ck=el('input');ck.type='checkbox';ck.style.width='auto';l.appendChild(ck);l.appendChild(document.createTextNode(' I wrote it, it is public domain, or I have permission to share it.'));
+  V.appendChild(t);V.appendChild(x);V.appendChild(l);V.appendChild(el('br'));
+  var msg=el('p');btn('Add book',function(){A.api('/api/story/book',{body:{title:t.value,body:x.value,rights:ck.checked}}).then(function(d){if(d.ok){tab='books';refresh()}else msg.textContent=d.error||'Could not add it.'})});V.appendChild(msg);
+  if((D.stories||[]).length){V.appendChild(el('h2','Added books'));D.stories.forEach(function(s){btn('Remove '+s.title,function(){if(!confirm('Remove this book and its recordings?'))return;W.raw('/api/story/book?id='+s.id,{method:'DELETE'}).then(refresh)},'q')})}
+}
+W.changed=function(){W.load().then(function(d){D=d;if(!open&&!rec&&tab!=='grown')draw()})};
+A.ready.then(function(){return W.load()}).then(function(d){D=d;if(d._status&&d._status!==200){V.textContent=d.error||'Could not open Story Time.';return}draw()}).catch(function(){V.textContent='Could not reach the library. Try again.'});
+})();
+</script></body></html>

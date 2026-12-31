@@ -1,3 +1,4 @@
+import { story } from './story.js';
 // Gio's Library API (Cloudflare Worker + D1 + Durable Objects)
 // Secrets to set:  ADMIN_KEY (admin passphrase), TOKEN_SECRET (long random string)
 
@@ -145,6 +146,8 @@ export default {
       let me = await authUser(env, req);
       if (!me && path.startsWith('/api/room/')) me = await readToken(env, url.searchParams.get('token')); // browsers cannot set headers on a WebSocket
       if (!me) return err(env, req, 'Please log in.', 401);
+
+      if (path.startsWith('/api/story/')) return await story(req, env, url, me, { json, err, cors, audit });
 
       if (path === '/api/me') return json(env, req, { user: { id: me.uid, nickname: me.nick, role: me.role } });
       if (path === '/api/card' && req.method === 'GET') {
