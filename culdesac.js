@@ -216,7 +216,7 @@ function openRead(){
  c.addEventListener('selectstart',function(){if(!api.on)return;rm.extractRotation(c.matrixWorld);ray.ray.origin.setFromMatrixPosition(c.matrixWorld);ray.ray.direction.set(0,0,-1).applyMatrix4(rm);if(!hitObject(c))act()});c.addEventListener('squeezestart',function(){if(!api.on)return;rm.extractRotation(c.matrixWorld);ray.ray.origin.setFromMatrixPosition(c.matrixWorld);ray.ray.direction.set(0,0,-1).applyMatrix4(rm);hitObject(c);});c.addEventListener('squeezeend',function(){if(api.on)home.release(c);});});
 /* household members see each other outside: position only, no chat or voice */
 var room=null,others={},sent='',nextSend=0,SHIRTS=[0xe76f51,0x2a9d8f,0x6b3f86,0x2f5f8a,0xe6a23c,0xb2425b];
-function joinRoom(){var A=window.GioAuth;if(room||!A||A.mode!=='live'||!A.token||!A.card||A.card.role==='guest')return;room=A.connectRoom('street')}
+function joinRoom(){var A=window.GioAuth;if(room||!A||A.mode!=='live'||!A.token)return;var me_=A.card||A.user;if(!me_||me_.role==='guest')return;room=A.connectRoom('street')}
 function leaveRoom(){if(room){room.close();room=null}sent='';Object.keys(others).forEach(function(k){out.remove(others[k].g);delete others[k]})}
 function friend(name){var n=0;for(var i=0;i<name.length;i++)n+=name.charCodeAt(i);var g=person(out,SHIRTS[n%SHIRTS.length],0xc68642,.75);
  var c=document.createElement('canvas');c.width=256;c.height=64;var q=c.getContext('2d');q.fillStyle='rgba(15,31,61,.86)';q.fillRect(0,0,256,64);q.fillStyle='#fff';q.font='800 34px Figtree,sans-serif';q.textAlign='center';q.textBaseline='middle';q.fillText(name,128,33,240);
