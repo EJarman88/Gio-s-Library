@@ -11,6 +11,16 @@ button.q{background:#e8e0ff}button.on{background:#1e6e69;color:#fff}button.rec{b
 .p{font-size:22px;line-height:1.65;margin:0 0 6px}.now{background:#fff3b0;border-radius:8px}
 input,textarea{width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:2px solid #cfc3f0;font:inherit;margin:4px 0}
 .s{font-size:14px;color:#6b5f8f}
+#book{position:fixed;inset:0;z-index:8000;background:#3a2a1c;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 8px) 8px calc(env(safe-area-inset-bottom) + 8px)}
+#book .top,#book .bar{display:flex;align-items:center;justify-content:space-between;gap:8px;max-width:640px;width:100%;margin:0 auto}
+#book .top{color:#f6ead2;font-weight:800;font-size:15px}#book button{margin:4px 0}
+#sheetp{flex:1;min-height:0;overflow:auto;max-width:640px;width:100%;box-sizing:border-box;margin:6px auto;background:linear-gradient(90deg,#e9dcc0,#fdf6e3 24px);color:#2b2118;border-radius:6px 14px 14px 6px;box-shadow:0 8px 24px #0007,4px 0 0 #e6d8ba,7px 0 0 #d8c8a6;padding:26px 24px;transform-origin:left center}
+#sheetp p{font:400 23px/1.75 Georgia,'Times New Roman',serif;margin:0 0 14px;border-radius:6px}
+#sheetp .num{text-align:center;font:400 14px Georgia,serif;color:#8a7658;margin-top:10px}
+.turn1{animation:turn1 .42s ease}.turn-1{animation:turnb .42s ease}
+@keyframes turn1{from{transform:perspective(1400px) rotateY(-55deg);filter:brightness(.8)}to{transform:none}}
+@keyframes turnb{from{transform:perspective(1400px) rotateY(35deg);filter:brightness(.85)}to{transform:none}}
+#note{color:#ffd9a0;font-size:13px;text-align:center}
 </style></head><body>
 <a href="../">&lsaquo; Library</a>
 <h1>Story Time</h1>
@@ -23,7 +33,7 @@ input,textarea{width:100%;box-sizing:border-box;padding:12px;border-radius:12px;
 (function(){
 var V=document.getElementById('view'),T=document.getElementById('tabs');
 if(!window.GioWords){V.textContent='Story Time needs the library log-in.';return}
-var W=GioWords,A=GioAuth,D={},tab='books',open=null,recOn=false,rec=null,run=0;
+var W=GioWords,A=GioAuth,D={},tab='books',open=null,recOn=false,rec=null,run=0,pg=0,cur=0,playing=false,paused=false,pages=[],overlay=null;
 function el(t,text,cls){var e=document.createElement(t);if(text)e.textContent=text;if(cls)e.className=cls;return e}
 function btn(text,fn,cls,into){var b=el('button',text,cls);b.onclick=fn;(into||V).appendChild(b);return b}
 function books(){
@@ -33,38 +43,76 @@ function books(){
 }
 function has(id,i){return (D.recordings||[]).some(function(r){return r.story_id===id&&r.para===i})}
 function count(id){return (D.recordings||[]).filter(function(r){return r.story_id===id}).length}
-function stop(){run++;W.player.pause();try{speechSynthesis.cancel()}catch(e){}if(rec){try{rec.cancel=true;rec.m.stop()}catch(e){}rec=null}}
+function stop(){run++;playing=false;paused=false;W.player.onended=null;W.player.pause();try{speechSynthesis.cancel()}catch(e){}if(rec){try{rec.cancel=true;rec.m.stop()}catch(e){}rec=null}}
 function refresh(){return W.load().then(function(d){D=d;draw()})}
 function draw(){
   T.innerHTML='';V.innerHTML='';
-  [['books','Books'],['words','My words']].concat(D.grown?[['grown','Grown-ups']]:[]).forEach(function(t){btn(t[1],function(){stop();tab=t[0];open=null;draw()},tab===t[0]?'on':'q',T)});
-  if(open)return reader();
+  [['books','Books'],['words','My words']].concat(D.grown?[['grown','Grown-ups']]:[]).forEach(function(t){btn(t[1],function(){stop();tab=t[0];draw()},tab===t[0]?'on':'q',T)});
   if(tab==='words')return myWords();
   if(tab==='grown')return grownUps();
   books().forEach(function(b){var c=el('div','','card');c.appendChild(el('h2',b.title));var n=count(b.id);
-    c.appendChild(el('div',n?'\ud83c\udf99 '+n+' of '+b.p.length+' parts recorded by a grown-up':'Not recorded yet','s'));
-    btn('Read',function(){open=b;recOn=false;draw();scrollTo(0,0)},'',c);V.appendChild(c)});
+    if(n)c.appendChild(el('div','\ud83c\udf99 '+n+' of '+b.p.length+' parts recorded by a grown-up','s'));
+    btn('Open book',function(){openBook(b)},'',c);V.appendChild(c)});
 }
-function readOne(b,i,done){
-  var mine=run;
-  var finish=function(){if(mine===run&&done)done()};
-  W.player.onended=finish;
-  if(has(b.id,i))W.play('/api/story/audio?story='+encodeURIComponent(b.id)+'&para='+i);
-  else if(D.clone&&b.added)W.play('/api/story/say?story='+encodeURIComponent(b.id)+'&para='+i,b.p[i]);
-  else{try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(b.p[i]);u.rate=.85;u.onend=finish;speechSynthesis.speak(u)}catch(e){}}
+function paginate(b){
+  var max=innerHeight<720?200:300,out=[[]],n=0;
+  b.p.forEach(function(t,i){if(n&&n+t.length>max){out.push([]);n=0}out[out.length-1].push(i);n+=t.length});
+  return out;
 }
-function reader(){
-  var b=open;V.appendChild(el('h2',b.title));
-  V.appendChild(el('p','Tap any word to hear it and learn what it means.','s'));
-  btn('\u25b6 Read to me',function(){stop();var i=0;(function next(){var all=V.querySelectorAll('.p');all.forEach(function(x){x.classList.remove('now')});if(i>=b.p.length)return;all[i].classList.add('now');all[i].scrollIntoView({block:'center',behavior:'smooth'});readOne(b,i++,next)})()});
-  btn('Stop',function(){stop();draw()},'q');
-  if(D.grown)btn(recOn?'Done recording':'\ud83c\udf99 Record',function(){stop();recOn=!recOn;draw()},recOn?'on':'q');
-  b.p.forEach(function(text,i){var c=el('div','','card');var p=el('p',text,'p');p.setAttribute('data-words','');c.appendChild(p);
-    btn(has(b.id,i)?'\ud83d\udd0a Hear':'\ud83d\udd08 Hear',function(){stop();readOne(b,i)},'q',c);
-    if(recOn){var rb=btn(has(b.id,i)?'Record again':'Record this part',function(){record(b,i,rb,c)},'rec',c)}
-    V.appendChild(c)});
+function mark(k,v){try{if(v===undefined)return +localStorage.getItem('gio_page_'+k)||0;localStorage.setItem('gio_page_'+k,v)}catch(e){return 0}}
+function openBook(b){
+  stop();open=b;recOn=false;pages=paginate(b);pg=Math.min(mark(b.id),pages.length-1);cur=pages[pg][0];
+  if(overlay)overlay.remove();
+  overlay=el('div');overlay.id='book';document.body.appendChild(overlay);page(0);
 }
-function record(b,i,button,box){
+function closeBook(){stop();open=null;overlay.remove();overlay=null;draw()}
+function say(t){var n=document.getElementById('note');if(n)n.textContent=t}
+function page(dir){
+  var b=open;overlay.innerHTML='';
+  var top=el('div','','top');overlay.appendChild(top);btn('\u2715 Close',closeBook,'q',top);top.appendChild(el('span',b.title));
+  if(D.grown)btn(recOn?'Done':'\ud83c\udf99 Record',function(){stop();recOn=!recOn;page(0)},recOn?'on':'q',top);else top.appendChild(el('span',''));
+  var sh=el('div');sh.id='sheetp';if(dir)sh.className='turn'+dir;overlay.appendChild(sh);
+  pages[pg].forEach(function(i){var p=el('p',b.p[i]);p.setAttribute('data-words','');p.setAttribute('data-i',i);sh.appendChild(p);
+    if(recOn){var rb=btn(has(b.id,i)?'Record again':'Record this part',function(){record(b,i,rb)},'rec',sh)}});
+  sh.appendChild(el('div','\u2014 '+(pg+1)+' of '+pages.length+' \u2014','num'));
+  var x=null,y=null;sh.ontouchstart=function(e){x=e.touches[0].clientX;y=e.touches[0].clientY};
+  sh.ontouchend=function(e){if(x===null)return;var dx=e.changedTouches[0].clientX-x,dy=e.changedTouches[0].clientY-y;x=null;if(Math.abs(dx)>60&&Math.abs(dx)>2*Math.abs(dy))turn(dx<0?1:-1)};
+  var n=el('div');n.id='note';overlay.appendChild(n);
+  var bar=el('div','','bar');overlay.appendChild(bar);
+  var back=btn('\u2039 Back',function(){turn(-1)},'q',bar);back.disabled=!pg;
+  var pb=btn('',toggle,'',bar);pb.id='play';
+  var next=btn('Next \u203a',function(){turn(1)},'q',bar);next.disabled=pg===pages.length-1;
+  label();
+}
+function label(){var p=document.getElementById('play');if(p)p.textContent=playing?'\u23f8 Pause':paused?'\u25b6 Keep reading':'\u25b6 Read to me';
+  document.querySelectorAll('#sheetp p').forEach(function(e){e.classList.toggle('now',(playing||paused)&&+e.getAttribute('data-i')===cur)})}
+function go(n,dir){pg=n;mark(open.id,n);page(dir)}
+function turn(d){var n=pg+d;if(n<0||n>=pages.length||rec)return;var was=playing;stop();go(n,d);cur=pages[n][0];if(was){W.unlock();playing=true;speak()}}
+function toggle(){
+  if(rec)return;
+  if(playing){playing=false;paused=true;run++;W.player.pause();try{speechSynthesis.cancel()}catch(e){}label();return}
+  var resume=paused&&W.player.src&&!W.player.ended&&W.player.currentTime>0&&pages[pg].indexOf(cur)>=0;
+  paused=false;playing=true;
+  if(resume){label();W.player.play().catch(function(){speak()});return}
+  if(pages[pg].indexOf(cur)<0)cur=pages[pg][0];
+  W.unlock();speak();
+}
+function speak(){
+  var b=open,i=cur,mine=++run;
+  var alive=function(){return playing&&open===b&&cur===i};
+  var done=function(){
+    if(!alive())return;
+    if(i+1>=b.p.length){playing=false;mark(b.id,0);cur=0;label();say('The End');return}
+    cur=i+1;if(pages[pg].indexOf(cur)<0)go(pg+1,1);else label();speak();
+  };
+  var device=function(){try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(b.p[i]);u.rate=.85;u.onend=function(){if(mine===run)done()};speechSynthesis.speak(u)}catch(e){say('This device has no voice.');playing=false;label()}};
+  W.player.onended=null;label();
+  var q='?story='+encodeURIComponent(b.id)+'&para='+i;
+  var own=has(b.id,i);
+  if(!own&&!D.clone){if(D.grown)say('Cloned voice is not set up, so this is the device voice.');device();return}
+  W.load_clip('/api/story/'+(own?'audio':'say')+q,{end:done,alive:alive,fail:function(m){if(D.grown)say(m);device()}});
+}
+function record(b,i,button){
   if(rec&&rec.button===button){rec.m.stop();return}
   if(rec)return;
   if(!navigator.mediaDevices||!window.MediaRecorder){button.textContent='This browser cannot record';return}
@@ -88,8 +136,12 @@ function record(b,i,button,box){
 }
 function myWords(){
   var known={};(D.words||[]).forEach(function(w){known[w.word]=w});
-  if(!(D.mine||[]).length){V.appendChild(el('p','Words you tap while reading will collect here.'));return}
-  D.mine.forEach(function(t){var c=el('div','','card');c.appendChild(el('h2',t.word));c.appendChild(el('div',known[t.word]?known[t.word].meaning:'Waiting for a grown-up to explain.'));btn('Open',function(){W.show(t.word)},'q',c);V.appendChild(c)});
+  function row(word){var c=el('div','','card');c.appendChild(el('h2',word));c.appendChild(el('div',known[word]?known[word].meaning:'Waiting for a grown-up to explain.'));btn('Open',function(){W.show(word)},'q',c);V.appendChild(c)}
+  V.appendChild(el('h2','My vocab list'));
+  if(!(D.list||[]).length)V.appendChild(el('p','Tap a word in a book, then \u201cAdd to my list\u201d.'));
+  (D.list||[]).forEach(row);
+  var other=(D.mine||[]).filter(function(t){return (D.list||[]).indexOf(t.word)<0}).slice(0,20);
+  if(other.length){V.appendChild(el('h2','Words I tapped'));other.forEach(function(t){row(t.word)})}
 }
 function grownUps(){
   V.appendChild(el('h2','Words kids asked about'));
@@ -103,6 +155,6 @@ function grownUps(){
   if((D.stories||[]).length){V.appendChild(el('h2','Added books'));D.stories.forEach(function(s){btn('Remove '+s.title,function(){if(!confirm('Remove this book and its recordings?'))return;W.raw('/api/story/book?id='+s.id,{method:'DELETE'}).then(refresh)},'q')})}
 }
 W.changed=function(){W.load().then(function(d){D=d;if(!open&&!rec&&tab!=='grown')draw()})};
-A.ready.then(function(){return W.load()}).then(function(d){D=d;if(d._status&&d._status!==200){V.textContent=d.error||'Could not open Story Time.';return}draw()}).catch(function(){V.textContent='Could not reach the library. Try again.'});
+A.ready.then(function(){return W.load()}).then(function(d){D=d;if(d._status&&d._status!==200){V.textContent=d.error||'Could not open Story Time.';return}draw();var want=decodeURIComponent(location.hash.slice(1));books().forEach(function(b){if(want&&b.title===want)openBook(b)})}).catch(function(){V.textContent='Could not reach the library. Try again.'});
 })();
 </script></body></html>

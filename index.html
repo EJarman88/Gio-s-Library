@@ -1556,6 +1556,7 @@ function renderReader(){
   var bk=R.bk,el=$('reader');
   el.innerHTML=R.mode==='read'?readHtml(bk):(R.mode==='quiz'?quizHtml(bk):resultHtml(bk));
   var b=el.querySelector('.rd-body');if(b)b.scrollTop=0;
+  if(R.mode==='read'&&window.GioWords){var a=document.createElement('a');a.href='story/#'+encodeURIComponent(bk.t);a.textContent='\u25b6 Read to me';a.style.cssText='align-self:center;margin:6px;padding:9px 16px;border-radius:999px;background:#ffd54a;color:#2a1d52;font-weight:800;text-decoration:none';el.appendChild(a);}
 }
 function openReader(){var el=$('reader');el.hidden=false;document.body.classList.add('reading');renderReader();}
 function closeReader(){

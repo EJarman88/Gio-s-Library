@@ -2,16 +2,23 @@
 (function () {
   var A = window.GioAuth;
   if (!A || A.mode !== 'live') return;
-  var API = (window.GIO_CONFIG.api || '').replace(/\/$/, ''), words = {}, clone = false, grown = false, player = new Audio(), card;
+  var API = (window.GIO_CONFIG.api || '').replace(/\/$/, ''), words = {}, clone = false, grown = false, player = new Audio(), card, list = [];
   function norm(s) { return String(s || '').toLowerCase().replace(/\u2019/g, "'").replace(/'s$/, '').replace(/[^a-z'-]/g, '').replace(/^['-]+|['-]+$/g, ''); }
   function raw(path, opts) { opts = opts || {}; opts.headers = opts.headers || {}; opts.headers.authorization = 'Bearer ' + A.token; return fetch(API + path, opts); }
   function device(t) { try { speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(t); u.rate = 0.85; speechSynthesis.speak(u); return true; } catch (e) { return false; } }
-  function playUrl(path, fallback) {
-    player.pause();
-    player.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA='; // unlocks sound on iPhone during the tap
-    player.play().catch(function () {});
-    return raw(path).then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (b) { player.src = URL.createObjectURL(b); return player.play(); }).catch(function () { if (fallback) device(fallback); });
+  var SILENT = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
+  function unlock() { player.onended = null; player.src = SILENT; player.play().catch(function () {}); } // call during a tap so iPhone allows sound
+  // Load a clip and play it. o: {end, fail(message), alive()}
+  function load(path, o) {
+    return raw(path).then(function (r) {
+      if (!r.ok) return r.json().catch(function () { return {}; }).then(function (d) { throw new Error(d.error || 'Sound did not load.'); });
+      return r.blob();
+    }).then(function (b) {
+      if (o.alive && !o.alive()) return;
+      player.onended = o.end || null; player.src = URL.createObjectURL(b); return player.play();
+    }).catch(function (e) { if (!o.alive || o.alive()) o.fail && o.fail(e.message); });
   }
+  function playUrl(path, fallback) { player.pause(); unlock(); return load(path, { fail: function (m) { if (grown) alert(m); if (fallback) device(fallback); } }); }
   var css = document.createElement('style');
   css.textContent = '#gioWord{position:fixed;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 12px);max-width:460px;margin:auto;z-index:9000;background:#1c1240;color:#fff;border:2px solid #ffd54a;border-radius:20px;padding:16px;font:500 17px/1.45 Figtree,system-ui,sans-serif;box-shadow:0 10px 30px #0008;max-height:70vh;overflow:auto}' +
     '#gioWord h3{margin:0 0 6px;font-size:28px;color:#ffe27a}#gioWord p{margin:6px 0}#gioWord button{border:0;border-radius:12px;padding:11px 16px;margin:8px 8px 0 0;font:800 15px Figtree,system-ui,sans-serif;background:#ffd54a;color:#2a1d52}#gioWord button.q{background:#3b2a7a;color:#fff}#gioWord input{width:100%;box-sizing:border-box;margin-top:6px;padding:10px;border-radius:10px;border:0;font-size:16px}';
@@ -30,6 +37,15 @@
       if (clone && w) playUrl('/api/story/say?word=' + encodeURIComponent(word), say); else device(say);
     };
     card.appendChild(hear);
+    var on = list.indexOf(word) >= 0, add = el('button', on ? '\u2713 On my list' : '+ Add to my list', 'q');
+    add.onclick = function () {
+      on = !on; add.textContent = on ? '\u2713 On my list' : '+ Add to my list';
+      A.api('/api/story/list', { body: { word: word, on: on } }).then(function (d) {
+        if (!d.ok) { on = !on; add.textContent = 'Not saved. Try again'; return; }
+        list = list.filter(function (x) { return x !== word; }); if (on) list.unshift(word); api.changed();
+      });
+    };
+    card.appendChild(add);
     if (grown) {
       var edit = el('button', w ? 'Change meaning' : 'Add meaning', 'q');
       edit.onclick = function () {
@@ -68,8 +84,8 @@
     A.api('/api/story/tap', { body: { word: w } }).then(function () { api.changed(); }).catch(function () {});
   });
   var api = window.GioWords = {
-    show: show, play: playUrl, raw: raw, device: device, player: player, changed: function () {},
-    load: function () { return A.api('/api/story/home').then(function (d) { words = {}; (d.words || []).forEach(function (w) { words[w.word] = w; }); clone = !!d.clone; grown = !!d.grown; return d; }); }
+    show: show, play: playUrl, load_clip: load, unlock: unlock, raw: raw, device: device, player: player, changed: function () {},
+    load: function () { return A.api('/api/story/home').then(function (d) { words = {}; (d.words || []).forEach(function (w) { words[w.word] = w; }); clone = !!d.clone; grown = !!d.grown; list = d.list || []; return d; }); }
   };
   A.ready.then(function () { api.load().catch(function () {}); });
 })();
