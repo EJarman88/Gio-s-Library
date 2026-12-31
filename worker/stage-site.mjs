@@ -6,10 +6,10 @@ const worker = dirname(fileURLToPath(import.meta.url));
 const root = resolve(worker, '..');
 const output = join(worker, 'public-site');
 const files = [
-  'index.html','config.js','books.js','culdesac.js','gio-auth.js','gio-scenes.js','gio-words.js',
+  'index.html','gio-vr.js','gio-house.js','config.js','books.js','culdesac.js','gio-auth.js','gio-scenes.js','gio-words.js',
   'admin/index.html','rooms/index.html','story/index.html',
   'realms/fireside/index.html','realms/fireside/realm.js','realms/fireside/spatial.js',
-  'realms/fireside/styles.css','realms/fireside/assets/fireside-panorama.jpg',
+  'realms/fireside/depth.js','realms/fireside/assets/rain-panorama.jpg','realms/fireside/assets/beach-panorama.jpg','realms/fireside/assets/garden-panorama.jpg','realms/fireside/styles.css','realms/fireside/assets/fireside-panorama.jpg',
   'realms/fireside/vendor/three.min.js','realms/fireside/vendor/LICENSE.txt',
 ];
 // Fail before altering output if an allowlisted source is missing or a symlink.
@@ -23,3 +23,4 @@ for (const path of files) {
   copyFileSync(join(root,path),destination);
 }
 console.log('Staged '+files.length+' public website files; API source and credentials excluded.');
+

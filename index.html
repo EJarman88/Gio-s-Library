@@ -241,7 +241,9 @@ body.walk .foot .cta{position:fixed;left:14px;bottom:calc(env(safe-area-inset-bo
 
 <script src="config.js"></script>
 <script src="gio-auth.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="realms/fireside/vendor/three.min.js"></script>
+<script src="gio-vr.js"></script>
+<script src="gio-house.js"></script>
 <script src="culdesac.js"></script>
 <script src="gio-words.js"></script>
 <script src="books.js"></script>
@@ -453,8 +455,15 @@ if(webgl){
   var back=new THREE.Mesh(new THREE.PlaneGeometry(16,4.4),wallM);back.position.set(0,2.2,-6);scene.add(back);
   var lw=new THREE.Mesh(new THREE.PlaneGeometry(12,4.4),wallM);lw.position.set(-8,2.2,0);lw.rotation.y=Math.PI/2;scene.add(lw);
   var rw=new THREE.Mesh(new THREE.PlaneGeometry(12,4.4),wallM);rw.position.set(8,2.2,0);rw.rotation.y=-Math.PI/2;scene.add(rw);
-  var fw=new THREE.Mesh(new THREE.PlaneGeometry(16,4.4),wallM);fw.position.set(0,2.2,6);fw.rotation.y=Math.PI;scene.add(fw);
+  var fw=new THREE.Mesh(new THREE.PlaneGeometry(16,4.4),wallM);fw.position.set(0,2.2,9);fw.rotation.y=Math.PI;scene.add(fw);
   var ceil=new THREE.Mesh(new THREE.PlaneGeometry(16,12),M(0xefe6d4));ceil.position.y=4.4;ceil.rotation.x=Math.PI/2;scene.add(ceil);
+  // Three metre entrance foyer, independent of the stairs and reading shelves.
+  var foyerFloor=new THREE.Mesh(new THREE.PlaneGeometry(16,3),new THREE.MeshLambertMaterial({map:carpet}));foyerFloor.rotation.x=-Math.PI/2;foyerFloor.position.z=7.5;scene.add(foyerFloor);
+  var foyerCeil=new THREE.Mesh(new THREE.PlaneGeometry(16,3),M(0xefe6d4));foyerCeil.rotation.x=Math.PI/2;foyerCeil.position.set(0,4.4,7.5);scene.add(foyerCeil);
+  [-1,1].forEach(function(sd){var side=new THREE.Mesh(new THREE.PlaneGeometry(3,4.4),wallM);side.rotation.y=-sd*Math.PI/2;side.position.set(sd*8,2.2,7.5);scene.add(side);var trim=new THREE.Mesh(new THREE.BoxGeometry(.12,.2,3),M(0x72543c));trim.position.set(sd*7.92,.1,7.5);scene.add(trim);});
+  var foyerRug=new THREE.Mesh(new THREE.PlaneGeometry(2.65,2.4),M(0x275f63));foyerRug.rotation.x=-Math.PI/2;foyerRug.position.set(0,.016,7.45);scene.add(foyerRug);
+  var foyerLight=new THREE.Mesh(new THREE.BoxGeometry(3.4,.07,.9),new THREE.MeshBasicMaterial({color:0xfff1d1}));foyerLight.position.set(0,4.36,7.5);scene.add(foyerLight);
+
   [-4,4].forEach(function(x){[-3,2].forEach(function(z){var p=new THREE.Mesh(new THREE.BoxGeometry(2.2,0.05,0.8),new THREE.MeshBasicMaterial({color:0xfff6d8}));p.position.set(x,4.37,z);scene.add(p);});});
   var rug=new THREE.Mesh(new THREE.CircleGeometry(3.6,48),M(0x275f63));rug.rotation.x=-Math.PI/2;rug.position.set(0,0.01,-1.6);scene.add(rug);
   var rug2=new THREE.Mesh(new THREE.RingGeometry(3.1,3.3,48),M(0xc9923a));rug2.rotation.x=-Math.PI/2;rug2.position.set(0,0.012,-1.6);scene.add(rug2);
@@ -980,9 +989,10 @@ function frontOf(c){
 }
 function blocked(x,z){
   if(lvl===2)return blocked2(x,z);
+  if(z>6.0)return Math.abs(x)>7.0||z>8.55;
   if(Math.abs(x)>2.6&&z>4.8)return !(z>=5.05&&z<=5.85&&Math.abs(x)<=7.0);
   if(Math.abs(Math.abs(x)-1.25)<0.5&&Math.abs(z-4.55)<0.5)return true;
-  if(x<-7.0||x>7.0||z<-4.9||z>5.5)return true;
+  if(x<-7.0||x>7.0||z<-4.9||z>6.0)return true;
   if(Math.abs(x)<2.5&&z>-3.75&&z<-0.45)return true;
   if((x+3.8)*(x+3.8)+(z-0.2)*(z-0.2)<0.55)return true;
   if((Math.abs(x)-3.6)*(Math.abs(x)-3.6)+(z+3)*(z+3)<0.2)return true;
@@ -1835,39 +1845,43 @@ document.addEventListener('click',function(e){
 $('modal').addEventListener('click',function(e){if(e.target===this)closeModal();});
 
 /* ================= VR (headset) ================= */
-var vrRig=null,vrTurned=false,vrHead=null,vrFwd=null;
+var vrRig=null,vrTurned=false,vrHead=null,vrFwd=null,vrLoc={},vrMenu=null,vrHeldDismissed=null,vrBookMeshes=[],vrHeldRef=null,vrLines=[];
 function inVR(){return !!(webgl&&renderer.xr.isPresenting);}
 function vrWalk(dt){
-  var s=0,f=0,t=0,session=renderer.xr.getSession(),src=session?session.inputSources:[];
-  for(var i=0;i<src.length;i++){
-    var gp=src[i].gamepad;if(!gp)continue;
-    var a=gp.axes,x=(a.length>3?a[2]:a[0])||0,y=(a.length>3?a[3]:a[1])||0;
-    if(src[i].handedness==='right')t=x;
-    else{if(Math.abs(x)>0.18)s=x;if(Math.abs(y)>0.18)f=-y;}
-  }
-  var head=renderer.xr.getCamera(camera);
-  /* right stick: turn in 30 degree steps (easier on the stomach), pivoting on the head */
-  if(Math.abs(t)<0.3)vrTurned=false;
-  else if(!vrTurned&&Math.abs(t)>0.7){
-    vrTurned=true;vrHead.setFromMatrixPosition(head.matrixWorld);
-    var ang=t>0?-Math.PI/6:Math.PI/6,dx=walk.x-vrHead.x,dz=walk.z-vrHead.z,c=Math.cos(ang),n=Math.sin(ang);
-    var nx=vrHead.x+dx*c+dz*n,nz=vrHead.z-dx*n+dz*c;
-    if(!blocked(nx,nz)){walk.x=nx;walk.z=nz;}
-    walk.yaw+=ang;
-  }
-  /* left stick: walk the way you are looking */
-  if((f||s)&&!goBusy){
-    var e=head.matrixWorld.elements;vrFwd.set(-e[8],0,-e[10]).normalize();
-    var len=Math.hypot(f,s);if(len>1){f/=len;s/=len;}
-    var sp=1.8*dt,fx=vrFwd.x,fz=vrFwd.z;
-    move((fx*f-fz*s)*sp,(fz*f+fx*s)*sp);
-  }
-  if(!goBusy){if(lvl===1&&walk.z>5.0&&Math.abs(walk.x)>6.5)goFloor(2,{stairs:1});else if(lvl===2&&walk.z>5.45&&Math.abs(walk.x)<1.1)goFloor(1,{stairs:1});}
+  var head=renderer.xr.getCamera(camera),modal=vrMenu&&vrMenu.mesh.visible;
+  var loc=GioVR.movement(renderer.xr.getSession(),vrLoc,dt,lvl===1&&walk.z>4.8&&Math.abs(walk.x)>2.6?.55:1);
+  if(modal||goBusy){vrLoc.speed=0;loc.speed=0;loc.snap=0;}
+  if(loc.snap){vrHead.setFromMatrixPosition(head.matrixWorld);var ang=loc.snap,dx=walk.x-vrHead.x,dz=walk.z-vrHead.z,c=Math.cos(ang),n=Math.sin(ang),nx=vrHead.x+dx*c+dz*n,nz=vrHead.z-dx*n+dz*c;if(!blocked(nx,nz)){walk.x=nx;walk.z=nz;}walk.yaw+=ang;}
+  if(loc.speed&&!goBusy){var e=head.matrixWorld.elements;vrFwd.set(-e[8],0,-e[10]);if(vrFwd.lengthSq()>.001){vrFwd.normalize();if(loc.snap)vrFwd.applyAxisAngle(new THREE.Vector3(0,1,0),loc.snap);move(vrFwd.x*loc.speed*dt,vrFwd.z*loc.speed*dt);}}
+  if(!goBusy){if(lvl===1&&walk.z>5.0&&walk.z<5.85&&Math.abs(walk.x)>6.5)goFloor(2,{stairs:1});else if(lvl===2&&walk.z>5.45&&Math.abs(walk.x)<1.1)goFloor(1,{stairs:1});}
   vrRig.position.set(walk.x,(lvl===2?F2.Y:0)+rise(),walk.z);vrRig.rotation.y=walk.yaw;
+}
+function vrTextMenu(){
+  if(!vrMenu)return;
+  var sh=$('sheet'),md=$('modal'),rd=$('reader'),root=sh.classList.contains('open')?sh:(!md.hidden?md:(!rd.hidden?rd:null));
+  if(root){var list=Array.from(root.querySelectorAll('button:not([disabled])')).filter(function(b){return !b.hidden&&b.getAttribute('data-act');}).map(function(b){var label=b.textContent.trim().replace(/\s+/g,' ');if(b.getAttribute('data-act')==='grab'){var h=b.closest('.book');if(h)label='Take: '+h.querySelector('h3').textContent;}if(label==='×')label='Close';return {label:label||'Select',fn:function(){b.click();}};});var heading=root.querySelector('h2,h3,.q');var question=root.querySelector('.q');list.push({label:'Close menu',fn:function(){closeSheet();closeModal();if(!rd.hidden)closeReader();vrMenu.hide();}});
+    vrMenu.show(root.id+root.innerHTML,heading?heading.textContent:'Library',question?question.textContent:'Point and pull the trigger',list);return;
+  }
+  if(HELD&&vrHeldDismissed!==HELD){vrMenu.show('held:'+HELD.t,'You picked up a book',HELD.t,[{label:BOOKS[HELD.t]?'Read in Reading Realms':'Preview unavailable in VR',fn:function(){if(BOOKS[HELD.t])enterReadingRealm();}},{label:'Put book back',fn:function(){HELD=null;updateHeld();vrMenu.hide();}},{label:'Keep walking with book',fn:function(){vrHeldDismissed=HELD;vrMenu.hide();}}]);return;}
+  vrMenu.hide();
+}
+function vrPick(ctrl){
+  if(!inVR()||street.on)return;
+  scene.updateMatrixWorld(true);var rot=new THREE.Matrix4().extractRotation(ctrl.matrixWorld);ray.ray.origin.setFromMatrixPosition(ctrl.matrixWorld);ray.ray.direction.set(0,0,-1).applyMatrix4(rot);
+  if(vrMenu.hit(ray))return;
+  var h=ray.intersectObjects(pickables,false).find(function(n){return n.distance<12&&n.object.visible;});
+  if(!h){if(HELD){vrHeldDismissed=null;vrTextMenu();}return;}
+  var o=h.object,k=o.userData.kind;if(k==='case'){openCase(o.userData.def);vrTextMenu();return;}
+  if(k==='spot'&&o.userData.fn){if(lvl===1&&Math.abs(o.position.x)>3&&o.position.z>5&&o.position.z<6){goFloor(2,{stairs:1});return;}if(lvl===2&&o.position.z>5.8&&Math.abs(o.position.x)<1){goFloor(1,{stairs:1});return;}}
+  handlePick(o);vrTextMenu();
+}
+function vrCarry(){
+  if(vrHeldRef!==HELD){vrHeldRef=HELD;vrHeldDismissed=null;vrBookMeshes.forEach(function(m){m.visible=!!HELD;if(HELD){if(m.material.map)m.material.map.dispose();m.material.map=coverTex(HELD);m.material.needsUpdate=true;}});}
+  vrBookMeshes.forEach(function(m){m.visible=!!HELD&&!street.on;});
 }
 function initVR(){
   renderer.xr.enabled=true;vrHead=new THREE.Vector3();vrFwd=new THREE.Vector3();
-  vrRig=new THREE.Group();vrRig.add(camera);scene.add(vrRig);
+  vrRig=new THREE.Group();vrRig.add(camera);scene.add(vrRig);vrMenu=GioVR.panel(vrRig,renderer,camera);
   if(!navigator.xr)return;
   navigator.xr.isSessionSupported('immersive-vr').then(function(ok){
     if(!ok)return;
@@ -1879,7 +1893,7 @@ function initVR(){
         walk.auto=null;if(walk.near)setNear(null);$('prompt').hidden=true;camera.clearViewOffset();
         camera.position.set(0,0,0);camera.rotation.set(0,0,0);b.hidden=true;
         session.addEventListener('end',function(){
-          b.hidden=false;vrRig.position.set(0,0,0);vrRig.rotation.y=0;walk.pitch=-0.03;
+          b.hidden=false;vrLoc={};if(vrMenu)vrMenu.hide();vrLines.forEach(function(l){l.visible=false;});vrBookMeshes.forEach(function(m){m.visible=false;});vrRig.position.set(0,0,0);vrRig.rotation.y=0;walk.pitch=-0.03;
           var v=viewTarget();cam.x=v.x;cam.y=v.y;cam.z=v.z;cam.yaw=v.yaw;cam.pitch=v.pitch;cam.fov=camera.fov=v.fov;cam.offX=cam.offY=0;resize();
         });
         renderer.xr.setSession(session);
@@ -1904,7 +1918,7 @@ function swapPlace(out){
       street.enter(turned);
     }else{
       street.leave();scene.add(vrRig);vrRig.position.set(0,0,0);vrRig.rotation.y=0;
-      lvl=1;walk.x=0;walk.z=4.0;walk.yaw=-turned;walk.pitch=-0.03;doorArmed=false;camera.far=60;
+      lvl=1;walk.x=0;walk.z=7.25;walk.yaw=-turned;walk.pitch=-0.03;doorArmed=false;camera.far=60;
       var t=viewTarget();cam.x=t.x;cam.y=t.y;cam.z=t.z;cam.yaw=t.yaw;cam.pitch=t.pitch;cam.fov=camera.fov=t.fov;resize();
     }
     document.body.classList.toggle('outside',out);$('sBack').hidden=$('sJump').hidden=!out;$('sAsk').hidden=true;
@@ -1913,7 +1927,7 @@ function swapPlace(out){
 }
 function atDoor(){
   if(lvl!==1||goBusy||walk.sit||chal.on||view!=='walk')return;
-  var d=walk.z>5.15&&Math.abs(walk.x)<1.1;
+  var d=walk.z>8.05&&Math.abs(walk.x)<1.1;
   if(!d)doorArmed=true;else if(doorArmed){doorArmed=false;swapPlace(true);}
 }
 function streetFrame(dt,time){
@@ -1931,17 +1945,21 @@ function initStreet(){
   street=window.initGioStreet({renderer:renderer,camera:camera,rig:vrRig,onLibrary:function(){swapPlace(false);}});
   if(!street)return;
   /* Reading realm sign: accessible using desktop clicks or a controller ray. */
-  var rc=document.createElement('canvas');rc.width=768;rc.height=256;var rg=rc.getContext('2d');rg.fillStyle='#412d20';rg.fillRect(0,0,768,256);rg.strokeStyle='#d8b37b';rg.lineWidth=6;rg.strokeRect(15,15,738,226);rg.fillStyle='#f9e7bf';rg.textAlign='center';rg.font='bold 57px Georgia';rg.fillText('Reading Realms',384,112);rg.font='32px Georgia';rg.fillText('Enter the Fireside Library',384,170);
-  var realmSign=new THREE.Mesh(new THREE.PlaneGeometry(2.6,.87),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(rc),side:THREE.DoubleSide}));realmSign.position.set(2.35,2.08,5.72);realmSign.rotation.y=Math.PI;realmSign.userData={kind:'spot',fn:enterReadingRealm};scene.add(realmSign);pickables.push(realmSign);
-  var realmRay=new THREE.Raycaster(),realmRot=new THREE.Matrix4();
-  [0,1].forEach(function(i){var ctrl=renderer.xr.getController(i);ctrl.addEventListener('selectstart',function(){if(!inVR()||street.on||lvl!==1)return;realmRot.extractRotation(ctrl.matrixWorld);realmRay.ray.origin.setFromMatrixPosition(ctrl.matrixWorld);realmRay.ray.direction.set(0,0,-1).applyMatrix4(realmRot);if(realmRay.intersectObject(realmSign).some(function(h){return h.distance<10;}))enterReadingRealm();});});
+  var rc=document.createElement('canvas');rc.width=768;rc.height=256;var rg=rc.getContext('2d');rg.fillStyle='#412d20';rg.fillRect(0,0,768,256);rg.strokeStyle='#d8b37b';rg.lineWidth=6;rg.strokeRect(15,15,738,226);rg.fillStyle='#f9e7bf';rg.textAlign='center';rg.font='bold 57px Georgia';rg.fillText('Reading Realms',384,112);rg.font='32px Georgia';rg.fillText('Choose your reading world',384,170);
+  var realmSign=new THREE.Mesh(new THREE.PlaneGeometry(2.6,.87),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(rc),side:THREE.DoubleSide}));realmSign.position.set(2.35,2.08,8.74);realmSign.rotation.y=Math.PI;realmSign.userData={kind:'spot',fn:enterReadingRealm};scene.add(realmSign);pickables.push(realmSign);
+  [0,1].forEach(function(i){var ctrl=renderer.xr.getController(i);
+    var line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0),new THREE.Vector3(0,0,-7)]),new THREE.LineBasicMaterial({color:0x9eeecf,transparent:true,opacity:.65}));line.visible=false;ctrl.add(line);vrLines.push(line);
+    var grip=new THREE.Mesh(new THREE.BoxGeometry(.07,.07,.14),new THREE.MeshStandardMaterial({color:0x38464b}));grip.position.z=.035;ctrl.add(grip);
+    var book=new THREE.Mesh(new THREE.BoxGeometry(.18,.25,.025),new THREE.MeshLambertMaterial({color:0xffffff}));book.position.set(.095,-.05,-.16);book.rotation.y=-.24;book.visible=false;ctrl.add(book);if(i===1)vrBookMeshes.push(book);
+    ctrl.addEventListener('selectstart',function(){vrPick(ctrl);});ctrl.addEventListener('squeezestart',function(){vrPick(ctrl);});
+  });
   /* glass front doors, at the front of the hallway */
   var c=document.createElement('canvas');c.width=512;c.height=640;var g=c.getContext('2d');
   g.fillStyle='#1e6e69';g.fillRect(0,0,512,640);g.fillStyle='#bfe6f7';g.fillRect(30,150,214,460);g.fillRect(268,150,214,460);
   g.fillStyle='#fff';g.textAlign='center';g.font='800 54px Figtree,sans-serif';g.fillText('OUTSIDE',256,72);g.font='600 32px Figtree,sans-serif';g.fillText('Cul-de-Sac and playground',256,122,480);
   g.fillStyle='#e3b341';g.fillRect(222,370,14,70);g.fillRect(276,370,14,70);
   var door=new THREE.Mesh(new THREE.PlaneGeometry(2.2,2.75),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)}));
-  door.position.set(0,1.38,5.9);door.rotation.y=Math.PI;door.userData={kind:'spot',fn:function(){swapPlace(true);}};scene.add(door);pickables.push(door);
+  door.position.set(0,1.38,8.9);door.rotation.y=Math.PI;door.userData={kind:'spot',fn:function(){swapPlace(true);}};scene.add(door);pickables.push(door);
   $('sJump').onclick=function(){street.jump();};$('sAsk').onclick=function(){street.act();};$('sBack').onclick=function(){swapPlace(false);};
   window.addEventListener('keydown',function(e){if(street.on&&e.code==='Space'){e.preventDefault();street.jump();}if(street.on&&e.code==='KeyE')street.act();});
 }
@@ -1951,9 +1969,9 @@ var last=performance.now();
 function frame(now){
   var dt=Math.min((now-last)/1000,0.1);last=now;
   if(!webgl)return;
-  if(street&&street.on){streetFrame(dt,now/1000);return;}
+  if(street&&street.on){if(vrMenu)vrMenu.hide();vrLines.forEach(function(l){l.visible=false;});vrBookMeshes.forEach(function(m){m.visible=false;});streetFrame(dt,now/1000);return;}
   if(street&&!streetBusy)atDoor();
-  if(inVR()){vrWalk(dt);animateGio(dt,now/1000);updateNpcs(dt);}
+  if(inVR()){vrLines.forEach(function(l){l.visible=true;});vrCarry();vrTextMenu();vrWalk(dt);animateGio(dt,now/1000);updateNpcs(dt);}
   else{updateWalk(dt);updateCamera(dt);animateGio(dt,now/1000);updateNpcs(dt);updatePeek(dt);placeBubble();placeNpcBubble();}
   renderer.render(scene,camera);
 }
@@ -1963,7 +1981,7 @@ if(webgl){
   canvas.style.cursor='grab';
   initVR();initStreet();renderer.setAnimationLoop(frame);
   if(!/start=library/.test(location.search))swapPlace(true); // arrive on the cul-de-sac
-  setTimeout(function(){say('Hi, I\u2019m Gio! Left stick to move, right stick to look, and tap a shelf to find a book. Stairs lead up to the study hall.',7500);},700);
+  setTimeout(function(){say('Hi, I\u2019m Gio! In VR, look where you want to go. Right stick walks, left stick runs, and trigger selects a shelf. Stairs lead up to the study hall.',7500);},700);
   if(document.fonts&&document.fonts.load){
     Promise.all([document.fonts.load('800 40px "Bricolage Grotesque"'),document.fonts.load('700 30px "Figtree"')]).then(function(){fonts.forEach(redraw);}).catch(function(){});
   }
@@ -1976,3 +1994,4 @@ if(webgl){
 </script>
 </body>
 </html>
+
