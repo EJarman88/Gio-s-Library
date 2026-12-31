@@ -42,7 +42,8 @@ input,textarea{width:100%;box-sizing:border-box;padding:12px;border-radius:12px;
 <script src="../gio-scenes.js"></script>
 <script>
 (function(){
-var V=document.getElementById('view'),T=document.getElementById('tabs');
+var V=document.getElementById('view'),T=document.getElementById('tabs'),yard=/from=yard/.test(location.search);
+if(yard){var bl=document.querySelector('a');bl.textContent='\u2039 Backyard';bl.href='../?start=yard'}
 if(!window.GioWords){V.textContent='Story Time needs the library log-in.';return}
 var W=GioWords,A=GioAuth,D={},tab='books',open=null,recOn=false,rec=null,run=0,pg=0,cur=0,playing=false,paused=false,pages=[],overlay=null,stale=false,scene='',picking=false,focus=false,canvas=null;
 function el(t,text,cls){var e=document.createElement(t);if(text)e.textContent=text;if(cls)e.className=cls;return e}
@@ -72,7 +73,7 @@ function paginate(b){
 }
 function mark(k,v){try{if(v===undefined)return +localStorage.getItem('gio_page_'+k)||0;localStorage.setItem('gio_page_'+k,v)}catch(e){return 0}}
 function openBook(b){
-  stop();open=b;recOn=false;picking=false;focus=false;scene=GioScenes.match(b);try{scene=localStorage.getItem('gio_scene_'+b.id)||scene}catch(e){}GioScenes.wake();pages=paginate(b);pg=Math.min(mark(b.id),pages.length-1);cur=pages[pg][0];
+  stop();open=b;recOn=false;picking=false;focus=false;scene=yard?'meadow':GioScenes.match(b);try{scene=localStorage.getItem('gio_scene_'+b.id)||scene}catch(e){}GioScenes.wake();pages=paginate(b);pg=Math.min(mark(b.id),pages.length-1);cur=pages[pg][0];
   if(overlay)overlay.remove();
   overlay=el('div');overlay.id='book';document.body.appendChild(overlay);canvas=el('canvas');GioScenes.start(canvas,scene);page(0);
 }

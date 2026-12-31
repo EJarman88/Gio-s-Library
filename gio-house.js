@@ -28,16 +28,36 @@ window.buildGioHouse=function(H,out,add,grp,box,cyl,ball,M,sign,tick){
   bx(1.8,1.8,.18,0x93663f,-3.65,1.01,-1.6).rotation.y=Math.PI/2;for(var k=0;k<3;k++){for(var j=0;j<6;j++)bx(.09,.33,.21,[0xb7725d,0x66897e,0xc9a45c][j%3],-3.49,.42+k*.55,-2.14+j*.19);}
   // Backyard: fenced private lawn, patio, vegetable beds, ball, tree and reading bench.
   floor(10.8,8.9,0x78a958,0,-7.9);floor(4.2,2.4,0xd1bda2,0,-4.45);
-  [-5.4,5.4].forEach(function(x){bx(.13,1.1,9.0,0xf6ead8,x,.55,-7.75);block(x,-7.75,.13,9);});
+  [[-5.4,-7.75,9],[5.4,-3.575,.65],[5.4,-8.875,6.75]].forEach(function(f){bx(.13,1.1,f[2],0xf6ead8,f[0],.55,f[1]);block(f[0],f[1],.13,f[2]);});
+  // Side gate for friends (stands open) and the back door.
+  [-3.9,-5.5].forEach(function(z){bx(.2,1.5,.2,0x8a5a34,5.4,.75,z);});bx(1.5,.9,.08,0xa56b42,6.15,.55,-5.5);
+  sign(H,'FRIENDS GATE',1.5,5.48,1.75,-4.7,Math.PI/2,'#456251','#fff3d6');
+  bx(.08,2.6,1.05,0x456251,-1.14,1.3,-3.56);sign(H,'BACKYARD',1.2,0,2.95,-2.89,0,'#456251','#fff3d6');
   bx(10.8,1.1,.13,0xf6ead8,0,.55,-12.2);block(0,-12.2,10.8,.13);
   [-1,1].forEach(function(s){bx(1.4,1.1,.13,0xf6ead8,s*4.7,.55,-3.35);block(s*4.7,-3.35,1.4,.13);});
   for(var i=0;i<15;i++){bx(.12,1.3,.12,0xe2cdb0,-5.4+i*.77,.65,-12.2);}
   bx(2.4,.12,.55,0xa56b42,-3.1,.48,-8.7);bx(2.4,.38,.1,0xa56b42,-3.1,.82,-8.96);[-1,1].forEach(function(s){bx(.15,.45,.45,0x68503d,-3.1+s*.9,.24,-8.7);});block(-3.1,-8.7,2.4,.6);
   add(H,cyl(.2,.36,2.3),0x71503b,-3.9,1.15,-10.7);add(H,ball(1.65),0x4f8542,-3.9,2.8,-10.7);block(-3.9,-10.7,.65,.65);
   [-1,1].forEach(function(s){floor(1.5,2.5,0x75533a,s*3.5,-6.4);for(var i=0;i<5;i++)add(H,ball(.19),0x4b8b3c,s*3.5,.2,-5.45-i*.42);block(s*3.5,-6.4,1.5,2.5);});
+  // Trampoline: walk on, press Jump to bounce high.
+  var TX=2.6,TZ=-10.3,TR=1.25;add(H,cyl(TR,TR,.12,28),0x2b3445,TX,.5,TZ);
+  var rim=add(H,new THREE.TorusGeometry(TR,.11,8,32),0x2a9d8f,TX,.56,TZ);rim.rotation.x=Math.PI/2;
+  for(var n=0;n<6;n++)add(H,cyl(.05,.05,.5),0x555b66,TX+Math.sin(n*1.047)*1.05,.25,TZ+Math.cos(n*1.047)*1.05);
+  // Swing.
+  var SX=0,SZ=-11;[-.85,.85].forEach(function(x){bx(.12,2.7,.12,0xd1495b,SX+x,1.35,SZ);block(SX+x,SZ,.14,.14);});bx(1.82,.12,.12,0xd1495b,SX,2.7,SZ);
+  var swingPivot=grp(H,SX,2.7,SZ);[-.3,.3].forEach(function(x){add(swingPivot,box(.035,2.1,.035),0x555b66,x,-1.05,0);});add(swingPivot,box(.75,.08,.32),0x1f1f24,0,-2.1,0);
+  // Picnic reading spot under the tree: blanket and beanbags open the Read menu.
+  var spots=[[-2.1,-10.6],[-1.5,-9.8],[-4.6,-9.6]];
+  var blanket=bx(1.9,.04,1.5,0xc0392b,-2.1,.1,-10.6);[-.45,.45].forEach(function(d){bx(.2,.045,1.5,0xf6ead8,-2.1+d,.103,-10.6);bx(1.9,.046,.18,0xf6ead8,-2.1,.104,-10.6+d*.8);});
+  var bags=[[-1.25,-9.75,0xe6a23c],[-4.6,-9.55,0x6b3f86]].map(function(b){var m=add(H,ball(.46),b[2],b[0],.27,b[1]);m.scale.y=.62;return m;});
+  [blanket].concat(bags).forEach(function(m){m.userData.read=true;targets.push(m);});
+  sign(H,'READ HERE',1.2,-2.2,2.3,-11.9,0,'#fbf6ea','#1e6e69');
   var playBall=add(H,ball(.25),0xd7a449,2,.27,-9);playBall.userData.pickup=true;targets.push(playBall);
   function pick(o,ctrl){if(o!==playBall)return false;if(held){H.attach(playBall);playBall.position.y=.27;held=null;}else if(ctrl){ctrl.attach(playBall);playBall.position.set(0,-.06,-.35);held=ctrl;}else {playBall.position.x=playBall.position.x>0?-2:2;}return true;}
   function release(ctrl){if(held===ctrl){H.attach(playBall);playBall.position.y=.27;held=null;}}
   H.updateMatrixWorld(true);
-  return {blocked:function(x,z){var p=H.worldToLocal(new THREE.Vector3(x,0,z));return blocks.some(function(b){return Math.abs(p.x-b[0])<b[2]/2+.29&&Math.abs(p.z-b[1])<b[3]/2+.29;});},targets:targets,pick:pick,release:release};
+  return {blocked:function(x,z){var p=H.worldToLocal(new THREE.Vector3(x,0,z));return blocks.some(function(b){return Math.abs(p.x-b[0])<b[2]/2+.29&&Math.abs(p.z-b[1])<b[3]/2+.29;});},targets:targets,pick:pick,release:release,
+    swing:swingPivot,swingSpot:H.localToWorld(new THREE.Vector3(SX,0,SZ+.35)),
+    trampoline:H.localToWorld(new THREE.Vector3(TX,0,TZ)),trampolineRadius:TR,
+    readSpots:spots.map(function(q){return H.localToWorld(new THREE.Vector3(q[0],0,q[1]));})};
 };

@@ -99,6 +99,7 @@ var swings=[-1.8,0,1.8].map(function(x,i){var p=grp(SW,x,3,0);[-.35,.35].forEach
 var helper=person(SW,0x457b9d,0x8d5524,.9);helper.position.set(-1.8,0,-2.05);
 tick.push(function(t,dt){swings.forEach(function(q,i){var old=q.a;q.w+=(-4.3*Math.sin(q.a)-(q.kid.visible||(mode&&mode.type==='swing'&&mode.i===i)?.06:.5)*q.w)*dt;q.a+=q.w*dt;if(old*q.a<0&&Math.abs(q.w)<1.7&&q.kid.visible)q.w*=1.2;q.p.rotation.x=q.a});
  var push=Math.max(0,swings[0].a-.35)*2.2;helper.userData.arms.forEach(function(a){a.rotation.x=-1-push});helper.rotation.x=push*.15});
+swings.push({kid:{visible:false},p:home.swing,a:0,w:0}); // backyard swing (index 3)
 /* merry-go-round: one pushes, one rides */
 var MG=grp(out,5.8,0,-4.2),disk=grp(MG,0,.35,0);add(MG,cyl(.2,.25,.35),0x555b66,0,.17);add(disk,cyl(1.45,1.45,.14,32),0x2a9d8f);
 for(var i=0;i<6;i++){var an=i*1.047,px=Math.sin(an)*1.25,pz=Math.cos(an)*1.25;bar(disk,V(0,.75,0),V(px,.75,pz),.035,0xf4d35e);bar(disk,V(px,.05,pz),V(px,.75,pz),.035,0xf4d35e)}add(disk,cyl(.06,.06,.8),0xf4d35e,0,.4);
@@ -137,7 +138,7 @@ function getOn(type,i){mode={type:type,i:i,k:0};h=0;vy=0;
  if(type==='monkey')hang.visible=false;
  hint({climb:'Push forward to climb',swing:'Push to pump · Jump to get off',monkey:'Push forward · Jump to drop',push:'Push forward to run · Jump to stop',ride:'Hold on! Jump to hop off',seesaw:'Up and down! Jump to get off'}[type])}
 function getOff(){if(!mode)return;var t=mode.type;
- if(t==='swing'){me.x=-5.5+[-1.8,0,1.8][mode.i];me.z=-2.2}
+ if(t==='swing'){if(mode.i===3){me.x=home.swingSpot.x;me.z=home.swingSpot.z+1.3}else{me.x=-5.5+[-1.8,0,1.8][mode.i];me.z=-2.2}}
  if(t==='seesaw'){me.x=-4.2;me.z=5.4}
  if(t==='ride'||t==='push'){var dx=W.x-5.8,dz=W.z+4.2,d=Math.hypot(dx,dz)||1;me.x=5.8+dx/d*2.8;me.z=-4.2+dz/d*2.8}
  if(t==='monkey'){me.x=5.4;me.z=W.z;hang.visible=true}
@@ -147,10 +148,12 @@ function reset(){if(mode){if(mode.type==='monkey')hang.visible=true;mode=null}gi
 function jump(){
  if(mode){if(mode.type==='top'){if(!vy&&!h)vy=4.2}else if(mode.type!=='slide'){getOff();vy=3}return}
  if(where===out&&Math.hypot(me.x-5.8,me.z+4.2)<3.3){getOn('ride');return}
- if(!vy&&h===0)vy=4.2}
+ if(!vy&&h===0)vy=onTramp()?6.5:4.2}
+function onTramp(){return where===out&&Math.hypot(me.x-home.trampoline.x,me.z-home.trampoline.z)<home.trampolineRadius}
 /* who can be asked for a turn right here */
 function asking(){if(mode||where!==out)return null;var list=[],near=function(x,z,d){return Math.hypot(me.x-x,me.z-z)<d};
  [0,1].forEach(function(i){var x=-5.5+[-1.8,0][i];if(swings[i].kid.visible&&near(x,-3.2,.9))list.push({label:'Ask for a turn',yes:function(){lend(swings[i].kid,x-.6,-2.2);getOn('swing',i)}})});
+ if(home.readSpots.some(function(p){return near(p.x,p.z,1.15)}))list.push({label:'\ud83d\udcd6 Read here',quiet:true,yes:openRead});
  if(near(-4.25,5,1.2))list.push({label:'Ask for a turn',yes:function(){lend(seatKid,-3.4,5.6);getOn('seesaw')}});
  if(near(5.3,2.2,1.2))list.push({label:'Ask for a turn',yes:function(){getOn('monkey')}});
  if(near(5.8+pusher.position.x,-4.2+pusher.position.z,1.3))list.push({label:'Ask to push',yes:function(){lend(pusher,8.6,-2.4);getOn('push')}});
@@ -158,7 +161,8 @@ function asking(){if(mode||where!==out)return null;var list=[],near=function(x,z
 /* free things start by themselves */
 function freeThings(){if(mode||where!==out||h)return;
  if(Math.hypot(me.x+3.7,me.z+3.4)<.9)getOn('swing',2);
- else if(Math.hypot(me.x+2.1,me.z+.8)<.75)getOn('climb')}
+ else if(Math.hypot(me.x+2.1,me.z+.8)<.75)getOn('climb')
+ else if(Math.hypot(me.x-home.swingSpot.x,me.z-home.swingSpot.z)<.6)getOn('swing',3)}
 /* where the player's eyes are while using something, or null when walking */
 function ride(f,dt){if(!mode)return null;var t=mode.type;
  if(t==='climb'){mode.k=Math.max(0,mode.k+f*.7*dt);if(mode.k>=1){mode={type:'top',k:0};me.x=-.7;me.z=-.8;hint('Walk to the yellow slide')}else if(f<0&&mode.k===0){getOff();return null}else W.set(-1.75+mode.k*.6,1.65+mode.k*1.9,-.8)}
@@ -185,17 +189,35 @@ function atmChoose(action){if(action==='withdraw'&&atmBalance>=10){atmBalance-=1
 function drawATM(){var c=sc.getContext('2d');c.fillStyle='#06305c';c.fillRect(0,0,256,192);c.textAlign='center';c.fillStyle='#ffd978';c.font='bold 19px sans-serif';c.fillText('GIO PRACTICE ATM',128,25);c.fillStyle='#fff';c.font='16px sans-serif';c.fillText('Bank: '+atmBalance+'  Wallet: '+atmWallet,128,49);[['Withdraw 10',65],['Deposit 10',104],['Reset practice',143]].forEach(function(a){c.fillStyle='#325979';c.fillRect(12,a[1],232,33);c.fillStyle='#fff';c.fillText(a[0],128,a[1]+22);});am.material.map.needsUpdate=true;}
 function showATM(){atmOpen=true;atmPanel.show('atm:'+atmBalance+':'+atmWallet,'Gio Bank · Practice','Pretend coins only • Bank: '+atmBalance+' • Wallet: '+atmWallet,[{label:'Withdraw 10 coins',fn:function(){atmChoose('withdraw');}},{label:'Deposit 10 coins',fn:function(){atmChoose('deposit');}},{label:'Reset practice balance',fn:function(){atmChoose('reset');}},{label:'Close ATM',fn:function(){atmOpen=false;atmPanel.hide();}}]);}
 drawATM();
-function hitObject(ctrl){out.updateMatrixWorld(true);if(atmPanel.hit(ray))return true;var list=[am].concat(home.targets,tiles);var h=ray.intersectObjects(list,false)[0];if(!h||h.distance>8)return false;if(h.object===am){if(R3.xr.isPresenting){showATM();return true;}var yy=(1-h.uv.y)*192;if(yy>=65&&yy<98)atmChoose('withdraw');else if(yy>=104&&yy<137)atmChoose('deposit');else if(yy>=143&&yy<176)atmChoose('reset');toast('Practice bank: '+atmBalance+' coins · wallet: '+atmWallet);return true;}if(home.pick(h.object,ctrl)){toast('Garden ball');return true;}flip(h.object);return true;}
+function hitObject(ctrl){out.updateMatrixWorld(true);if(atmPanel.hit(ray))return true;var list=[am].concat(home.targets,tiles);var h=ray.intersectObjects(list,false)[0];if(!h||h.distance>8)return false;if(h.object.userData.read){openRead();return true}if(h.object===am){if(R3.xr.isPresenting){showATM();return true;}var yy=(1-h.uv.y)*192;if(yy>=65&&yy<98)atmChoose('withdraw');else if(yy>=104&&yy<137)atmChoose('deposit');else if(yy>=143&&yy<176)atmChoose('reset');toast('Practice bank: '+atmBalance+' coins · wallet: '+atmWallet);return true;}if(home.pick(h.object,ctrl)){toast('Garden ball');return true;}flip(h.object);return true;}
 
 function hitTile(){out.updateMatrixWorld();var h=ray.intersectObjects(tiles)[0];if(h&&h.distance<9){flip(h.object);return true}return false}
 var ask=null;
-function act(){if(ask){ask.yes();toast('Sure, your turn!')}}
+function act(){if(ask){ask.yes();if(!ask||!ask.quiet)toast('Sure, your turn!')}}
+/* Read menu at the picnic spot: a panel in the headset, a card on screens. */
+var readBox=null;
+function closeRead(){if(readBox){readBox.remove();readBox=null}atmOpen=false;atmPanel.hide()}
+function go(url){var s=R3.xr.getSession&&R3.xr.getSession();if(s)s.end().then(function(){location.href=url});else location.href=url}
+function openRead(){
+ var titles=Object.keys(window.BOOKS||{});
+ if(R3.xr.isPresenting){atmOpen=true;atmPanel.show('read','Picnic reading spot','Pick a book for the 3D reading room',titles.map(function(t){return {label:t,fn:function(){go('realms/fireside/?book='+encodeURIComponent(t))}}}).concat([{label:'Close',fn:closeRead}]));return}
+ closeRead();readBox=document.createElement('div');
+ readBox.style.cssText='position:fixed;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 14px);max-width:440px;max-height:75vh;overflow:auto;margin:auto;z-index:8500;background:#fbf6ea;color:#2a1d52;border-radius:20px;padding:16px;font:700 16px Figtree,system-ui,sans-serif;box-shadow:0 10px 30px #0008';
+ function add_(tag,text,css,parent){var e=document.createElement(tag);e.textContent=text;e.style.cssText=css||'';(parent||readBox).appendChild(e);return e}
+ var chip='display:inline-block;margin:6px 8px 0 0;padding:10px 14px;border-radius:12px;background:#ffd54a;color:#2a1d52;text-decoration:none;border:0;font:800 14px Figtree,system-ui,sans-serif';
+ add_('div','\ud83d\udcd6 Read under the tree','font-size:21px;margin-bottom:6px');
+ titles.forEach(function(t){add_('div',t,'margin-top:12px');
+  var a=add_('a','Read or listen',chip);a.href='story/?from=yard#'+encodeURIComponent(t);
+  var b=add_('a','3D room',chip+';background:#e8e0ff');b.href='realms/fireside/?book='+encodeURIComponent(t)});
+ var more=add_('a','More books',chip+';margin-top:14px;background:#e8e0ff');more.href='story/?from=yard';
+ add_('button','Close',chip+';margin-top:14px').onclick=closeRead;
+ document.body.appendChild(readBox)}
 [0,1].forEach(function(n){var c=R3.xr.getController(n);rig.add(c);var ln=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3(0,0,-3)]),new THREE.LineBasicMaterial({color:0xffd978}));ln.visible=false;c.add(ln);lines.push(ln);
  c.addEventListener('selectstart',function(){if(!api.on)return;rm.extractRotation(c.matrixWorld);ray.ray.origin.setFromMatrixPosition(c.matrixWorld);ray.ray.direction.set(0,0,-1).applyMatrix4(rm);if(!hitObject(c))act()});c.addEventListener('squeezestart',function(){if(!api.on)return;rm.extractRotation(c.matrixWorld);ray.ray.origin.setFromMatrixPosition(c.matrixWorld);ray.ray.direction.set(0,0,-1).applyMatrix4(rm);hitObject(c);});c.addEventListener('squeezeend',function(){if(api.on)home.release(c);});});
 var v=new THREE.Vector3(),goal=new THREE.Vector3(),seen=new THREE.Vector3(),from=new THREE.Vector3(),blend=1,lastKind='',q=new THREE.Quaternion(),eu=new THREE.Euler(0,0,0,'YXZ'),snapped=false,xrJ=false,gpA=false,gpJ=false;
 var api={on:false,scene:out,me:me,
- enter:function(headTurn){api.on=true;me.x=-15.4;me.z=7.7;me.yaw=-1.107-(headTurn||0);me.pitch=-.04;armed=false;lastKind='';blend=1;reset();out.add(rig);camera.add(prompt);camera.add(msg);lines.forEach(function(l){l.visible=true});toast('Welcome to the cul-de-sac')},
- leave:function(){api.on=false;atmOpen=false;atmPanel.hide();[0,1].forEach(function(i){home.release(R3.xr.getController(i));});reset();camera.remove(prompt);camera.remove(msg);lines.forEach(function(l){l.visible=false})},
+ enter:function(headTurn){api.on=true;me.x=-15.4;me.z=7.7;me.yaw=-1.107-(headTurn||0);me.pitch=-.04;armed=false;lastKind='';blend=1;reset();if(/start=yard/.test(location.search)&&!api.seenYard){api.seenYard=true;me.x=home.readSpots[0].x+3.4;me.z=home.readSpots[0].z+4.6;me.yaw=.65}out.add(rig);camera.add(prompt);camera.add(msg);lines.forEach(function(l){l.visible=true});toast('Welcome to the cul-de-sac')},
+ leave:function(){api.on=false;closeRead();[0,1].forEach(function(i){home.release(R3.xr.getController(i));});reset();camera.remove(prompt);camera.remove(msg);lines.forEach(function(l){l.visible=false})},
  jump:function(){jump()},act:act,
  look:function(dx,dy){me.yaw+=dx*.005;me.pitch=Math.max(-.6,Math.min(.6,me.pitch+dy*.003))},
  tap:function(x,y){ray.setFromCamera({x:x/innerWidth*2-1,y:1-y/innerHeight*2},camera);hitObject(null)},
@@ -215,7 +237,7 @@ var api={on:false,scene:out,me:me,
   tick.forEach(function(fn){fn(time,dt)});
   var eye=ride(Math.max(-1,Math.min(1,f)),dt);
   og.userData.arm.rotation.z=-2.4+Math.sin(time*5)*.3;
-  var kind=mode?mode.type:'';goal.copy(eye||goal.set(me.x,1.65+h,me.z));if(kind!==lastKind){from.copy(seen);blend=0;lastKind=kind}blend=Math.min(1,blend+dt/.4);seen.copy(from).lerp(goal,blend*blend*(3-2*blend));if(blend===1)seen.copy(goal);
+  var kind=mode?mode.type:'';goal.copy(eye||goal.set(me.x,1.65+h+(onTramp()?.55:0),me.z));if(kind!==lastKind){from.copy(seen);blend=0;lastKind=kind}blend=Math.min(1,blend+dt/.4);seen.copy(from).lerp(goal,blend*blend*(3-2*blend));if(blend===1)seen.copy(goal);
   if(!vr&&atmOpen){atmOpen=false;atmPanel.hide();}if(vr){rig.position.set(seen.x,seen.y-1.65,seen.z);rig.rotation.y=me.yaw}
   else{rig.position.set(0,0,0);rig.rotation.y=0;camera.position.copy(seen);camera.rotation.set(me.pitch,me.yaw,0,'YXZ')}
   freeThings();
