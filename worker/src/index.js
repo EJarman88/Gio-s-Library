@@ -97,6 +97,7 @@ export default {
         if (!validPin(b.pin)) return err(env, req, 'The PIN must be 4 to 8 digits.');
         const sponsor = cleanName(b.sponsor), relation = String(b.relation || '').slice(0, 40), contact = String(b.contact || '').slice(0, 80);
         if (!sponsor) return err(env, req, 'Tell us which household member is sponsoring you.');
+        if (contact.trim().length < 7) return err(env, req, 'Add a parent\u2019s email or phone number.');
         const exists = await env.DB.prepare('SELECT 1 FROM users WHERE nickname=?').bind(nickname).first();
         if (exists) { await noteFail(env, th.ip); return err(env, req, 'That nickname is taken. Try another.'); }
         const { hash, salt } = await hashPin(String(b.pin));

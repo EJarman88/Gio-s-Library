@@ -107,7 +107,7 @@
     var pin = el('input', { type: 'password', inputMode: 'numeric', autocomplete: 'current-password', maxLength: 8 });
     var sponsor = el('input', { type: 'text', maxLength: 20, placeholder: 'Which household member invited you?' });
     var rel = el('input', { type: 'text', maxLength: 40, placeholder: 'For example: aunt, friend, grandparent' });
-    var contact = el('input', { type: 'text', maxLength: 80, placeholder: 'An email or phone for your sponsor to reach you' });
+    var contact = el('input', { type: 'text', maxLength: 80, placeholder: 'Parent\u2019s email or phone (yours if you are an adult)' });
     var extra = el('div', {}, [el('label', { text: 'Sponsor (household member)' }), sponsor, el('label', { text: 'How do you know them?' }), rel, el('label', { text: 'Contact' }), contact]);
     var go = el('button', { cls: 'go', text: 'Log in' });
     var tl = el('button', { text: 'Log in', cls: 'on' }), tr = el('button', { text: 'Request a card' });

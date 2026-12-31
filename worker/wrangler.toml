@@ -7,7 +7,7 @@ compatibility_date = "2024-11-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "gio-library"
-database_id = "REPLACE_WITH_YOUR_D1_ID"
+database_id = "a9a2bd5b-6b8c-4090-94c5-4514b2842af5"
 
 [[durable_objects.bindings]]
 name = "ROOMS"
