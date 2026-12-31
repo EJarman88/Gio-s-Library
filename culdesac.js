@@ -214,10 +214,25 @@ function openRead(){
  document.body.appendChild(readBox)}
 [0,1].forEach(function(n){var c=R3.xr.getController(n);rig.add(c);var ln=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3(0,0,-3)]),new THREE.LineBasicMaterial({color:0xffd978}));ln.visible=false;c.add(ln);lines.push(ln);
  c.addEventListener('selectstart',function(){if(!api.on)return;rm.extractRotation(c.matrixWorld);ray.ray.origin.setFromMatrixPosition(c.matrixWorld);ray.ray.direction.set(0,0,-1).applyMatrix4(rm);if(!hitObject(c))act()});c.addEventListener('squeezestart',function(){if(!api.on)return;rm.extractRotation(c.matrixWorld);ray.ray.origin.setFromMatrixPosition(c.matrixWorld);ray.ray.direction.set(0,0,-1).applyMatrix4(rm);hitObject(c);});c.addEventListener('squeezeend',function(){if(api.on)home.release(c);});});
+/* household members see each other outside: position only, no chat or voice */
+var room=null,others={},sent='',nextSend=0,SHIRTS=[0xe76f51,0x2a9d8f,0x6b3f86,0x2f5f8a,0xe6a23c,0xb2425b];
+function joinRoom(){var A=window.GioAuth;if(room||!A||A.mode!=='live'||!A.token||!A.card||A.card.role==='guest')return;room=A.connectRoom('street')}
+function leaveRoom(){if(room){room.close();room=null}sent='';Object.keys(others).forEach(function(k){out.remove(others[k].g);delete others[k]})}
+function friend(name){var n=0;for(var i=0;i<name.length;i++)n+=name.charCodeAt(i);var g=person(out,SHIRTS[n%SHIRTS.length],0xc68642,.75);
+ var c=document.createElement('canvas');c.width=256;c.height=64;var q=c.getContext('2d');q.fillStyle='rgba(15,31,61,.86)';q.fillRect(0,0,256,64);q.fillStyle='#fff';q.font='800 34px Figtree,sans-serif';q.textAlign='center';q.textBaseline='middle';q.fillText(name,128,33,240);
+ var tag=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c)}));tag.scale.set(1.3,.33,1);tag.position.y=2.25;g.add(tag);return g}
+function friends(t,dt){
+ if(!room)return;
+ if(t>=nextSend){nextSend=t+.12;var p={x:+seen.x.toFixed(2),z:+seen.z.toFixed(2),y:+(seen.y-1.65).toFixed(2),r:+me.yaw.toFixed(2),m:mode?1:0},s=JSON.stringify(p);if(s!==sent){sent=s;room.presence(p)}}
+ var here={};room.peers().forEach(function(u){var p=u.presence||{};if(u.isMe||![p.x,p.y,p.z,p.r].every(Number.isFinite))return;here[u.peer]=1;
+  var o=others[u.peer];if(!o){o=others[u.peer]={g:friend(String(u.name||'Friend').slice(0,20))};o.g.position.set(p.x,p.y,p.z);toast((u.name||'A friend')+' is outside')}
+  var k=Math.min(1,dt*10);o.g.position.x+=(p.x-o.g.position.x)*k;o.g.position.z+=(p.z-o.g.position.z)*k;o.g.position.y+=(Math.max(-.6,Math.min(4,p.y))-o.g.position.y)*k;o.g.rotation.y=p.r+Math.PI;
+  o.g.userData.legs.forEach(function(l){l.rotation.x=p.m?-1.45:0})});
+ Object.keys(others).forEach(function(k){if(!here[k]){out.remove(others[k].g);delete others[k]}})}
 var v=new THREE.Vector3(),goal=new THREE.Vector3(),seen=new THREE.Vector3(),from=new THREE.Vector3(),blend=1,lastKind='',q=new THREE.Quaternion(),eu=new THREE.Euler(0,0,0,'YXZ'),snapped=false,xrJ=false,gpA=false,gpJ=false;
 var api={on:false,scene:out,me:me,
  enter:function(headTurn){api.on=true;me.x=-15.4;me.z=7.7;me.yaw=-1.107-(headTurn||0);me.pitch=-.04;armed=false;lastKind='';blend=1;reset();if(/start=yard/.test(location.search)&&!api.seenYard){api.seenYard=true;me.x=home.readSpots[0].x+3.4;me.z=home.readSpots[0].z+4.6;me.yaw=.65}out.add(rig);camera.add(prompt);camera.add(msg);lines.forEach(function(l){l.visible=true});toast('Welcome to the cul-de-sac')},
- leave:function(){api.on=false;closeRead();[0,1].forEach(function(i){home.release(R3.xr.getController(i));});reset();camera.remove(prompt);camera.remove(msg);lines.forEach(function(l){l.visible=false})},
+ leave:function(){api.on=false;leaveRoom();closeRead();[0,1].forEach(function(i){home.release(R3.xr.getController(i));});reset();camera.remove(prompt);camera.remove(msg);lines.forEach(function(l){l.visible=false})},
  jump:function(){jump()},act:act,
  look:function(dx,dy){me.yaw+=dx*.005;me.pitch=Math.max(-.6,Math.min(.6,me.pitch+dy*.003))},
  tap:function(x,y){ray.setFromCamera({x:x/innerWidth*2-1,y:1-y/innerHeight*2},camera);hitObject(null)},
@@ -241,6 +256,7 @@ var api={on:false,scene:out,me:me,
   if(!vr&&atmOpen){atmOpen=false;atmPanel.hide();}if(vr){rig.position.set(seen.x,seen.y-1.65,seen.z);rig.rotation.y=me.yaw}
   else{rig.position.set(0,0,0);rig.rotation.y=0;camera.position.copy(seen);camera.rotation.set(me.pitch,me.yaw,0,'YXZ')}
   freeThings();
+  joinRoom();friends(time,dt);
   ask=asking();
   prompt.visible=vr&&!!(ask||mode);if(ask)prompt.set('Trigger: '+ask.label);else if(mode)prompt.set('A: jump off');
   if(clockNow>msgUntil)msg.visible=false;

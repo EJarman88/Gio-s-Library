@@ -180,6 +180,11 @@ export default {
       const m = path.match(/^\/api\/room\/([a-z0-9-]{1,40})$/);
       if (m) {
         if (req.headers.get('Upgrade') !== 'websocket') return err(env, req, 'Expected a websocket.', 426);
+        // Outside on the cul-de-sac, only household members can see each other.
+        if (m[1] === 'street' && me.role !== 'admin') {
+          const u = await env.DB.prepare('SELECT role,status FROM users WHERE id=?').bind(me.uid).first();
+          if (!u || u.status !== 'active' || (u.role !== 'kid' && u.role !== 'parent')) return err(env, req, 'Household only.', 403);
+        }
         const stub = env.ROOMS.get(env.ROOMS.idFromName(m[1]));
         const r2 = new Request(req.url, req);
         r2.headers.set('x-gio-user', JSON.stringify({ id: me.uid, nick: me.nick }));
