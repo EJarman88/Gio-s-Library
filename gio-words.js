@@ -27,6 +27,7 @@
   function close() { if (card) card.remove(); card = null; }
   function show(word) {
     close();
+    api.opening();
     var w = words[word];
     card = el('div'); card.id = 'gioWord';
     card.appendChild(el('h3', word));
@@ -84,7 +85,7 @@
     A.api('/api/story/tap', { body: { word: w } }).then(function () { api.changed(); }).catch(function () {});
   });
   var api = window.GioWords = {
-    show: show, play: playUrl, load_clip: load, unlock: unlock, raw: raw, device: device, player: player, changed: function () {},
+    show: show, play: playUrl, load_clip: load, unlock: unlock, raw: raw, device: device, player: player, changed: function () {}, opening: function () {},
     load: function () { return A.api('/api/story/home').then(function (d) { words = {}; (d.words || []).forEach(function (w) { words[w.word] = w; }); clone = !!d.clone; grown = !!d.grown; list = d.list || []; return d; }); }
   };
   A.ready.then(function () { api.load().catch(function () {}); });
