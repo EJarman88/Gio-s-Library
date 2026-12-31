@@ -30,3 +30,6 @@ The generated 2:1 panorama is an artistic approximation rather than a measured s
 - `node --check realm.js` and `node tests/smoke.cjs` pass. The smoke harness checks reader/settings behavior and actual Three.js ray-to-panorama alignment, not rendering.
 - Local Chromium could not launch in the available test environment (browser executable missing). No live WebGL, mobile or headset test was completed. This is an implementation-ready visual prototype for testing, not a production-ready or Quest-certified build.
 - Three.js r128 included under MIT, see vendor/LICENSE.txt. It matches the existing project; a framework upgrade should be evaluated separately.
+
+## Version 0.2 — physical book
+The desktop/mobile reader now presents an open hardcover with two paper leaves, page numbers, spine, a saved ribbon bookmark, a closed-book cover, 3D CSS page turning, swipe/drag gestures, and optional paper rustle. The headset reader uses a real cover, page blocks, curved textured page surface, and a bending turning leaf. This remains sample-story content; connecting the live catalog and accounts is a later integration step. The Quest implementation still requires headset testing.
