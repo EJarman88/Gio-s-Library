@@ -19,4 +19,4 @@ new_sqlite_classes = ["Room"]
 
 [vars]
 # The website address that is allowed to call this API (no trailing slash).
-ALLOWED_ORIGIN = "https://ejarman88.github.io"
+ALLOWED_ORIGIN = "https://ejarman88.github.io,https://visitgio.win,https://www.visitgio.win"

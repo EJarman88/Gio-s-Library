@@ -14,9 +14,10 @@ const unb64u = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/
 
 function cors(env, req) {
   const origin = req.headers.get('Origin') || '';
-  const ok = origin === env.ALLOWED_ORIGIN || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+  const allowed = String(env.ALLOWED_ORIGIN).split(',');
+  const ok = allowed.includes(origin) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
   return {
-    'Access-Control-Allow-Origin': ok ? origin : env.ALLOWED_ORIGIN,
+    'Access-Control-Allow-Origin': ok ? origin : allowed[0],
     'Access-Control-Allow-Headers': 'content-type, authorization',
     'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
     'Vary': 'Origin',
