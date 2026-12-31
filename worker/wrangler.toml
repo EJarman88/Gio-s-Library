@@ -20,3 +20,11 @@ new_sqlite_classes = ["Room"]
 [vars]
 # The website address that is allowed to call this API (no trailing slash).
 ALLOWED_ORIGIN = "https://ejarman88.github.io,https://visitgio.win,https://www.visitgio.win"
+
+# Publish the same public frontend as GitHub Pages at visitgio.win.
+# No API routes exist in this folder, so /api/* still invokes the Worker.
+[build]
+command = "node stage-site.mjs"
+
+[assets]
+directory = "./public-site"

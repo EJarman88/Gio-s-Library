@@ -1,3 +1,6 @@
 .dev.vars
 .state
 node_modules
+
+public-site/*
+!public-site/.gitkeep
