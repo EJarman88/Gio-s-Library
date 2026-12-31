@@ -201,7 +201,7 @@ body.walk .foot .cta{position:fixed;left:14px;bottom:calc(env(safe-area-inset-bo
   <nav class="views" id="views" aria-label="Where to look">
     <button data-act="outside">Go outside</button>
     <a href="story/" style="display:inline-block;margin-right:6px;padding:8px 14px;border-radius:999px;background:#ffd54a;color:#2a1d52;font-weight:700;text-decoration:none;font-size:14px">Story Time</a>
-    <button data-view="walk" aria-pressed="true">Walk around</button><a href="rooms/" style="display:inline-block;margin-left:6px;padding:8px 14px;border-radius:999px;background:#ffd54a;color:#2a1d52;font-weight:700;text-decoration:none;font-size:14px">Enter Gio's Rooms</a>
+    <a href="realms/fireside/" style="display:inline-block;padding:8px 14px;border-radius:999px;background:#6c4a31;color:#fff5df;font-weight:700;text-decoration:none;font-size:14px">Reading Realms</a><button data-view="walk" aria-pressed="true">Walk around</button><a href="rooms/" style="display:inline-block;margin-left:6px;padding:8px 14px;border-radius:999px;background:#ffd54a;color:#2a1d52;font-weight:700;text-decoration:none;font-size:14px">Enter Gio's Rooms</a>
     <button data-act="floor" id="floorbtn">Upstairs: study hall &amp; games</button>
     <button data-view="desk" aria-pressed="false">Gio's desk</button>
     <button data-view="back" aria-pressed="false">Numbered shelves</button>
@@ -1556,6 +1556,7 @@ function renderReader(){
   var bk=R.bk,el=$('reader');
   el.innerHTML=R.mode==='read'?readHtml(bk):(R.mode==='quiz'?quizHtml(bk):resultHtml(bk));
   var b=el.querySelector('.rd-body');if(b)b.scrollTop=0;
+  if(R.mode==='read'&&!R.look){var realmLink=document.createElement('a');realmLink.href='realms/fireside/?book='+encodeURIComponent(bk.t);realmLink.textContent='Open this book in a 3D reading realm';realmLink.style.cssText='align-self:center;margin:6px;padding:9px 16px;border-radius:999px;background:#6c4a31;color:#fff5df;font-weight:800;text-decoration:none';el.appendChild(realmLink);}
   if(R.mode==='read'&&window.GioWords){var a=document.createElement('a');a.href='story/#'+encodeURIComponent(bk.t);a.textContent='\u25b6 Read to me';a.style.cssText='align-self:center;margin:6px;padding:9px 16px;border-radius:999px;background:#ffd54a;color:#2a1d52;font-weight:800;text-decoration:none';el.appendChild(a);}
 }
 function openReader(){var el=$('reader');el.hidden=false;document.body.classList.add('reading');renderReader();}
@@ -1890,6 +1891,7 @@ function initVR(){
 
 /* ================= THE CUL-DE-SAC ================= */
 var street=null,sdrag=null,doorArmed=true,streetBusy=false;
+function enterReadingRealm(){var destination='realms/fireside/'+(HELD&&BOOKS[HELD.t]?'?book='+encodeURIComponent(HELD.t):'');var session=renderer.xr.getSession();if(session){session.end().then(function(){location.href=destination;}).catch(function(){toast('Exit VR first, then open Reading Realms.');});}else location.href=destination;}
 function swapPlace(out){
   if(!street||streetBusy)return;streetBusy=true;
   var fd=$('fade');fd.classList.add('on');
@@ -1928,6 +1930,11 @@ function initStreet(){
   if(!window.initGioStreet)return;
   street=window.initGioStreet({renderer:renderer,camera:camera,rig:vrRig,onLibrary:function(){swapPlace(false);}});
   if(!street)return;
+  /* Reading realm sign: accessible using desktop clicks or a controller ray. */
+  var rc=document.createElement('canvas');rc.width=768;rc.height=256;var rg=rc.getContext('2d');rg.fillStyle='#412d20';rg.fillRect(0,0,768,256);rg.strokeStyle='#d8b37b';rg.lineWidth=6;rg.strokeRect(15,15,738,226);rg.fillStyle='#f9e7bf';rg.textAlign='center';rg.font='bold 57px Georgia';rg.fillText('Reading Realms',384,112);rg.font='32px Georgia';rg.fillText('Enter the Fireside Library',384,170);
+  var realmSign=new THREE.Mesh(new THREE.PlaneGeometry(2.6,.87),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(rc),side:THREE.DoubleSide}));realmSign.position.set(2.35,2.08,5.72);realmSign.rotation.y=Math.PI;realmSign.userData={kind:'spot',fn:enterReadingRealm};scene.add(realmSign);pickables.push(realmSign);
+  var realmRay=new THREE.Raycaster(),realmRot=new THREE.Matrix4();
+  [0,1].forEach(function(i){var ctrl=renderer.xr.getController(i);ctrl.addEventListener('selectstart',function(){if(!inVR()||street.on||lvl!==1)return;realmRot.extractRotation(ctrl.matrixWorld);realmRay.ray.origin.setFromMatrixPosition(ctrl.matrixWorld);realmRay.ray.direction.set(0,0,-1).applyMatrix4(realmRot);if(realmRay.intersectObject(realmSign).some(function(h){return h.distance<10;}))enterReadingRealm();});});
   /* glass front doors, at the front of the hallway */
   var c=document.createElement('canvas');c.width=512;c.height=640;var g=c.getContext('2d');
   g.fillStyle='#1e6e69';g.fillRect(0,0,512,640);g.fillStyle='#bfe6f7';g.fillRect(30,150,214,460);g.fillRect(268,150,214,460);

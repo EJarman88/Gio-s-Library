@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gio · Fireside Reading Realm</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main id="realm" aria-label="Fireside reading realm">
+  <div id="viewport" aria-label="Interactive three-dimensional fireside room"></div>
+  <div class="vignette"></div>
+  <header class="top">
+    <div class="brand"><span class="monogram">G</span><div><strong>Gio's Library</strong><small>Reading Realms</small></div></div>
+    <div class="tools"><a class="tool back-link" href="../../?start=library">‹ Library</a><button id="sound" class="tool" aria-pressed="false">♫ <span>Sound off</span></button><button id="settings" class="tool" aria-expanded="false">⚙ <span>Settings</span></button><button id="vr" class="tool primary" hidden>Enter VR</button></div>
+  </header>
+  <div class="scene-label"><span class="dot"></span> Fireside Library <span class="sep">·</span> <span id="mood">Golden evening</span></div>
+  <div class="look-hint" id="hint">Drag to look around <span>·</span> Scroll to zoom</div>
+  <section id="reader" aria-label="Open reading book">
+    <div class="book-tools"><button id="minimize" class="book-tool" aria-label="Close book">Close book</button><span id="page" aria-live="polite">1–2 / 8</span><button id="bookmark" class="book-tool" aria-label="Bookmark this spread" aria-pressed="false">◇ Bookmark</button></div>
+    <div class="book-cover" id="openBook">
+      <div class="page-block left-block"></div><div class="page-block right-block"></div>
+      <div class="book-spine"></div><div class="book-ribbon" id="ribbon"></div>
+      <div class="spread" id="spread">
+        <div class="leaf leaf-left" id="leftLeaf">
+          <div class="running-head">THE LANTERN IN THE LIBRARY</div>
+          <div class="leaf-body"><div class="chapter" id="chapter">Chapter one</div><h1 id="chapterTitle">The quiet room</h1><article id="passage" aria-live="polite"></article></div>
+          <div class="page-foot"><button id="prev" class="page-corner prev" aria-label="Turn to previous spread">‹</button><span id="leftNum">1</span><span></span></div>
+        </div>
+        <div class="leaf leaf-right" id="rightLeaf">
+          <div class="running-head">GIO'S LIBRARY</div>
+          <div class="leaf-body second-body"><article id="passageRight" aria-live="polite"></article><div class="ornament" aria-hidden="true">❧</div></div>
+          <div class="page-foot"><span></span><span id="rightNum">2</span><button id="next" class="page-corner next" aria-label="Turn to next spread">›</button></div>
+        </div>
+      </div>
+      <div class="flip-sheet" id="flipSheet" hidden aria-hidden="true"><div id="flipFront" class="flip-side"></div><div id="flipBack" class="flip-side flip-back"></div></div>
+    </div>
+    <div class="book-hint">Turn the corner or swipe across the page</div>
+  </section>
+  <button id="resume" class="closed-book" hidden><span class="cover-border"><small>GIO’S LIBRARY</small><strong>The Lantern<br>in the Library</strong><span>✦</span><small>OPEN BOOK</small></span></button>
+  <aside id="drawer" aria-label="Reading settings" hidden>
+    <div class="drawer-top"><div><span class="eyebrow">MAKE IT YOURS</span><h2>Your reading space</h2></div><button class="plain" id="closeSettings" aria-label="Close settings">×</button></div>
+    <label for="ambience">Fireplace volume <output id="vout">25%</output></label><input id="ambience" type="range" min="0" max="100" value="25">
+    <label for="illumination">Reading light <output id="lout">86%</output></label><input id="illumination" type="range" min="30" max="100" value="86">
+    <label for="font">Text size <output id="fout">20 px</output></label><input id="font" type="range" min="16" max="28" value="20">
+    <label for="spatial">True 3D room (head movement)</label><input type="checkbox" id="spatial" checked>
+    <label>Room lighting</label><div class="choices" id="moods"><button data-mood="gold" aria-pressed="true">Golden</button><button data-mood="soft" aria-pressed="false">Soft</button><button data-mood="night" aria-pressed="false">Night</button></div>
+    <div class="toggle"><label for="motion">Gentle animations</label><input type="checkbox" id="motion" checked></div>
+    <div class="toggle"><label for="pageSound">Paper turning sounds</label><input type="checkbox" id="pageSound" checked></div>
+    <button id="reset" class="reset">Reset view</button>
+    <p class="subtle">Room lighting changes the atmosphere, not the book's legibility.</p>
+  </aside>
+  <div id="status" role="status" aria-live="polite"></div>
+</main>
+<script src="../../books.js"></script><script src="vendor/three.min.js"></script><script src="spatial.js"></script><script src="realm.js"></script>
+</body>
+</html>

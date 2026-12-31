@@ -63,7 +63,7 @@ function draw(){
   if(tab==='grown')return grownUps();
   books().forEach(function(b){var c=el('div','','card');c.appendChild(el('h2',b.title));var n=count(b.id);
     if(n)c.appendChild(el('div','\ud83c\udf99 '+n+' of '+b.p.length+' parts recorded by a grown-up','s'));
-    btn('Open book',function(){openBook(b)},'',c);V.appendChild(c)});
+    btn('Open book',function(){openBook(b)},'',c);if(!b.added)btn('Read in 3D',function(){location.href='../realms/fireside/?book='+encodeURIComponent(b.title)},'q',c);V.appendChild(c)});
 }
 function paginate(b){
   var max=innerHeight<720?170:240,out=[[]],n=0;
