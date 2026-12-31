@@ -1955,6 +1955,7 @@ if(webgl){
   var t0=viewTarget();cam.x=t0.x;cam.y=t0.y;cam.z=t0.z;cam.yaw=t0.yaw;cam.pitch=t0.pitch;cam.fov=t0.fov;camera.fov=t0.fov;
   canvas.style.cursor='grab';
   initVR();initStreet();renderer.setAnimationLoop(frame);
+  if(!/start=library/.test(location.search))swapPlace(true); // arrive on the cul-de-sac
   setTimeout(function(){say('Hi, I\u2019m Gio! Left stick to move, right stick to look, and tap a shelf to find a book. Stairs lead up to the study hall.',7500);},700);
   if(document.fonts&&document.fonts.load){
     Promise.all([document.fonts.load('800 40px "Bricolage Grotesque"'),document.fonts.load('700 30px "Figtree"')]).then(function(){fonts.forEach(redraw);}).catch(function(){});
