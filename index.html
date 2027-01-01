@@ -298,6 +298,8 @@ var CLASSICS=[
  ["Aesop's Fables",'Aesop','Fairy Tales & Myths','Easy',5,'398.2 AES'],
  ["Grimm's Fairy Tales",'Brothers Grimm','Fairy Tales & Myths','Average',8,'398.2 GRI'],
  ['The Tale of Peter Rabbit','Beatrix Potter','Animals','Easy',3,'E POT'],
+ ['The Tale of Benjamin Bunny','Beatrix Potter','Animals','Easy',5,'E POT'],
+ ['The Tale of Squirrel Nutkin','Beatrix Potter','Animals','Easy',6,'E POT'],
  ['Mother Goose Nursery Rhymes','Traditional','Silly Rhymes','Easy',3,'398.8 MOT']
 ];
 var GIO_FIC={
@@ -372,7 +374,7 @@ function toast(msg){var t=$('toast');t.textContent=msg;t.hidden=false;clearTimeo
 
 /* ================= BOOK CATALOG LOOKUP ================= */
 function levelFor(i){return LEVELS[i%3].k;}
-function booksFor(c,age,level,topic){var o=booksFor0(c,age,level,topic);o.forEach(function(b){var bk=BOOKS[b.t];if(bk){b.a='Gio original';b.mins=bk.mins;b.rd=true;}});return o;}
+function booksFor(c,age,level,topic){var o=booksFor0(c,age,level,topic);o.forEach(function(b){var bk=BOOKS[b.t];if(bk){b.a=bk.author||'Gio original';b.mins=bk.mins;b.rd=true;if(bk.source)b.src='Full public-domain edition';}});return o;}
 function booksFor0(c,age,level,topic){
   var out=[];
   if(c.kind==='dewey'){
@@ -1665,14 +1667,38 @@ function resultHtml(bk){
   else h+='<h3>Both tries used.</h3><p>Read the book again to the last page and you’ll get two fresh tries.</p>';
   h+='<div class="rd-acts">';
   if(L.pass||left>0)h+='<button class="btn good" data-act="rdretry">'+(L.pass?'Retake for 100%':'Try again')+'</button>';
-  h+='<button class="btn alt" data-act="rdreread">Read it again</button><button class="btn alt" data-act="rdclose">Done</button></div></div>';
+  h+='<button class="btn good" data-act="rdreport">Book report</button><button class="btn alt" data-act="rdreread">Read it again</button><button class="btn alt" data-act="rdclose">Done</button></div></div>';
   return h;
 }
+function reportKey(){
+  var a=window.GioAuth,identity=a&&a.card&&a.card.cardNo||a&&a.user&&a.user.id;
+  return identity?'gio_book_report_v1:'+encodeURIComponent(identity)+':'+encodeURIComponent(R.bk.t):null;
+}
+var reportDrafts={};
+function getReport(){
+  var key=reportKey(),draft=reportDrafts[R.bk.t]||{};
+  if(key)try{draft=JSON.parse(localStorage.getItem(key)||'{}')}catch(_){}
+  return draft;
+}
+function reportHtml(bk){
+  var data=getReport(),h='<div class="rd-top"><button class="rdb" data-act="rdreportback" aria-label="Back to book">‹</button><div class="rdt"><b>'+esc(bk.t)+'</b><small>My book report</small></div></div><div class="rd-body"><p>Tell Gio what you understood in your own words. You can look back at the book.</p>';
+  var fields=[['summary','What happened?','Summarize the beginning, middle and end.'],['characters','Characters and setting','Who matters most? Where and when does it happen?'],['theme','Theme or lesson','What does the book teach you?'],['evidence','Evidence from the book','Describe a scene or quote a short passage and explain why it matters.'],['opinion','Your opinion','What did you like, and would you recommend this book?']];
+  fields.forEach(function(f){h+='<label class="lbl" for="report-'+f[0]+'">'+esc(f[1])+'</label><textarea id="report-'+f[0]+'" class="fld report-field" data-field="'+f[0]+'" rows="3" maxlength="3000" placeholder="'+esc(f[2])+'">'+esc(data[f[0]]||'')+'</textarea>';});
+  h+='<p id="reportSaved" role="status" class="note">'+(reportKey()?'Drafts save on this browser under your library card. They are not submitted to a parent or graded.':'Draft remains in this session only.')+'</p><button class="btn good" data-act="rdreportsave">Save report</button> <button class="btn alt" data-act="rdreportback">Back to book</button> <button class="btn good" data-act="rdquiz">Open-book quiz</button></div>';
+  return h;
+}
+function saveReport(){
+  var data=getReport();document.querySelectorAll('.report-field').forEach(function(el){data[el.dataset.field]=el.value;});reportDrafts[R.bk.t]=data;
+  var key=reportKey(),saved=false;if(key)try{localStorage.setItem(key,JSON.stringify(data));saved=true}catch(_){}
+  var status=$('reportSaved');if(status)status.textContent=saved?'Draft saved on this browser.':'Draft saved for this session only.';
+}
+document.addEventListener('input',function(e){if(e.target.classList&&e.target.classList.contains('report-field'))saveReport();});
 function renderReader(){
   var bk=R.bk,el=$('reader');
-  el.innerHTML=R.mode==='read'?readHtml(bk):(R.mode==='quiz'?quizHtml(bk):resultHtml(bk));
+  el.innerHTML=R.mode==='read'?readHtml(bk):(R.mode==='quiz'?quizHtml(bk):R.mode==='report'?reportHtml(bk):resultHtml(bk));
   var b=el.querySelector('.rd-body');if(b)b.scrollTop=0;
   if(R.mode==='read'&&!R.look){var realmLink=document.createElement('a');realmLink.href='realms/fireside/?book='+encodeURIComponent(bk.t);realmLink.textContent='Open this book in a 3D reading realm';realmLink.style.cssText='align-self:center;margin:6px;padding:9px 16px;border-radius:999px;background:#6c4a31;color:#fff5df;font-weight:800;text-decoration:none';el.appendChild(realmLink);}
+  if(R.mode==='read'&&!R.look){var h=document.createElement('div');h.style.cssText='display:flex;justify-content:center;flex-wrap:wrap;gap:8px;padding:4px';var help=document.createElement('button');help.className='btn alt';help.textContent='Word help';help.onclick=function(){window.GioBookWords&&GioBookWords.popup('')};h.appendChild(help);var rb=document.createElement('button');rb.className='btn alt';rb.textContent='Book report';rb.dataset.act='rdreport';h.appendChild(rb);if(bk.source){var source=document.createElement('a');source.href=bk.source;source.target='_blank';source.rel='noopener noreferrer';source.textContent='Original edition';h.appendChild(source)}el.appendChild(h);}
   if(R.mode==='read'&&window.GioWords){var a=document.createElement('a');a.href='story/#'+encodeURIComponent(bk.t);a.textContent='\u25b6 Read to me';a.style.cssText='align-self:center;margin:6px;padding:9px 16px;border-radius:999px;background:#ffd54a;color:#2a1d52;font-weight:800;text-decoration:none';el.appendChild(a);}
 }
 function openReader(){var el=$('reader');el.hidden=false;document.body.classList.add('reading');renderReader();}
@@ -1715,9 +1741,12 @@ function readerAct(a,t){
   else if(a==='rdfs'){LIB.fs=Math.max(14,Math.min(26,LIB.fs+parseInt(t.getAttribute('data-d'),10)));libSave();var cur=R.pages[R.pg],ci=cur.ci,pi=cur.items[0].pi;R.pages=paginate(R.bk,wpp());var np=0;for(var i=0;i<R.pages.length;i++){if(R.pages[i].ci===ci&&R.pages[i].items.some(function(it){return it.pi>=pi;})){np=i;break;}}R.pg=np;renderReader();}
   else if(a==='rdpage')goPage(parseInt(t.getAttribute('data-d'),10));
   else if(a==='rdquiz')startQuiz();
+  else if(a==='rdreport'){R.mode='report';renderReader();}
+  else if(a==='rdreportsave')saveReport();
+  else if(a==='rdreportback'){saveReport();R.mode='read';renderReader();}
   else if(a==='rdopt'){var q=R.bk.quiz[R.qi];R.pick=parseInt(t.getAttribute('data-i'),10);R.ans[R.qi]=(R.pick===q.a);renderReader();}
   else if(a==='rdnext'){R.qi++;R.pick=null;if(R.qi>=R.bk.quiz.length)finishQuiz();else renderReader();}
-  else if(a==='rdlook'){R.look=true;R.mode='read';R.pg=firstPageOf(R.bk.quiz[R.qi].c[0]);renderReader();}
+  else if(a==='rdlook'){R.look=true;R.mode='read';var c=R.bk.quiz[R.qi].c;var i=R.pages.findIndex(function(p){return p.ci===c[0]&&p.items.some(function(it){return it.pi===c[1];});});R.pg=i<0?firstPageOf(c[0]):i;renderReader();}
   else if(a==='rdback'){R.look=false;R.mode='quiz';renderReader();}
   else if(a==='rdretry'){R.qi=0;R.ans=[];R.pick=null;R.mode='quiz';renderReader();}
   else if(a==='rdreread'){R.mode='read';R.look=false;R.pg=0;renderReader();}
@@ -1872,8 +1901,14 @@ function openQuiz(){
    quizRows().map(function(r,i){return '<div class="row"><div class="rk">★</div><div><b>'+esc(r[0])+'</b><small>'+esc(r[1])+'</small></div><div class="stars" aria-label="'+r[2]+' perfect quizzes">'+new Array(r[2]+1).join('★')+'</div></div>';}).join('')+
    '<p class="note">Sample entries. A perfect score on a quiz puts a star next to the reader’s name.</p>');
 }
+function openReadable(){
+  var titles=Object.keys(BOOKS).filter(function(t){return BOOKS[t].source;});
+  var h=mhead('Library catalogue','Free full-text books')+'<p>Complete, original public-domain text. Historical stories may contain unfamiliar language. '+titles.length+' editions ready to read.</p><div class="books">';
+  titles.forEach(function(t,i){var bk=BOOKS[t];h+='<div class="book"><div class="cover" style="background:hsl('+hue(t)+' 42% 36%)">'+esc(t.charAt(0))+'</div><div><h3>'+esc(t)+'</h3><div class="by">'+esc(bk.author)+' · '+bk.year+'</div><p>'+esc(bk.blurb)+'</p><div class="meta"><span class="chip rdy">Readable now</span><span>~'+bk.mins+' min</span></div><button class="btn good" data-act="freebook" data-i="'+i+'">Open book</button> <a href="'+esc(bk.source)+'" target="_blank" rel="noopener noreferrer">Edition source</a></div></div>';});
+  openModal(h+'</div>');
+}
 function openShelves(){
-  var h='<div class="sh-head"><div><div class="eyebrow">Every shelf</div><h2>All shelves</h2></div><button class="x" data-act="closemodal" aria-label="Close">×</button></div><div class="shelf-list"><h4>Numbered shelves (Dewey)</h4>';
+  var h='<div class="sh-head"><div><div class="eyebrow">Every shelf</div><h2>All shelves</h2></div><button class="x" data-act="closemodal" aria-label="Close">×</button></div><div class="shelf-list"><button class="btn good" data-act="freebooks">Free full-text books</button><h4>Numbered shelves (Dewey)</h4>';
   CASES.filter(function(c){return c.kind==='dewey';}).forEach(function(c){h+='<button class="chip topic" data-act="shelf" data-id="'+c.id+'"><span class="num">'+c.num+'</span><span>'+esc(c.title)+'</span></button>';});
   h+='<h4>Story shelves</h4>';
   CASES.filter(function(c){return c.kind==='story'&&c.wall==='left';}).forEach(function(c){h+='<button class="chip" data-act="shelf" data-id="'+c.id+'">'+esc(c.title)+'</button>';});
@@ -1930,6 +1965,8 @@ document.addEventListener('click',function(e){
   else if(a==='read')startReading();
   else if(a&&a.indexOf('rd')===0)readerAct(a,t);
   else if(a==='shelves')openShelves();
+  else if(a==='freebooks')openReadable();
+  else if(a==='freebook'){var ft=Object.keys(BOOKS).filter(function(t){return BOOKS[t].source;})[Number(t.dataset.i)],f=BOOKS[ft];if(f){closeModal();HELD={t:ft,a:f.author,author:f.author,lv:f.level,age:f.age,mins:f.mins,call:'FIC',rd:true};BK={tab:'cover',back:false,sp:0,pred:{}};updateHeld();if(inVR()){vrPage=0;vrPages=GioVR.pages(f);vrMenu.hide();}else startReading();}}
   else if(a==='shelf'){var c=CASES.filter(function(x){return x.id===t.getAttribute('data-id');})[0];closeModal();if(c){if(chal.on)challengePick(c);else openCase(c);}}
   else if(a==='challenge')startChallenge();
   else if(a==='quit')quitChallenge();
@@ -2207,6 +2244,8 @@ if(webgl){
   if(new URLSearchParams(location.search).get('start')==='window')goFloor(2,{wing:true,window:true});
   else if(new URLSearchParams(location.search).get('start')==='wing')goWing();
   else if(!/start=library/.test(location.search))swapPlace(true,false,/start=house/.test(location.search)); // arrive on the cul-de-sac
+   var reviewTitle=new URLSearchParams(location.search).get('review');
+   if(reviewTitle&&Object.prototype.hasOwnProperty.call(BOOKS,reviewTitle)){var review=function(){var f=BOOKS[reviewTitle];HELD={t:f.t,a:f.author||'Gio original',author:f.author||'Gio original',lv:f.level||'Average',age:f.age||7,mins:f.mins,call:'FIC',rd:true};BK={tab:'cover',back:false,sp:0,pred:{}};updateHeld();startReading();if(R.bk){R.mode='report';renderReader();}};if(window.GioAuth&&GioAuth.ready)GioAuth.ready.then(review);else review();}
   setTimeout(function(){if(lvl===2)return;say('Hi, I\u2019m Gio! In VR, look where you want to go. Tilt either stick to move. Left is faster. Trigger opens a shelf. Grip a facing cover to take it, trigger to read, grip again to return.',7500);},700);
   if(document.fonts&&document.fonts.load){
     Promise.all([document.fonts.load('800 40px "Bricolage Grotesque"'),document.fonts.load('700 30px "Figtree"')]).then(function(){fonts.forEach(redraw);}).catch(function(){});
