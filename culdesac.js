@@ -256,11 +256,13 @@ function study(){
 function guide(){
   if(currentGuide===banker){
     options('Gio at the bank','A deposit moves coins from wallet to bank.',[
+      {label:'Motion gestures',fn:motionOptions},
       {label:'Try the practice ATM',fn:()=>{closeRead();if(R3.xr.isPresenting)showATM();else toast('Tap Withdraw or Deposit on the ATM.')}}]);
     return;
   }
   if(currentGuide===og){
     options('Adventure Gio','I know the way out, naturally. Probably.',[
+      {label:'Motion gestures',fn:motionOptions},
       {label:'Explore the hedge maze',fn:()=>{closeRead();ctx.onMaze()}},
       {label:'Visit the house',fn:()=>{closeRead();ctx.onHouse()}}
     ]);
@@ -269,7 +271,7 @@ function guide(){
   if(window.GioActor)GioActor.play('talk');
   options('Ask Gio','A curious mind is always welcome here.',[
     {label:'Find my way',fn:()=>options('From the front door','Left to study. Right to bed. Straight to the yard.',[])},
-    {label:'Household practice',fn:chores},{label:'Study and play',fn:study},
+    {label:'Motion gestures',fn:motionOptions},{label:'Household practice',fn:chores},{label:'Study and play',fn:study},
     {label:'Reading corner',fn:openRead},
     {label:'How does the ATM work?',fn:()=>options('Practice coins','Deposits move wallet coins into savings.',[
       {label:'What about withdrawals?',fn:()=>options('Withdrawals','Move coins back to your wallet. The total stays put.',[])}
@@ -387,8 +389,13 @@ function openRead(){
 /* household members see each other outside: position only, no chat or voice */
 var room=null,others={},sent='',nextSend=0,SHIRTS=[0xe76f51,0x2a9d8f,0x6b3f86,0x2f5f8a,0xe6a23c,0xb2425b];
 function joinRoom(){var A=window.GioAuth;if(room||!A||A.mode!=='live'||!A.token)return;var me_=A.card||A.user;if(!me_||me_.role==='guest')return;room=A.connectRoom('street')}
-var emote='',emoteEnd=0,emoteN=0,bar_=null,bWas=false,used={},EMOTES=[['wave','\ud83d\udc4b Wave'],['cheer','\ud83c\udf89 Cheer'],['dance','\ud83d\udc83 Dance']];
-function doEmote(k){if(!room)return;emote=k;emoteEnd=clockNow+3;emoteN++;nextSend=0;toast({wave:'You waved',cheer:'You cheered',dance:'You are dancing'}[k])}
+var motion=GioVR.motionGestures(R3,camera),motionOn=true;
+try{motionOn=localStorage.getItem('gioMotionEmotes')!=='off'}catch(_){}
+function motionOptions(){options('Motion gestures','Wave side to side; bring hands near without touching; raise both hands to cheer.',[
+ {label:'Motion gestures: '+(motionOn?'On':'Off'),fn:()=>{motionOn=!motionOn;motion.reset();try{localStorage.setItem('gioMotionEmotes',motionOn?'on':'off')}catch(_){}motionOptions()}},
+ ...EMOTES.map(e=>({label:e[1],fn:()=>{closeRead();doEmote(e[0])}}))]);}
+var emote='',emoteEnd=0,emoteN=0,bar_=null,bWas=false,used={},EMOTES=[['wave','\ud83d\udc4b Wave'],['clap','\ud83d\udc4f Clap'],['cheer','\ud83c\udf89 Cheer'],['dance','\ud83d\udc83 Dance']];
+function doEmote(k){emote=k;emoteEnd=clockNow+3;emoteN++;nextSend=0;toast({wave:'You waved',clap:'You clapped',cheer:'You cheered',dance:'You are dancing'}[k])}
 function emoteButtons(show){if(show&&!bar_){bar_=document.createElement('div');bar_.id='sEmotes';bar_.style.cssText='position:fixed;left:12px;top:calc(env(safe-area-inset-top) + 70px);z-index:60;display:flex;flex-direction:column;gap:8px';
  EMOTES.forEach(function(e){var b=document.createElement('button');b.textContent=e[1];b.style.cssText='border:0;border-radius:999px;padding:10px 14px;min-height:44px;background:#ffd54a;color:#2a1d52;font:800 14px Figtree,system-ui,sans-serif;text-align:left';b.onclick=function(){doEmote(e[0])};bar_.appendChild(b)});document.body.appendChild(bar_)}
  if(bar_)bar_.style.display=show?'flex':'none'}
@@ -400,15 +407,15 @@ function friend(name){var n=0;for(var i=0;i<name.length;i++)n+=name.charCodeAt(i
  var tag=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c)}));tag.scale.set(1.3,.33,1);tag.position.y=2.25;g.add(tag);return g}
 function friends(t,dt){
  if(!room)return;
- if(t>=nextSend){nextSend=t+.12;var p={x:+seen.x.toFixed(2),z:+seen.z.toFixed(2),y:+(seen.y-1.65).toFixed(2),r:+me.yaw.toFixed(2),m:mode?1:0};if(mode&&mode.type==='swing'){p.s=mode.i;p.a=+swings[mode.i].a.toFixed(2)}else if(!mode&&onTramp())p.t=1;if(emote&&clockNow<emoteEnd){p.e=emote;p.n=emoteN}var s=JSON.stringify(p);if(s!==sent){sent=s;room.presence(p)}}
+ if(t>=nextSend){nextSend=t+.12;var p={x:+seen.x.toFixed(2),z:+seen.z.toFixed(2),y:+(seen.y-1.65).toFixed(2),r:+me.yaw.toFixed(2),m:mode?1:0,e:'',n:emoteN};if(mode&&mode.type==='swing'){p.s=mode.i;p.a=+swings[mode.i].a.toFixed(2)}else if(!mode&&onTramp())p.t=1;if(emote&&clockNow<emoteEnd){p.e=emote;p.n=emoteN}var s=JSON.stringify(p);if(s!==sent){sent=s;room.presence(p)}}
  emoteButtons(!R3.xr.isPresenting);var here={},onSwing={};room.peers().forEach(function(u){var p=u.presence||{};if(u.isMe||![p.x,p.y,p.z,p.r].every(Number.isFinite))return;here[u.peer]=1;
   var o=others[u.peer];if(!o){o=others[u.peer]={g:friend(String(u.name||'Friend').slice(0,20))};o.g.position.set(p.x,p.y,p.z);toast((u.name||'A friend')+' is outside')}
   var k=Math.min(1,dt*10);o.g.position.x+=(p.x-o.g.position.x)*k;o.g.position.z+=(p.z-o.g.position.z)*k;o.g.position.y+=(Math.max(-.6,Math.min(4,p.y))-o.g.position.y)*k;o.g.rotation.y=p.r+Math.PI;
   var sw=Number.isInteger(p.s)&&swings[p.s]&&Number.isFinite(p.a)&&!(mode&&mode.type==='swing'&&mode.i===p.s)?p.s:null;
   if(sw!==null){onSwing[sw]=1;var q=swings[sw];if(!used[sw])used[sw]={had:q.kid.visible||lent===q.kid};q.kid.visible=false;q.a+=(Math.max(-1.3,Math.min(1.3,p.a))-q.a)*k;q.w=0;q.p.rotation.x=q.a;o.g.position.y+=.25}
-  var e=p.e;if(e&&o.n!==p.n){o.n=p.n;if(e==='wave')toast((u.name||'A friend')+' waved')}
+  var e=p.e;if(e&&o.n!==p.n){o.n=p.n;if(e==='wave'||e==='clap'||e==='cheer')toast((u.name||'A friend')+' '+({wave:'waved',clap:'clapped',cheer:'cheered'}[e]))}
   var w=Math.sin(t*10),L=o.g.userData.arms[0],Rt=o.g.userData.arms[1],air=p.t&&p.y>.6;L.rotation.set(0,0,0);Rt.rotation.set(0,0,0);o.g.rotation.z=0;
-  if(e==='wave')Rt.rotation.z=2.5+w*.35;else if(e==='cheer'){L.rotation.z=-2.7-w*.15;Rt.rotation.z=2.7+w*.15;o.g.position.y+=Math.abs(w)*.06}else if(e==='dance'){L.rotation.z=-1.4-w;Rt.rotation.z=1.4-w;o.g.rotation.z=w*.12;o.g.rotation.y+=Math.sin(t*4)*.8}else if(air){L.rotation.z=-2.4;Rt.rotation.z=2.4}else if(p.m){L.rotation.x=Rt.rotation.x=-.9}
+  if(e==='wave')Rt.rotation.z=2.5+w*.35;else if(e==='clap'){L.rotation.x=Rt.rotation.x=-1.2;L.rotation.z=.43+.21*w;Rt.rotation.z=-.43-.21*w}else if(e==='cheer'){L.rotation.z=-2.7-w*.15;Rt.rotation.z=2.7+w*.15;o.g.position.y+=Math.abs(w)*.06}else if(e==='dance'){L.rotation.z=-1.4-w;Rt.rotation.z=1.4-w;o.g.rotation.z=w*.12;o.g.rotation.y+=Math.sin(t*4)*.8}else if(air){L.rotation.z=-2.4;Rt.rotation.z=2.4}else if(p.m){L.rotation.x=Rt.rotation.x=-.9}
   o.g.userData.legs.forEach(function(l,i){l.rotation.x=p.m?-1.45:e==='dance'?(i?w:-w)*.4:0})});
  Object.keys(used).forEach(function(i){if(!onSwing[i])freeSwing(i)});
  Object.keys(others).forEach(function(k){if(!here[k]){out.remove(others[k].g);delete others[k]}})}
@@ -420,7 +427,7 @@ function resetMaze(turn=0){
   me.pitch=0;controls={};reset();
 }
 var api={on:false,scene:out,me:me,
- enter:function(headTurn,maze,house){api.on=true;me.x=-15.4;me.z=7.7;me.yaw=-1.107-(headTurn||0);me.pitch=-.04;armed=false;lastKind='';blend=1;reset();if(/start=yard/.test(location.search)&&!api.seenYard){api.seenYard=true;me.x=home.readSpots[0].x+3.4;me.z=home.readSpots[0].z+4.6;me.yaw=.65}out.add(rig);camera.add(prompt);camera.add(msg);lines.forEach(function(l){l.visible=true});if(maze){
+ enter:function(headTurn,maze,house){motion.reset();api.on=true;me.x=-15.4;me.z=7.7;me.yaw=-1.107-(headTurn||0);me.pitch=-.04;armed=false;lastKind='';blend=1;reset();if(/start=yard/.test(location.search)&&!api.seenYard){api.seenYard=true;me.x=home.readSpots[0].x+3.4;me.z=home.readSpots[0].z+4.6;me.yaw=.65}out.add(rig);camera.add(prompt);camera.add(msg);lines.forEach(function(l){l.visible=true});if(maze){
    inMaze=true;solved=false;ask=null;
    if(!mazeScene)mazeScene=GioEstate.maze();
    api.scene=mazeScene;mazeScene.add(rig);resetMaze(headTurn);
@@ -428,7 +435,7 @@ var api={on:false,scene:out,me:me,
  }else if(house){
    me.x=0;me.z=-19.84;me.yaw=-(headTurn||0);toast('Welcome to Gio’s house');
  }else toast('Welcome to the cul-de-sac')},
- leave:function(){api.on=false;inMaze=false;api.scene=out;ask=null;prompt.visible=false;msg.visible=false;leaveRoom();closeRead();[0,1].forEach(function(i){home.release(R3.xr.getController(i));});reset();camera.remove(prompt);camera.remove(msg);lines.forEach(function(l){l.visible=false;if(l.userData.cursor)l.userData.cursor.visible=false})},
+ leave:function(){motion.reset();api.on=false;inMaze=false;api.scene=out;ask=null;prompt.visible=false;msg.visible=false;leaveRoom();closeRead();[0,1].forEach(function(i){home.release(R3.xr.getController(i));});reset();camera.remove(prompt);camera.remove(msg);lines.forEach(function(l){l.visible=false;if(l.userData.cursor)l.userData.cursor.visible=false})},
  jump:function(){jump()},act:act,
  look:function(dx,dy){me.yaw+=dx*.005;me.pitch=Math.max(-.6,Math.min(.6,me.pitch+dy*.003))},
  tap:function(x,y){ray.setFromCamera({x:x/innerWidth*2-1,y:1-y/innerHeight*2},camera);hitObject(null)},
@@ -440,6 +447,7 @@ var api={on:false,scene:out,me:me,
   if(vr){var ses=R3.xr.getSession(),loc=GioVR.movement(ses,controls,dt,1);f=loc.speed/2.6;s=0;turn=0;up=0;vrSpeed=loc.speed;vrSide=loc.side;me.yaw+=loc.snap;
    q.setFromRotationMatrix(R3.xr.getCamera(camera).matrixWorld);head=eu.setFromQuaternion(q).y+loc.snap;
    if(atmOpen){me.yaw-=loc.snap;vrSpeed=vrSide=0;f=0;controls.speed=controls.side=0;}}
+  if(vr){var gesture=motion.update(time,!motionOn||inMaze||!!mode||!!h||atmOpen||!!readBox||home.holding()||Math.hypot(vrSpeed,vrSide)>.12);if(gesture)doEmote(gesture)}else motion.reset();
   if(readBox){turn=up=0;}
   me.yaw-=turn*2*dt;if(!vr)head=me.yaw;if(mode&&mode.type==='top')mode.side=s;me.pitch=Math.max(-.6,Math.min(.6,me.pitch+up*1.2*dt));
   if(readBox){f=s=0;}
@@ -466,7 +474,7 @@ var api={on:false,scene:out,me:me,
   }
   freeThings();
   joinRoom();friends(time,dt);
-  if(vr&&room){var src=R3.xr.getSession().inputSources,bNow=false;for(var si=0;si<src.length;si++){var gp=src[si].gamepad;if(gp&&gp.buttons[5]&&gp.buttons[5].pressed)bNow=true}if(bNow&&!bWas)doEmote('wave');bWas=bNow}
+  if(vr){var src=R3.xr.getSession().inputSources,bNow=false;for(var si=0;si<src.length;si++){var gp=src[si].gamepad;if(gp&&gp.buttons[5]&&gp.buttons[5].pressed)bNow=true}if(bNow&&!bWas&&!atmOpen&&!readBox&&!mode&&!home.holding())doEmote('wave');bWas=bNow}
   ask=atmOpen||readBox?null:asking();
   if(vr)lines.forEach(line=>{
     const c=line.parent;

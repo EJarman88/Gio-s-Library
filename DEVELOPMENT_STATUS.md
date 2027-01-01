@@ -1,5 +1,10 @@
 # Gio’s World development checkpoint
 
+## Quest controller motion emotes
+
+- Added headset-relative tracked-controller waving, no-contact clapping and two-hand cheering in the cul-de-sac, house and backyard. Gestures are suppressed during thumbstick movement, button/grip use, object handling, rides, menus or lost tracking. Children should not strike controllers together. Local feedback and existing authenticated street presence are used; remote avatars now animate clapping and clear expired emotes. The B-button wave and desktop buttons remain available; Gio's Motion gestures menu provides manual emotes and a device-local on/off switch.
+- Syntax checks and synthetic motion detector tests passed (`node tests/gestures.cjs`). Actual Quest tracking, multiplayer delivery and live website behavior require verification. Library/reading realms, lounge and physical gardening actions are not changed by this update.
+
 ## Library collection and reading helper update
 
 - Added five complete public-domain text editions from GITenberg's Project Gutenberg transcriptions (Peter Rabbit #14838, Benjamin Bunny #14407, Squirrel Nutkin #14872, Alice #11, Oz #55). Original author, publication year, source link, full story text and chapter structure are retained; illustration placeholders and ebook wrapper removed. Source edition credits and text-only format are disclosed in the book data. Access directly through All shelves → Free full-text books or the existing matching shelf. Historical language is retained. No new subscriptions or third-party requests from readers.
