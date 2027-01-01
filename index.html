@@ -30,6 +30,7 @@ button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
 .brand b{font-family:var(--display);font-weight:800;font-size:18px;line-height:1.05;display:block}
 .brand small{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--teal);font-weight:700}
 .pill{background:rgba(251,246,234,.94);border:0;border-radius:999px;padding:10px 16px;font-weight:700;font-size:14px;min-height:44px;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+.catalog-hud{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}.catalog-hud .pill{padding:8px 10px;min-height:40px;font-size:13px}.catalog-hud .catalog-primary{background:#1e6e69;color:#fff}.catalog-bar,.catalog-search{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.catalog-search input{flex:1;min-width:140px;border:1px solid #aa9984;border-radius:10px;padding:10px;font:inherit}.catalog-shelves{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}.catalog-shelves button{text-align:left;border:1px solid #bda98e;border-radius:11px;background:#eee5d4;color:#243e37;padding:13px;font-weight:800;min-height:62px}.catalog-shelves small{display:block;font-size:12px;font-weight:500;margin-top:5px}.cat-book .cat-cover{flex:0 0 78px;height:105px;font-size:11px;padding:9px;text-align:center;overflow:hidden;overflow-wrap:anywhere;line-height:1.2;align-content:center;border:2px solid #c3a776;box-shadow:inset 5px 0 #0003}.cat-book p{font-size:14px;margin:5px 0 9px;line-height:1.35}.cat-book>div:last-child{flex:1;min-width:0;overflow-wrap:anywhere}@media(max-width:420px){.catalog-hud .pill{font-size:12px;padding:6px 8px}.brand{padding:5px 8px}.brand b{font-size:15px}.brand .mark{width:28px;height:28px}.catalog-shelves{grid-template-columns:1fr 1fr}}
 .views{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
 .views::-webkit-scrollbar{display:none}
 .views button{flex:0 0 auto;border:0;border-radius:999px;padding:9px 16px;min-height:40px;font-weight:700;font-size:14px;background:rgba(251,246,234,.82);box-shadow:0 1px 6px rgba(0,0,0,.2)}
@@ -196,15 +197,15 @@ body.walk .foot .cta{position:fixed;left:14px;bottom:calc(env(safe-area-inset-bo
 <div class="top">
   <div class="hud">
     <div class="brand"><span class="mark">G</span><div><b>Gio's Library</b><small>Prototype</small></div></div>
-    <button class="pill" data-act="shelves">All shelves</button>
+    <div class="catalog-hud"><button class="pill catalog-primary" data-act="expandedhome">Browse books</button><button class="pill" id="bagCount" data-act="openbag">Book bag 0/3</button></div>
   </div>
   <nav class="views" id="views" aria-label="Where to look">
-    <button id="wingbtn" data-act="wing">Black Authors Wing</button>
+    <button data-act="shelves">All shelves</button><button id="wingbtn" data-act="wing">Black Authors Wing</button>
     <button data-act="house">Gio’s house</button>
     <button data-act="maze">Hedge maze</button>
     <button data-act="outside">Go outside</button>
     <a href="story/" style="display:inline-block;margin-right:6px;padding:8px 14px;border-radius:999px;background:#ffd54a;color:#2a1d52;font-weight:700;text-decoration:none;font-size:14px">Story Time</a>
-    <a href="realms/fireside/" style="display:inline-block;padding:8px 14px;border-radius:999px;background:#6c4a31;color:#fff5df;font-weight:700;text-decoration:none;font-size:14px">Reading Realms</a><button data-view="walk" aria-pressed="true">Walk around</button><a href="rooms/" style="display:inline-block;margin-left:6px;padding:8px 14px;border-radius:999px;background:#ffd54a;color:#2a1d52;font-weight:700;text-decoration:none;font-size:14px">Enter Gio's Rooms</a>
+    <button data-act="openbag">Reading mode</button><button data-view="walk" aria-pressed="true">Walk around</button><a href="rooms/" style="display:inline-block;margin-left:6px;padding:8px 14px;border-radius:999px;background:#ffd54a;color:#2a1d52;font-weight:700;text-decoration:none;font-size:14px">Enter Gio's Rooms</a>
     <button data-act="floor" id="floorbtn">Upstairs: study hall &amp; games</button>
     <button data-view="desk" aria-pressed="false">Gio's desk</button>
     <button data-view="back" aria-pressed="false">Numbered shelves</button>
@@ -1625,7 +1626,7 @@ function renderBook(){
     h+='<p class="q" style="margin:4px 0">Character and setting cards</p><div class="cards3">'+[['Main character','Unlocks when you meet them'],['Friend or rival','Unlocks in the story'],['Setting','Unlocks on the first page']].map(function(c,i){return '<div class="cd"><div class="art"><svg viewBox="0 0 60 70" width="60" height="70"><circle cx="30" cy="24" r="12" fill="rgba(0,0,0,.18)"/><path d="M8 68c2-20 12-26 22-26s20 6 22 26z" fill="rgba(0,0,0,.18)"/></svg></div><b>'+c[0]+'</b><span>'+c[1]+'</span></div>';}).join('')+'</div>';
     h+='<p class="note">In the full build each card shows real artwork and fills in as you read. Artwork for these cards is made separately, so these are placeholders.</p>';
   }
-  h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn good" data-act="read">'+(BOOKS[b.t]&&LIB.pos[b.t]?'Continue reading':'Start reading')+'</button><button class="btn alt" data-act="stand">Stand up</button><button class="btn alt" data-act="putback">Put book back</button></div>';
+  h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">'+(BOOKS[b.t]?(bag.has(GioCatalog.bookKey(BOOKS[b.t]))?'<button class="btn good" data-act="read">Read from bag</button>':'<button class="btn good" data-act="bagaddlocal" data-title="'+esc(b.t)+'">Add to book bag</button>'):'<span class="note">Full text unavailable</span>')+'<button class="btn alt" data-act="stand">Stand up</button><button class="btn alt" data-act="putback">Put book back</button></div>';
   $('sheet').innerHTML=h;
 }
 document.addEventListener('input',function(e){var t=e.target;if(t.classList&&t.classList.contains('bkin'))BK.pred[t.getAttribute('data-k')]=t.value;});
@@ -1739,18 +1740,19 @@ function closeReader(){
 function startReading(){
   var bk=readBook();
   if(!bk){toast('This book’s text isn’t in the library yet. Look for books tagged “Readable now”.');return;}
+  if(!bag.has(GioCatalog.bookKey(bk))){openBag(bagEntry(bk));return;}
   R.bk=bk;R.mode='read';R.look=false;R.qi=0;R.ans=[];R.pick=null;
   R.pages=paginate(bk,wpp());R.pg=Math.max(0,Math.min(R.pages.length-1,LIB.pos[bk.t]||0));
   openReader();
 }
-function goPage(d){
+function goPage(d){if(R.bk&&!bag.has(GioCatalog.bookKey(R.bk))){closeReader();openBag();return;}
   var np=Math.max(0,Math.min(R.pages.length-1,R.pg+d));if(np===R.pg)return;
   R.pg=np;if(!R.look){LIB.pos[R.bk.t]=R.pg;libSave();}
   var rec=LIB.done[R.bk.t];
   if(!R.look&&R.pg===R.pages.length-1&&rec&&!rec.passed&&rec.attempts>=2){rec.attempts=0;libSave();toast('You finished the book again. You have two fresh quiz tries.');}
   renderReader();
 }
-function startQuiz(){
+function startQuiz(){if(R.bk&&!bag.has(GioCatalog.bookKey(R.bk))){closeReader();openBag();return;}
   var bk=R.bk,rec=LIB.done[bk.t]||{attempts:0};
   if(!rec.passed&&rec.attempts>=2){toast('Both tries used. Read the book again to unlock two more.');return;}
   R.qi=0;R.ans=[];R.pick=null;R.mode='quiz';renderReader();
@@ -1839,7 +1841,7 @@ function handlePick(o){
     if(inVR()&&!chal.on){guideMenu=true;vrTextMenu();return;}
     if(chal.on){say('Tap the numbered shelf where that book would live.',4500);return;}
     openModal(mhead('Ask Gio','A curious mind is always welcome here.')+
-      '<div class="chipset"><button class="chip" data-act="shelves">Explore the shelves</button>'+
+      '<div class="chipset"><button class="chip" data-act="expandedhome">Browse 1,000 books</button><button class="chip" data-act="openbag">My book bag</button><button class="chip" data-act="shelves">Explore the shelves</button>'+
       '<button class="chip" data-act="house">Visit my house</button>'+
       '<button class="chip" data-act="maze">Find the golden gate</button></div>');return;}
   if(k==='npc'){npcTalk(o.userData.npc);return;}
@@ -1934,29 +1936,70 @@ function openQuiz(){
    '<p class="note">Sample entries. A perfect score on a quiz puts a star next to the reader’s name.</p>');
 }
 
-var expandedList=[],expandedGenre='Children and family',expandedPage=0,expandedQuery='';
+
+var expandedList=[],expandedGenre='Discover',expandedPage=0,expandedQuery='',expandedSort='title',pickRound=0,bagBusy=false,bagCandidate=null;
+const bag=GioCatalog.bag;
+addEventListener('storage',function(){updateBagBadge();if(R.bk&&!$('reader').hidden&&!bag.has(GioCatalog.bookKey(R.bk))){closeReader();openBag();}});
+function updateBagBadge(){const b=$('bagCount');if(b)b.textContent='Book bag '+bag.list().length+'/3';}
+function bagEntry(b){return {key:GioCatalog.bookKey(b),title:b.t,author:b.author||b.a||'Gio original'}}
+function bagAdd(item){const result=bag.add(item);updateBagBadge();if(result==='full'){toast('Your bag is full. Return a book first.');return false;}if(result==='error'||result==='invalid'){toast('Could not save your bag.');return false;}toast(result==='already'?'Already in your bag.':'Added to your book bag.');return true;}
+function localCard(b){const key=GioCatalog.bookKey(b),inBag=bag.has(key);return '<div class="book cat-book"><div class="cover cat-cover" style="background:hsl('+hue(b.t)+' 38% 32%)">'+esc(b.t)+'</div><div><h3>'+esc(b.t)+'</h3><div class="by">'+esc(b.author||'Gio original')+' · '+b.mins+' min</div><p>'+esc(b.blurb||'A book from Gio’s Library.')+'</p><button class="btn '+(inBag?'alt':'good')+'" data-act="'+(inBag?'openbag':'bagaddlocal')+'" data-title="'+esc(b.t)+'">'+(inBag?'In bag · View bag':'Add to book bag')+'</button></div></div>'}
+function catalogCard(b){const info=GioCatalog.pickInfo(b.id),inBag=bag.has('pg:'+b.id);return '<div class="book cat-book"><div class="cover cat-cover" style="background:hsl('+hue(b.title)+' 37% 31%)">'+esc(b.title)+'</div><div><h3>'+esc(b.title)+'</h3><div class="by">'+esc(b.author)+'</div>'+(info?'<p>'+esc(info[1])+'</p>':'')+'<div class="meta"><span>'+esc(b.guide)+'</span></div><button class="btn '+(inBag?'alt':'good')+'" data-act="'+(inBag?'openbag':'bagaddpg')+'" data-id="'+b.id+'">'+(inBag?'In bag · View bag':'Add to book bag')+'</button></div></div>'}
+function catalogBar(){return '<div class="catalog-bar"><button class="btn alt" data-act="expandedhome">Discover</button><button class="btn good" data-act="openbag">Book bag '+bag.list().length+'/3</button><button class="btn alt" data-act="shelves">Library shelves</button></div><form id="catalogSearchForm" class="catalog-search"><input id="expandedSearch" type="search" aria-label="Search titles, authors or themes" placeholder="Search (optional)" value="'+esc(expandedQuery)+'"><button class="btn alt" type="submit">Search</button></form>'}
 async function openExpanded(){
- try{if(!expandedList.length)expandedList=await GioCatalog.list();}catch(e){toast('Could not load the catalogue. Try again.');return;}
- var genres=[...new Set(expandedList.map(b=>b.genre))];if(!genres.includes(expandedGenre)&&expandedGenre!=='All')expandedGenre=genres.find(g=>/child/i.test(g))||'All';
- var rows=expandedList.filter(b=>(expandedGenre==='All'||b.genre===expandedGenre)&&(!expandedQuery||(b.title+' '+b.author).toLowerCase().includes(expandedQuery.toLowerCase())));
- expandedPage=Math.max(0,Math.min(expandedPage,Math.ceil(rows.length/12)-1));
- var h=mhead('Expanded collection','1,000 public-domain editions')+'<p>Choose a book to download its complete text. Historic language and themes may need grown-up guidance.</p><input id="expandedSearch" type="search" placeholder="Title or author" value="'+esc(expandedQuery)+'"><button class="btn alt" data-act="expandedsearch">Search</button><div class="shelf-list">'+['All',...genres].map(g=>'<button class="chip topic" data-act="expandedgenre" data-id="'+esc(g)+'">'+(g===expandedGenre?'✓ ':'')+esc(g)+'</button>').join('')+'</div><p>'+rows.length+' books · page '+(expandedPage+1)+' of '+Math.max(1,Math.ceil(rows.length/12))+'</p><div class="books">';
- rows.slice(expandedPage*12,expandedPage*12+12).forEach(b=>{h+='<div class="book"><div class="cover" style="background:hsl('+hue(b.title)+' 40% 35%)">'+esc(b.title.charAt(0))+'</div><div><h3>'+esc(b.title)+'</h3><div class="by">'+esc(b.author)+'</div><p>'+esc(b.guide)+'</p><button class="btn good" data-act="expandedopen" data-id="'+b.id+'">Read book</button></div></div>'});
- h+='</div><button class="btn alt" data-act="expandedpage" data-d="-1">Previous</button> <button class="btn good" data-act="expandedpage" data-d="1">Next</button> <button class="btn alt" data-act="freebooks">Back</button>';
- openModal(h);var search=$('expandedSearch');if(search)search.onkeydown=e=>{if(e.key==='Enter'){expandedQuery=search.value;expandedPage=0;openExpanded()}};
+ closeSheet();if(!$('reader').hidden)closeReader();
+ try{if(!expandedList.length)expandedList=await GioCatalog.list();}catch(e){openModal(mhead('Library catalogue','Could not load the collection')+'<button class="btn good" data-act="expandedhome">Try again</button>');return;}
+ updateBagBadge();
+ const genreLabels={'Children & family':'Children & family','Black authors':'Black authors','Adventure & mystery':'Adventure & mystery','Fantasy & science fiction':'Fantasy & science fiction','Nature & science':'Nature & science','History & biographies':'History & biographies','Poetry & plays':'Poetry & plays','Classics & literature':'Classics & literature'};
+ let h=mhead('Library catalogue','Find your next book')+catalogBar();
+ if(expandedGenre==='Discover'&&!expandedQuery){
+   h+='<p>Pick a shelf or a story that sounds fun. Add up to three books to your bag.</p><h3>Gio’s quick reads</h3><div class="books">'+Object.values(BOOKS).filter(b=>!b.source&&!b.pgId).slice(0,3).map(localCard).join('')+'</div>';
+   h+='<h3>Explore by interest</h3><div class="catalog-shelves">'+GioCatalog.themes.map(g=>'<button data-act="expandedgenre" data-id="'+esc(g)+'">'+esc(g)+'<small>'+GioCatalog.filter(expandedList,g).length+' selected titles</small></button>').join('')+'</div>';
+   const chosen=expandedList.filter(b=>GioCatalog.pickInfo(b.id)&&GioCatalog.pickInfo(b.id)[0]!=='Black voices');
+   const featured=Array.from({length:Math.min(4,chosen.length)},(_,i)=>chosen[(pickRound*4+i)%chosen.length]);
+   h+='<h3>Gio suggests</h3><div class="books">'+featured.map(catalogCard).join('')+'</div><button class="btn alt" data-act="expandedshuffle">Show more suggestions</button>';
+   h+='<h3>All collections</h3><div class="catalog-shelves">'+Object.keys(genreLabels).map(g=>'<button data-act="expandedgenre" data-id="'+esc(g)+'">'+esc(genreLabels[g])+'<small>'+expandedList.filter(b=>b.genre===g).length+' titles</small></button>').join('')+'<button data-act="expandedgenre" data-id="All">All 1,000 books<small>Browse A–Z</small></button></div>';
+   h+='<p class="note">Historical editions may contain dated language or difficult themes. Family and interest labels are not age ratings.</p>';
+ }else{
+   const genre=expandedGenre==='Discover'?'All':expandedGenre,rows=GioCatalog.filter(expandedList,genre,expandedQuery,expandedSort);
+   const per=inVR()?5:12,max=Math.max(1,Math.ceil(rows.length/per));
+   expandedPage=Math.max(0,Math.min(expandedPage,max-1));
+   h+='<h3>'+esc(genre)+'</h3><div class="catalog-bar"><button class="btn alt" data-act="expandedsort" data-id="title">Title A–Z'+(expandedSort==='title'?' ✓':'')+'</button><button class="btn alt" data-act="expandedsort" data-id="author">Author A–Z'+(expandedSort==='author'?' ✓':'')+'</button></div>';
+   h+='<p class="q">'+rows.length+' titles · Page '+(expandedPage+1)+' of '+max+'</p><div class="books">'+rows.slice(expandedPage*per,expandedPage*per+per).map(catalogCard).join('')+'</div>';
+   if(!rows.length)h+='<p>No books match. Try another search or shelf.</p>';
+   h+='<div class="catalog-bar"><button class="btn alt" data-act="expandedpage" data-d="-1"'+(expandedPage===0?' disabled':'')+'>Previous page</button><button class="btn good" data-act="expandedpage" data-d="1"'+(expandedPage>=max-1?' disabled':'')+'>Next page</button></div>';
+ }
+ openModal(h);const form=$('catalogSearchForm');if(form)form.onsubmit=e=>{e.preventDefault();expandedQuery=$('expandedSearch').value.trim();expandedGenre='All';expandedPage=0;openExpanded()};
+}
+function discoverBooks(){expandedGenre='Discover';expandedQuery='';expandedPage=0;openExpanded();}
+function openBag(candidate){
+ bagCandidate=candidate||null;closeSheet();if(!$('reader').hidden)closeReader();updateBagBadge();const items=bag.list();
+ let h=mhead('Your library bag','Your book bag · '+items.length+'/3')+'<p class="q">Choose up to three books. Only books in your bag can be opened in reading mode.</p>';
+ if(candidate&&!bag.has(candidate.key))h+='<div class="empty"><b>'+esc(candidate.title)+'</b><p>Add this book to read it.</p><button class="btn good" data-act="bagaddcandidate" data-key="'+esc(candidate.key)+'" data-title="'+esc(candidate.title)+'" data-author="'+esc(candidate.author)+'">Add to bag</button></div>';
+ h+='<div class="books">'+items.map(b=>'<div class="book cat-book"><div class="cover cat-cover" style="background:hsl('+hue(b.title)+' 40% 34%)">'+esc(b.title)+'</div><div><h3>'+esc(b.title)+'</h3><div class="by">'+esc(b.author)+'</div><button class="btn good" data-act="bagread" data-key="'+esc(b.key)+'">Read book</button> '+(!b.key.startsWith('story:')?'<button class="btn alt" data-act="bagrealm" data-key="'+esc(b.key)+'">Reading realm</button> ':'')+'<button class="btn alt" data-act="bagremove" data-key="'+esc(b.key)+'">Return book</button></div></div>').join('')+'</div>';
+ if(!items.length)h+='<p>Your bag is empty. Visit the catalogue to choose your first book.</p>';
+ h+='<div class="catalog-bar"><button class="btn good" data-act="expandedhome">Browse books</button><button class="btn alt" data-act="closemodal">Close bag</button></div>';
+ openModal(h);
+}
+function readExisting(f,report){
+ if(!f)return;if(!bag.has(GioCatalog.bookKey(f))){openBag(bagEntry(f));return;}
+ closeSheet();closeModal();HELD={t:f.t,a:f.author||'Gio original',author:f.author||'Gio original',lv:f.level||'Average',age:f.age||7,mins:f.mins,call:'FIC',rd:true};BK={tab:'cover',back:false,sp:0,pred:{}};updateHeld();if(inVR()&&!report){vrPage=0;vrPages=GioVR.pages(f);vrMenu.hide();}else{startReading();if(report&&R.bk){R.mode='report';renderReader();}}
 }
 async function loadExpanded(id,report){
- try{toast('Opening complete book…');const f=await GioCatalog.load(id);if(BOOKS[f.t]&&BOOKS[f.t].pgId!==f.pgId)f.t+=' — '+f.author+' (#'+f.pgId+')';BOOKS[f.t]=f;closeModal();HELD={t:f.t,a:f.author,author:f.author,lv:f.level,age:f.age,mins:f.mins,call:'FIC',rd:true};BK={tab:'cover',back:false,sp:0,pred:{}};updateHeld();if(inVR()&&!report){vrPage=0;vrPages=GioVR.pages(f);vrMenu.hide();}else{startReading();if(report&&R.bk){R.mode='report';renderReader();}}}catch(e){toast(e.message||'Book unavailable. Try again.');}
+ const key='pg:'+id;if(!bag.has(key)){try{const b=(await GioCatalog.list()).find(x=>String(x.id)===String(id));openBag(b?{key,title:b.title,author:b.author}:null);}catch(e){openBag()}return;}
+ if(bagBusy)return;bagBusy=true;openModal(mhead('Book bag','Opening complete book…')+'<p>Retrieving the edition. This may take a moment.</p>');
+ try{const f=await GioCatalog.load(id);if(!bag.has(key)){openBag();return;}if(BOOKS[f.t]&&BOOKS[f.t].pgId!==f.pgId)f.t+=' — '+f.author+' (#'+f.pgId+')';BOOKS[f.t]=f;readExisting(f,report);}catch(e){openModal(mhead('Book bag','Could not open book')+'<p>'+esc(e.message||'Book unavailable. Try again.')+'</p><button class="btn good" data-act="bagread" data-key="'+esc(key)+'">Retry</button> <button class="btn alt" data-act="openbag">Back to bag</button>');}finally{bagBusy=false}
 }
-
+function readBag(key){if(!bag.has(key)){openBag();return;}if(key.startsWith('pg:'))loadExpanded(key.slice(3),false);else if(key.startsWith('b:'))readExisting(BOOKS[key.slice(2)],false);else if(key.startsWith('story:'))location.href='story/?bagstory='+encodeURIComponent(key.slice(6));}
+function bagRealm(key){if(!bag.has(key)){openBag();return;}const url='realms/fireside/'+(key.startsWith('pg:')?'?pg='+encodeURIComponent(key.slice(3)):'?book='+encodeURIComponent(key.slice(2)));const session=renderer?.xr?.getSession();if(session)session.end().then(()=>location.href=url);else location.href=url;}
 function openReadable(){
   var titles=Object.keys(BOOKS).filter(function(t){return BOOKS[t].source;});
-  var h=mhead('Library catalogue','Free full-text books')+'<button class="btn good" data-act="expandedbooks">Explore 1,000 more books</button><p>Complete, original public-domain text. Historical stories may contain unfamiliar language. '+titles.length+' editions ready to read.</p><div class="books">';
-  titles.forEach(function(t,i){var bk=BOOKS[t];h+='<div class="book"><div class="cover" style="background:hsl('+hue(t)+' 42% 36%)">'+esc(t.charAt(0))+'</div><div><h3>'+esc(t)+'</h3><div class="by">'+esc(bk.author)+' · '+bk.year+'</div><p>'+esc(bk.blurb)+'</p><div class="meta"><span class="chip rdy">Readable now</span><span>~'+bk.mins+' min</span></div><button class="btn good" data-act="freebook" data-i="'+i+'">Open book</button> <a href="'+esc(bk.source)+'" target="_blank" rel="noopener noreferrer">Edition source</a></div></div>';});
+  var h=mhead('Library catalogue','Free full-text books')+'<button class="btn good" data-act="expandedhome">Browse all 1,000 books</button><p>Complete, original public-domain text. Historical stories may contain unfamiliar language. '+titles.length+' editions ready to read.</p><div class="books">';
+  titles.forEach(function(t,i){var bk=BOOKS[t];h+='<div class="book"><div class="cover" style="background:hsl('+hue(t)+' 42% 36%)">'+esc(t.charAt(0))+'</div><div><h3>'+esc(t)+'</h3><div class="by">'+esc(bk.author)+' · '+bk.year+'</div><p>'+esc(bk.blurb)+'</p><div class="meta"><span class="chip rdy">Readable now</span><span>~'+bk.mins+' min</span></div><button class="btn good" data-act="bagaddlocal" data-title="'+esc(t)+'">Add to book bag</button> <a href="'+esc(bk.source)+'" target="_blank" rel="noopener noreferrer">Edition source</a></div></div>';});
   openModal(h+'</div>');
 }
 function openShelves(){
-  var h='<div class="sh-head"><div><div class="eyebrow">Every shelf</div><h2>All shelves</h2></div><button class="x" data-act="closemodal" aria-label="Close">×</button></div><div class="shelf-list"><button class="btn good" data-act="freebooks">Free full-text books</button><h4>Numbered shelves (Dewey)</h4>';
+  var h='<div class="sh-head"><div><div class="eyebrow">Every shelf</div><h2>All shelves</h2></div><button class="x" data-act="closemodal" aria-label="Close">×</button></div><div class="shelf-list"><button class="btn good" data-act="expandedhome">Browse 1,000 books</button><button class="btn alt" data-act="openbag">My book bag</button><button class="btn alt" data-act="freebooks">Existing full-text books</button><h4>Numbered shelves (Dewey)</h4>';
   CASES.filter(function(c){return c.kind==='dewey';}).forEach(function(c){h+='<button class="chip topic" data-act="shelf" data-id="'+c.id+'"><span class="num">'+c.num+'</span><span>'+esc(c.title)+'</span></button>';});
   h+='<h4>Story shelves</h4>';
   CASES.filter(function(c){return c.kind==='story'&&c.wall==='left';}).forEach(function(c){h+='<button class="chip" data-act="shelf" data-id="'+c.id+'">'+esc(c.title)+'</button>';});
@@ -2014,12 +2057,21 @@ document.addEventListener('click',function(e){
   else if(a&&a.indexOf('rd')===0)readerAct(a,t);
   else if(a==='shelves')openShelves();
   else if(a==='freebooks')openReadable();
-  else if(a==='expandedbooks')openExpanded();
-  else if(a==='expandedgenre'){expandedGenre=t.dataset.id;expandedPage=0;openExpanded();}
+  else if(a==='expandedbooks'||a==='expandedhome')discoverBooks();
+  else if(a==='openbag')openBag();
+  else if(a==='expandedshuffle'){pickRound++;openExpanded();}
+  else if(a==='expandedsort'){expandedSort=t.dataset.id;expandedPage=0;openExpanded();}
+  else if(a==='bagaddpg'){var meta=expandedList.find(x=>String(x.id)===t.dataset.id);if(meta){if(bagAdd({key:'pg:'+meta.id,title:meta.title,author:meta.author}))openExpanded();else openBag({key:'pg:'+meta.id,title:meta.title,author:meta.author});}}
+  else if(a==='bagaddlocal'){var f=BOOKS[t.dataset.title];if(f){if(bagAdd(bagEntry(f))){if($('sheet').classList.contains('open'))renderBook();else openExpanded();}else openBag(bagEntry(f));}}
+  else if(a==='bagaddcandidate'){var item={key:t.dataset.key,title:t.dataset.title,author:t.dataset.author};if(bagAdd(item))openBag();else openBag(item);}
+  else if(a==='bagread')readBag(t.dataset.key);
+  else if(a==='bagrealm')bagRealm(t.dataset.key);
+  else if(a==='bagremove'){bag.remove(t.dataset.key);openBag(bagCandidate);}
+  else if(a==='expandedgenre'){expandedGenre=t.dataset.id;expandedQuery='';expandedPage=0;openExpanded();}
   else if(a==='expandedpage'){expandedPage+=Number(t.dataset.d);openExpanded();}
   else if(a==='expandedsearch'){expandedQuery=$('expandedSearch')?.value||'';expandedPage=0;openExpanded();}
   else if(a==='expandedopen')loadExpanded(t.dataset.id,false);
-  else if(a==='freebook'){var ft=Object.keys(BOOKS).filter(function(t){return BOOKS[t].source;})[Number(t.dataset.i)],f=BOOKS[ft];if(f){closeModal();HELD={t:ft,a:f.author,author:f.author,lv:f.level,age:f.age,mins:f.mins,call:'FIC',rd:true};BK={tab:'cover',back:false,sp:0,pred:{}};updateHeld();if(inVR()){vrPage=0;vrPages=GioVR.pages(f);vrMenu.hide();}else startReading();}}
+  else if(a==='freebook'){var ft=Object.keys(BOOKS).filter(b=>BOOKS[b].source)[Number(t.dataset.i)],f=BOOKS[ft];if(f)openBag(bagEntry(f));}
   else if(a==='shelf'){var c=CASES.filter(function(x){return x.id===t.getAttribute('data-id');})[0];closeModal();if(c){if(chal.on)challengePick(c);else openCase(c);}}
   else if(a==='challenge')startChallenge();
   else if(a==='quit')quitChallenge();
@@ -2079,6 +2131,7 @@ function vrDraw(){
 }
 function vrTextMenu(){
   if(!vrMenu)return;
+  if(vrPages&&HELD&&(!BOOKS[HELD.t]||!bag.has(GioCatalog.bookKey(BOOKS[HELD.t])))){vrPages=null;openBag();}
   if(vrPages&&HELD){
     const pages=vrPages;
     vrMenu.show('page:'+HELD.t+':'+vrPage,HELD.t,(vrPage+1)+' / '+pages.length+' • Free hand: grip, sweep left/right, release',[],{
@@ -2089,9 +2142,11 @@ function vrTextMenu(){
   }
   if(guideMenu){
     function choose(fn){return function(){guideMenu=false;vrMenu.hide();if(fn)fn();}}
-    vrMenu.show('ask-gio:'+raiseAck,'Ask Gio',raiseAck?'Gio noticed your raised hand! Local practice only.':'Grip a cover to carry it. Trigger to read. Grip again to return.',[
+    vrMenu.show('ask-gio:'+raiseAck,'Ask Gio',raiseAck?'Gio noticed your raised hand! Local practice only.':'Grip a cover to carry it. Add it to your book bag to read.',[
       ...(lvl===2&&walk.x<-2.2?[{label:'Practice raising your hand',fn:choose(()=>{raiseAck=false;raiseUntil=performance.now()/1000+10;libraryMotion.reset()})}]:[]),
       {label:'Black Authors Wing',fn:choose(goWing)},
+      {label:'Browse all books',fn:choose(discoverBooks)},
+      {label:'My book bag '+bag.list().length+'/3',fn:choose(openBag)},
       {label:'Choose a shelf',fn:choose(openShelves)},
       {label:'Visit the house',fn:choose(()=>swapPlace(true,false,true))},
       {label:'Explore the hedge maze',fn:choose(()=>swapPlace(true,true))},
@@ -2100,14 +2155,12 @@ function vrTextMenu(){
     return;
   }
   var sh=$('sheet'),md=$('modal'),rd=$('reader'),root=sh.classList.contains('open')?sh:(!md.hidden?md:(!rd.hidden?rd:null));
-  if(root){var list=Array.from(root.querySelectorAll('button:not([disabled])')).filter(function(b){return !b.hidden&&b.getAttribute('data-act');}).map(function(b){var label=b.textContent.trim().replace(/\s+/g,' ');if(b.getAttribute('data-act')==='grab'){var h=b.closest('.book');if(h)label='Take: '+h.querySelector('h3').textContent;}if(label==='×')label='Close';return {label:label||'Select',fn:function(){b.click();}};});var heading=root.querySelector('h2,h3,.q');var question=root.querySelector('.q');list.push({label:'Close menu',fn:function(){closeSheet();closeModal();if(!rd.hidden)closeReader();vrMenu.hide();}});
+  if(root){var list=Array.from(root.querySelectorAll('button:not([disabled])')).filter(function(b){return !b.hidden&&b.getAttribute('data-act');}).map(function(b){var label=b.textContent.trim().replace(/\s+/g,' ');if(b.closest('.cat-book')&&['bagaddpg','bagaddlocal','bagread','bagrealm','bagremove','openbag'].includes(b.dataset.act)){const title=b.closest('.cat-book').querySelector('h3')?.textContent||'';label=(b.dataset.act==='bagaddpg'||b.dataset.act==='bagaddlocal'?'Add: ':b.dataset.act==='bagread'?'Read: ':b.dataset.act==='bagrealm'?'Realm: ':b.dataset.act==='bagremove'?'Return: ':'In bag: ')+title;}if(b.getAttribute('data-act')==='grab'){var h=b.closest('.book');if(h)label='Take: '+h.querySelector('h3').textContent;}if(label==='×')label='Close';return {label:label||'Select',fn:function(){b.click();}};});var heading=root.querySelector('h2,h3,.q');var question=root.querySelector('.q');list.push({label:'Close menu',fn:function(){closeSheet();closeModal();if(!rd.hidden)closeReader();vrMenu.hide();}});
     vrMenu.show(root.id+root.innerHTML,heading?heading.textContent:'Library',question?question.textContent:'Point and pull the trigger',list);return;
   }
   if(HELD&&vrHeldDismissed!==HELD){
     const actions=[];
-    if(BOOKS[HELD.t])actions.push(
-      {label:'Read here in VR',fn:()=>{vrPage=0;vrPages=GioVR.pages(BOOKS[HELD.t])}},
-      {label:'Reading Realms (leaves VR)',fn:enterReadingRealm});
+    if(BOOKS[HELD.t]){const f=BOOKS[HELD.t];if(bag.has(GioCatalog.bookKey(f)))actions.push({label:'Read here in VR',fn:()=>readExisting(f,false)},{label:'Reading Realms (leaves VR)',fn:enterReadingRealm});else actions.push({label:'Add to book bag',fn:()=>{if(bagAdd(bagEntry(f)))openBag();else openBag(bagEntry(f));}});}
     actions.push({label:'Put book back',fn:()=>{HELD=null;updateHeld();vrMenu.hide()}},
       {label:'Carry book',fn:()=>{vrHeldDismissed=HELD;vrMenu.hide()}});
     vrMenu.show('held:'+HELD.t,HELD.t,BOOKS[HELD.t]?HELD.author||HELD.a:'Preview only • full text unavailable',actions);return;
@@ -2233,7 +2286,7 @@ function initVR(){
 /* ================= THE CUL-DE-SAC ================= */
 var street=null,sdrag=null,doorArmed=true,streetBusy=false;
 function openAuthors(title,author){var destination='authors/'+(title?'?title='+encodeURIComponent(title)+'&author='+encodeURIComponent(author||''):'');var session=renderer.xr.getSession();if(session)session.end().then(function(){location.href=destination;});else location.href=destination;}
-function enterReadingRealm(){var destination='realms/fireside/'+(HELD&&BOOKS[HELD.t]?'?book='+encodeURIComponent(HELD.t):'');var session=renderer.xr.getSession();if(session){session.end().then(function(){location.href=destination;}).catch(function(){toast('Exit VR first, then open Reading Realms.');});}else location.href=destination;}
+function enterReadingRealm(){var f=HELD&&BOOKS[HELD.t];if(f&&bag.has(GioCatalog.bookKey(f)))bagRealm(GioCatalog.bookKey(f));else openBag(f?bagEntry(f):null);}
 function swapPlace(out,maze,house,wing){
   if(!street||streetBusy)return;streetBusy=true;
   var fd=$('fade');fd.classList.add('on');
@@ -2283,6 +2336,7 @@ function initStreet(){
   /* Reading realm sign: accessible using desktop clicks or a controller ray. */
   var rc=document.createElement('canvas');rc.width=768;rc.height=256;var rg=rc.getContext('2d');rg.fillStyle='#412d20';rg.fillRect(0,0,768,256);rg.strokeStyle='#d8b37b';rg.lineWidth=6;rg.strokeRect(15,15,738,226);rg.fillStyle='#f9e7bf';rg.textAlign='center';rg.font='bold 57px Georgia';rg.fillText('Reading Realms',384,112);rg.font='32px Georgia';rg.fillText('Choose your reading world',384,170);
   var realmSign=new THREE.Mesh(new THREE.PlaneGeometry(2.6,.87),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(rc),side:THREE.DoubleSide}));realmSign.position.set(2.85,2.08,10.85);realmSign.rotation.y=Math.PI;realmSign.userData={kind:'spot',fn:enterReadingRealm};scene.add(realmSign);pickables.push(realmSign);
+  const catalogSign=GioEstate.plaque(scene,'Browse Books','1,000 TITLES · BOOK BAG',-2.85,2.08,10.85,Math.PI);catalogSign.userData={kind:'spot',fn:discoverBooks};pickables.push(catalogSign);
   [0,1].forEach(function(i){var ctrl=renderer.xr.getController(i);
     var line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0),new THREE.Vector3(0,0,-7)]),new THREE.LineBasicMaterial({color:0x9eeecf,transparent:true,opacity:.65}));line.visible=false;ctrl.add(line);vrLines.push(line);
     var book=new THREE.Mesh(new THREE.BoxGeometry(.18,.25,.025),new THREE.MeshLambertMaterial({color:0xffffff}));book.position.set(.095,-.05,-.16);book.rotation.y=-.24;book.visible=false;ctrl.add(book);vrBookMeshes.push(book);
@@ -2328,8 +2382,9 @@ if(webgl){
   else if(new URLSearchParams(location.search).get('start')==='wing')goWing();
   else if(!/start=library/.test(location.search))swapPlace(true,false,/start=house/.test(location.search)); // arrive on the cul-de-sac
    var params=new URLSearchParams(location.search),reviewTitle=params.get('review');
+   var bagReady=function(){updateBagBadge();if(params.has('catalog'))discoverBooks();else if(params.has('bag'))openBag();else if(params.has('choose')){const f=BOOKS[params.get('choose')];openBag(f?bagEntry(f):null);}};if(window.GioAuth&&GioAuth.ready)GioAuth.ready.then(bagReady);else bagReady();
    if(params.get('pg')){var remote=function(){loadExpanded(params.get('pg'),params.has('review'));};if(window.GioAuth&&GioAuth.ready)GioAuth.ready.then(remote);else remote();}
-   if(reviewTitle&&Object.prototype.hasOwnProperty.call(BOOKS,reviewTitle)){var review=function(){var f=BOOKS[reviewTitle];HELD={t:f.t,a:f.author||'Gio original',author:f.author||'Gio original',lv:f.level||'Average',age:f.age||7,mins:f.mins,call:'FIC',rd:true};BK={tab:'cover',back:false,sp:0,pred:{}};updateHeld();startReading();if(R.bk){R.mode='report';renderReader();}};if(window.GioAuth&&GioAuth.ready)GioAuth.ready.then(review);else review();}
+   if(reviewTitle&&Object.prototype.hasOwnProperty.call(BOOKS,reviewTitle)){var review=function(){var f=BOOKS[reviewTitle];HELD={t:f.t,a:f.author||'Gio original',author:f.author||'Gio original',lv:f.level||'Average',age:f.age||7,mins:f.mins,call:'FIC',rd:true};BK={tab:'cover',back:false,sp:0,pred:{}};updateHeld();readExisting(f,true);};if(window.GioAuth&&GioAuth.ready)GioAuth.ready.then(review);else review();}
   setTimeout(function(){if(lvl===2)return;say('Hi, I\u2019m Gio! In VR, look where you want to go. Tilt either stick to move. Left is faster. Trigger opens a shelf. Grip a facing cover to take it, trigger to read, grip again to return.',7500);},700);
   if(document.fonts&&document.fonts.load){
     Promise.all([document.fonts.load('800 40px "Bricolage Grotesque"'),document.fonts.load('700 30px "Figtree"')]).then(function(){fonts.forEach(redraw);}).catch(function(){});
