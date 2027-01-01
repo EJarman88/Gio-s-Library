@@ -49,8 +49,16 @@ function building(x,z){var g=grp(out,x,0,z);g.rotation.y=Math.atan2(-x,-z);solid
 /* house */
 var H=grp(out,0,0,-25.2);var home=window.buildGioHouse(H,out,add,grp,box,cyl,ball,M,sign,tick);
 /* bank: stone and brass */
-var B=building(21.6,10.8);add(B,box(9,5,6),0xe7e0d0,0,2.5);add(B,box(10,.6,7),0x0f1f3d,0,5.3);var pd=add(B,cyl(3,3,.7,3),0xd4af37,0,6.4,3.1);pd.rotation.x=-1.571;pd.scale.z=.4;
-[-3.3,-1.6,1.6,3.3].forEach(function(x){add(B,cyl(.28,.34,4.6),0xfaf6ec,x,2.3,3.5)});add(B,box(2,2.8,.2),0x0f1f3d,0,1.4,3.05);add(B,box(9.6,.25,2),0xd9d2c5,0,.12,3.9);sign(B,'GIO BANK',4,0,4.2,3.95,0,'#0f1f3d','#f3d27a');
+var B=building(21.6,10.8);solid.pop();var bankWalls=[];
+function bankWall(x,z,w,d,h=5){add(B,box(w,h,d),0xe7e0d0,x,h/2,z);bankWalls.push([x,z,w,d]);}
+bankWall(-4.5,0,.25,6);bankWall(4.5,0,.25,6);bankWall(0,-3,9,.25);bankWall(-2.95,3,3.1,.25);bankWall(2.95,3,3.1,.25);add(B,box(2.8,2,.25),0xe7e0d0,0,4,3);add(B,box(9,.11,6),0xb4a48d,0,.055,0);
+add(B,box(6.6,1.08,.95),0x48382c,0,.54,-1.8);add(B,box(6.8,.12,1.1),0x273c3a,0,1.12,-1.8);bankWalls.push([0,-1.8,6.8,1.1]);
+for(var x of [-2.8,0,2.8]){add(B,box(1.4,.12,.65),0xc99d4b,x,1.2,-1.8);add(B,box(.8,.65,.12),0x173739,x,1.6,-1.8);}
+sign(B,'GIO BANK • MONEY SCHOOL',5,0,3.2,-2.82,0,'#153c36','#ffe1a4');
+sign(B,'Checking · Allowance · Savings',4.6,0,2.45,-2.8,0,'#153c36','#ffe1a4');
+var bankLocal=new THREE.Vector3();function bankBlocked(x,z){B.worldToLocal(bankLocal.set(x,0,z));return bankWalls.some(function(w){return Math.abs(bankLocal.x-w[0])<w[2]/2+.32&&Math.abs(bankLocal.z-w[1])<w[3]/2+.32;});}
+add(B,box(10,.6,7),0x0f1f3d,0,5.3);var pd=add(B,cyl(3,3,.7,3),0xd4af37,0,6.4,3.1);pd.rotation.x=-1.571;pd.scale.z=.4;
+[-3.3,-1.6,1.6,3.3].forEach(function(x){add(B,cyl(.28,.34,4.6),0xfaf6ec,x,2.3,3.5)});add(B,box(.12,2.8,.2),0x0f1f3d,-1.38,1.4,3.05);add(B,box(.12,2.8,.2),0x0f1f3d,1.38,1.4,3.05);add(B,box(9.6,.25,2),0xd9d2c5,0,.12,3.9);sign(B,'GIO BANK',4,0,4.2,3.95,0,'#0f1f3d','#f3d27a');
 // The lobby is not yet walkable: mount two portraits in the sheltered entrance alcoves.
 if(window.GioFamilyFrames){
   GioFamilyFrames.mount(THREE,B,'banker',[-2.45,1.94,3.12],0,.76,.96,{frame:0x14263e,trim:0xc99d4b});
@@ -226,6 +234,14 @@ function options(title,subtitle,items){
     button.textContent=item.label;button.onclick=item.fn;readBox.append(button);
   });
   document.body.append(readBox);readBox.querySelector('button').focus();
+}
+async function householdMenu(isRoom){
+ var A=window.GioAuth;if(!A||!A.token){options('Household card required','Sign in with your household card.',[]);return;}
+ try{var d=await A.api('/api/household/bank');if(d.error||!d.balances)throw Error(d.error||'Household service is not deployed yet.');var dollars=b=>((d.balances.find(x=>x.bucket===b)||{}).cents||0)/100;
+ var items=[];if(!d.account)items.push({label:'Open checking • $5 welcome',fn:async()=>{var r=await A.api('/api/household/open',{body:{}});if(r.ok)householdMenu(isRoom);else toast(r.error||'Unable to open');}});
+ if(isRoom)d.chores.filter(x=>['assigned','returned'].includes(x.status)).forEach(x=>items.push({label:x.title+' · $'+(x.cents/100).toFixed(2),fn:()=>options(x.title,(x.detail||'Complete the real-world job before submitting.')+(x.due?' Due '+x.due:''),[{label:'I finished this job',fn:async()=>{var r=await A.api('/api/household/chore/submit',{body:{id:x.id}});if(r.ok)householdMenu(true);else toast(r.error||'Unable to submit');}}])}));
+ items.push({label:isRoom?'Full private chore board':'Money school and statement',fn:()=>go(isRoom?'/room/':'/bank/')});options(isRoom?'My private allowance':'Gio Bank','Checking: '+(d.account?'$'+dollars('checking').toFixed(2):'Not open')+' · Cash due: $'+dollars('cash').toFixed(2),items);
+ }catch(e){options(isRoom?'My private room':'Gio Bank',e.message||'Service unavailable.',[{label:'Open '+(isRoom?'room':'money school'),fn:()=>go(isRoom?'/room/':'/bank/')}]);}
 }
 function chores(){
   options('Household practice',done.size===3?'Remarkable! Civilization has been restored.':done.size+' of 3 done this visit. Mark what you did.',
@@ -461,7 +477,7 @@ var api={on:false,scene:out,me:me,
   if(!mode){if(vy||h){h+=vy*dt;vy-=11*dt;if(h<=0){h=0;vy=0}}
    var len=Math.max(1,Math.hypot(f,s)),sp=6*dt/len,sx=Math.sin(head),cz=Math.cos(head),dx=vr?(-sx*vrSpeed+cz*vrSide)*dt:(-sx*f+cz*s)*sp,dz=vr?(-cz*vrSpeed-sx*vrSide)*dt:(-cz*f-sx*s)*sp;
    [[me.x+dx,me.z],[null,me.z+dz]].forEach(function(w){var x=w[0]===null?me.x:w[0],z=w[1];
-    if(inMaze?!GioEstate.blocked(x,z):(Math.hypot(x,z)<36||(Math.abs(x)<6.5&&z>-39&&z<-21))&&!home.blocked(x,z)&&!solid.some(function(c){return Math.hypot(x-c[0],z-c[1])<c[2]+.4})){me.x=x;me.z=z}})}
+    if(inMaze?!GioEstate.blocked(x,z):(Math.hypot(x,z)<36||(Math.abs(x)<6.5&&z>-39&&z<-21))&&!home.blocked(x,z)&&!bankBlocked(x,z)&&!solid.some(function(c){return Math.hypot(x-c[0],z-c[1])<c[2]+.4})){me.x=x;me.z=z}})}
   if(!inMaze)tick.forEach(function(fn){fn(time,dt)});
   var eye=ride(Math.max(-1,Math.min(1,f)),dt);
   if(!inMaze)placeGuide(dt);
