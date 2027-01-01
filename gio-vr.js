@@ -9,6 +9,12 @@
     return scale;
   }
   try{const saved=Number(localStorage.getItem('gioVRPace'));if([1,.65,.45].includes(saved))scale=saved}catch(_){}
+  let turning='smooth';
+  try{const saved=localStorage.getItem('gioVRTurnStyle');if(['smooth','snap','off'].includes(saved))turning=saved}catch(_){}
+  function turnStyle(value){
+    if(['smooth','snap','off'].includes(value)){turning=value;try{localStorage.setItem('gioVRTurnStyle',value)}catch(_){}}
+    return turning;
+  }
   function movement(session,state,dt,speedScale){
     let x=0,z=0,turn=0;
     for(const src of Array.from(session?.inputSources||[])){
@@ -16,12 +22,13 @@
       if(!gp)continue;
       const a=gp.axes||[],i=a.length>=4?2:0;
       const sx=a[i]||0,sy=a[i+1]||0,r=Math.hypot(sx,sy);
-      if(r>.18){
-        const gain=Math.min(1,(r-.18)/.82)*(src.handedness==='left'?2.6:1.35)/r;
+      if(src.handedness==='right'){
+        // Only horizontal artificial yaw: headset tracking owns pitch and roll.
+        if(Math.abs(sx)>Math.abs(sy)*.65&&Math.abs(sx)>Math.abs(turn))turn=sx;
+      }else if(src.handedness==='left'&&r>.18){
+        const gain=Math.min(1,(r-.18)/.82)*2.6/r;
         x+=sx*gain;z-=sy*gain;
       }
-      // A thumbstick click turns toward that hand. Ordinary tilt always translates.
-      if(gp.buttons?.[3]?.pressed)turn=src.handedness==='left'?1:-1;
     }
     const factor=scale*(speedScale||1)/Math.max(1,Math.hypot(x,z)/2.6);
     function ease(v,target){
@@ -30,8 +37,17 @@
     }
     state.speed=ease(state.speed,z);
     state.side=ease(state.side,x);
-    const snap=turn&&!state.snap?turn*Math.PI/6:0;
-    state.snap=!!turn;
+    const reduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const style=turning==='off'?'off':reduced?'snap':turning;
+    const magnitude=Math.abs(turn);
+    let snap=0;
+    if(magnitude<.25)state.turnLatched=false;
+    if(style==='snap'&&magnitude>=.65&&!state.turnLatched){
+      snap=-Math.sign(turn)*Math.PI/6;state.turnLatched=true;
+    }else if(style==='smooth'&&magnitude>.18){
+      snap=-Math.sign(turn)*Math.min(1,(magnitude-.18)/.82)*Math.PI*.4*Math.min(.1,Math.max(0,dt));
+    }
+    // Historical field name; consumers apply this as a yaw delta in either mode.
     return {speed:state.speed,side:state.side,snap};
   }
 
@@ -335,5 +351,5 @@
     }
     return {mesh:mesh,show:function(k,t,s,list,content){reading=content;if(k===key&&mesh.visible)return;wordView=null;var was=mesh.visible;key=k;title=t;subtitle=s;items=list;page=0;mesh.visible=true;if(!was)place();draw();},hide:function(){mesh.visible=false;key='';wordView=null;},recenter:place,hit:function(ray){if(!mesh.visible)return false;var h=ray.intersectObject(mesh)[0];if(!h||!h.uv)return false;var x=h.uv.x*960,y=(1-h.uv.y)*780;var b=hits.find(function(a){return x>=a.x&&x<=a.x+a.w&&y>=a.y&&y<=a.y+a.h;});if(b)b.fn();return true;}};
   }
-  window.GioVR={mark,pages,controllers,listen,gestureDetector,motionGestures,invitationDetector,pageSwipe,pace:pace,movement:movement,panel:panel};
+  window.GioVR={mark,pages,controllers,listen,gestureDetector,motionGestures,invitationDetector,pageSwipe,pace:pace,turnStyle:turnStyle,movement:movement,panel:panel};
 })();

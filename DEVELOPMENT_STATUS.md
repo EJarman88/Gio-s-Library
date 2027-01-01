@@ -1,5 +1,9 @@
 # Gio’s World development checkpoint
 
+## Quest thumbstick perspective
+- Shared locomotion now uses the left stick for headset-relative variable-speed walking/strafe and the right stick for horizontal yaw (smooth by default, up to 72°/s). Physical head tracking controls vertical look, pitch and roll. Snap turning (30° per tilt) and head-only turning are available through library dashboard / Ask Gio and estate/lounge controls; the setting persists locally and reduced-motion preference selects snap instead of smooth.
+- Existing reading-realm seated book-distance controls are unchanged. Menus suppress artificial movement/turning. Desktop and mobile controls are unchanged. Controller simulation and JavaScript syntax verified; physical Quest verification pending.
+
 ## Windows into the collections
 
 - Seven new themed, eye-height windows are mounted within the existing ground-floor collection cases, with real apertures, 3D foreground scenery and distant existing realm panoramas. Black Authors Wing’s original valley is unchanged. The themed worlds are original miniature landscape views, not copies of franchise environments.
