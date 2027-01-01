@@ -11,6 +11,10 @@ const pages=[
 const requested=new URLSearchParams(location.search).get('book');
 const pgId=new URLSearchParams(location.search).get('pg');
 let selected=requested&&window.BOOKS&&Object.prototype.hasOwnProperty.call(window.BOOKS,requested)?window.BOOKS[requested]:null;
+if(window.GioAuth?.ready)await GioAuth.ready;
+const bagKey=pgId?'pg:'+pgId:selected?GioCatalog.bookKey(selected):null;
+if(!bagKey||!GioCatalog.bag.has(bagKey)){location.replace('../../?start=library'+(pgId?'&pg='+encodeURIComponent(pgId):selected?'&choose='+encodeURIComponent(selected.t):'&bag=1'));return;}
+addEventListener('storage',()=>{if(!GioCatalog.bag.has(bagKey))location.replace('../../?start=library&bag=1')});
 if(pgId){$('reader').hidden=true;$('status').textContent='Loading the complete book…';try{selected=await GioCatalog.load(pgId);$('reader').hidden=false;$('status').textContent='';}catch(e){$('status').textContent=e.message+' Return to the library to retry.';return;}}
 const bookTitle=selected?selected.t:'The Lantern in the Library';
 if(selected){const review=$('realmReview');if(review){review.href=selected.pgId?'../../?start=library&pg='+selected.pgId+'&review=1':'../../?start=library&review='+encodeURIComponent(selected.t);review.hidden=false;}}
@@ -19,7 +23,7 @@ if(selected){pages.length=0;selected.ch.forEach((chapter,i)=>{
  chapter.p.forEach(paragraph=>{paragraph.split(/\s+/).forEach(word=>{if(leaf.length+word.length>185&&leaf){leaves.push(leaf);leaf=''}leaf+=(leaf?' ':'')+word});if(leaf){leaves.push(leaf);leaf=''}});
  for(let j=0;j<leaves.length;j+=2)pages.push({chapter:'Chapter '+(i+1)+' · '+(j===0?chapter.t:''),text:[leaves[j],leaves[j+1]||'']});
 });}
-const saveKey=selected?'gio_fireside_book_'+(selected.pgId?GioCatalog.scope()+'_'+selected.pgId:bookTitle):'gio_fireside_demo_v1';
+const saveKey=selected?'gio_fireside_book_'+(GioCatalog.scope()+'_'+(selected.pgId||bookTitle)):'gio_fireside_demo_v1';
 document.querySelector('.running-head').textContent=bookTitle.toUpperCase();
 document.querySelector('#resume strong').textContent=bookTitle;
 const libraryScenes={
