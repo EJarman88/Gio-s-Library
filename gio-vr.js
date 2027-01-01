@@ -118,6 +118,93 @@
       hands.forEach((update,i)=>update(sources[i]));
     };
   }
+  // Motion emotes use headset-relative controller positions, not thumbsticks.
+  // No controller contact is required. Inputs are metres and seconds.
+  function gestureDetector(){
+    let tracks={},clapReady=null,cheerAt=null,last=-Infinity,prevTime=null;
+    const reset=()=>{tracks={};clapReady=null;cheerAt=null;prevTime=null};
+    function sample(t,hands,blocked){
+      if(blocked||!Number.isFinite(t)||!hands){reset();return null}
+      if(prevTime!==null&&(t<=prevTime||t-prevTime>.3))reset();
+      prevTime=t;
+      const valid=p=>Array.isArray(p)&&p.length===3&&p.every(Number.isFinite);
+      const l=valid(hands.left)?hands.left:null,r=valid(hands.right)?hands.right:null;
+      let candidate=null;
+      if(l&&r){
+        const d=Math.hypot(l[0]-r[0],l[1]-r[1],l[2]-r[2]);
+        const inFront=l[2]<-.12&&r[2]<-.12&&l[1]>-.65&&r[1]>-.65;
+        if(inFront&&d>.36)clapReady=t;
+        if(inFront&&d<.22&&clapReady!==null&&t-clapReady<.85){candidate='clap';clapReady=null}
+        if(!inFront)clapReady=null;
+        if(l[1]>.12&&r[1]>.12&&d>.34){
+          if(cheerAt===null)cheerAt=t;
+          if(t-cheerAt>.35&&cheerAt!==Infinity){candidate=candidate||'cheer';cheerAt=Infinity}
+        }else cheerAt=null;
+      }else{clapReady=null;cheerAt=null}
+      for(const [key,p] of [['left',l],['right',r]]){
+        // Two direction reversals at shoulder/head level, in front of the head.
+        if(!p||p[1]<-.34||p[1]>.38||p[2]>-.10){delete tracks[key];continue}
+        let w=tracks[key];
+        if(!w||t-w.start>1.5){tracks[key]={x:p[0],sign:0,reversals:0,start:t};continue}
+        const dx=p[0]-w.x;
+        if(Math.abs(dx)>=.075){
+          const sign=Math.sign(dx);
+          if(w.sign&&w.sign!==sign)w.reversals++;
+          w.sign=sign;w.x=p[0];
+          if(w.reversals>=2){candidate=candidate||'wave';delete tracks[key]}
+        }
+      }
+      if(candidate&&t-last>.8){last=t;tracks={};return candidate}
+      return null;
+    }
+    return {sample,reset};
+  }
+  function motionGestures(renderer,camera){
+    const detector=gestureDetector(),v=new THREE.Vector3(),q=new THREE.Quaternion(),inv=new THREE.Matrix4();
+    let lastSession=null;
+    return {reset:()=>detector.reset(),update(t,blocked){
+      const xr=renderer.xr,session=xr.getSession();
+      if(session!==lastSession){lastSession=session;detector.reset()}
+      if(!session||blocked)return detector.sample(t,null,true);
+      const sources=Array.from(session.inputSources||[]);
+      const busy=sources.some(src=>{
+        const gp=src.gamepad;if(!gp)return false;
+        const a=gp.axes||[],i=a.length>=4?2:0;
+        return Math.hypot(a[i]||0,a[i+1]||0)>.18||
+          Array.from(gp.buttons||[]).some(b=>b.pressed||b.value>.75);
+      });
+      if(busy)return detector.sample(t,null,true);
+      const hands={};
+      // Prefer WebXR grip poses (in tracking space) when the Three version exposes the frame.
+      const frame=xr.getFrame?.(),ref=xr.getReferenceSpace?.();
+      const viewer=frame&&ref?frame.getViewerPose(ref):null;
+      if(viewer){
+        const o=viewer.transform.orientation,p=viewer.transform.position;
+        q.set(o.x,o.y,o.z,o.w).invert();
+        sources.forEach(src=>{
+          if(!src.gamepad||!['left','right'].includes(src.handedness))return;
+          const pose=frame.getPose(src.gripSpace||src.targetRaySpace,ref);
+          if(!pose)return;
+          const h=pose.transform.position;
+          v.set(h.x-p.x,h.y-p.y,h.z-p.z).applyQuaternion(q);
+          hands[src.handedness]=[v.x,v.y,v.z];
+        });
+      }else{
+        // Older Three versions: target-ray matrices are in the same tracking space as the XR camera.
+        const head=xr.getCamera(camera);
+        if(!head)return detector.sample(t,null,true);
+        inv.copy(head.matrix).invert();
+        sources.forEach((src,i)=>{
+          if(!src.gamepad||!['left','right'].includes(src.handedness)||i>1)return;
+          const ctrl=xr.getController(i);
+          if(!ctrl.visible)return;
+          v.setFromMatrixPosition(ctrl.matrix).applyMatrix4(inv);
+          hands[src.handedness]=[v.x,v.y,v.z];
+        });
+      }
+      return detector.sample(t,hands,false);
+    }};
+  }
   // Draw after opaque world panels so the aiming dot remains visible over text.
   function mark(line,hit){
     let dot=line.userData.cursor;
@@ -211,5 +298,5 @@
     }
     return {mesh:mesh,show:function(k,t,s,list,content){reading=content;if(k===key&&mesh.visible)return;wordView=null;var was=mesh.visible;key=k;title=t;subtitle=s;items=list;page=0;mesh.visible=true;if(!was)place();draw();},hide:function(){mesh.visible=false;key='';wordView=null;},recenter:place,hit:function(ray){if(!mesh.visible)return false;var h=ray.intersectObject(mesh)[0];if(!h||!h.uv)return false;var x=h.uv.x*960,y=(1-h.uv.y)*780;var b=hits.find(function(a){return x>=a.x&&x<=a.x+a.w&&y>=a.y&&y<=a.y+a.h;});if(b)b.fn();return true;}};
   }
-  window.GioVR={mark,pages,controllers,listen,pace:pace,movement:movement,panel:panel};
+  window.GioVR={mark,pages,controllers,listen,gestureDetector,motionGestures,pace:pace,movement:movement,panel:panel};
 })();
