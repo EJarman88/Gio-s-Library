@@ -6,7 +6,7 @@ const worker = dirname(fileURLToPath(import.meta.url));
 const root = resolve(worker, '..');
 const output = join(worker, 'public-site');
 const files = [
-  'estate.js','voices.js','valley.js','wing.js','assets/valley.jpg','models/gio.glb',
+  'catalog-data.mjs','gio-catalog.js','story-sound.js','estate.js','voices.js','valley.js','wing.js','assets/valley.jpg','models/gio.glb',
   'realms/fireside/vendor/GLTFLoader.js','realms/fireside/seated.js',
   ...['forest','mountain','space','treehouse','underwater'].flatMap(name=>
     ['thumb','panorama'].map(kind=>'realms/fireside/assets/'+name+'-'+kind+'.jpg')),
