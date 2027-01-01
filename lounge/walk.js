@@ -107,9 +107,11 @@ export function walk(T,scene,cam,r,layout,actions){
       const m=GioVR.movement(session,motion,dt);
       // The headset direction, not controller pointing direction, defines movement.
       r.xr.getCamera(cam).getWorldDirection(dir);dir.y=0;if(dir.lengthSq()<.01)dir.set(0,0,-1);dir.normalize();
-      right.set(-dir.z,0,dir.x);
-      if(!menu.mesh.visible)move((dir.x*m.speed+right.x*m.side)*dt,(dir.z*m.speed+right.z*m.side)*dt);else motion.speed=motion.side=0;
-      if(m.snap){yaw+=m.snap;if(menu.mesh.visible)menu.recenter()}
+      if(!menu.mesh.visible){
+        if(m.snap){const h=r.xr.getCamera(cam).getWorldPosition(new T.Vector3()),dx=pos.x-h.x,dz=pos.z-h.z,c=Math.cos(m.snap),n=Math.sin(m.snap),nx=h.x+dx*c+dz*n,nz=h.z-dx*n+dz*c;if(!layout.blocked(nx,nz)){pos.x=nx;pos.z=nz;}yaw+=m.snap;dir.applyAxisAngle(new T.Vector3(0,1,0),m.snap);}
+        right.set(-dir.z,0,dir.x);
+        move((dir.x*m.speed+right.x*m.side)*dt,(dir.z*m.speed+right.z*m.side)*dt);
+      }else motion.speed=motion.side=0;
       if(heldController)actions.carry(heldController,heldType);
     }else{
       const has=(...k)=>k.some(a=>keys.has(a)||touch.has(a));
