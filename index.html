@@ -865,6 +865,15 @@ if(webgl){
       var hit=new THREE.Mesh(new THREE.PlaneGeometry(1.3,2.9),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));hit.position.set(0,1.45,0.1);hit.userData={kind:'spot',fn:goRooms};dg.add(hit);pickables.push(hit);
     })();
     /* ---- study hall ---- */
+    // Local-only whiteboard, drawn on with a held controller trigger.
+    const inkCanvas=document.createElement('canvas');inkCanvas.width=768;inkCanvas.height=420;
+    const inkCtx=inkCanvas.getContext('2d'),inkTex=new THREE.CanvasTexture(inkCanvas);
+    const clearInk=()=>{inkCtx.fillStyle='#fffef6';inkCtx.fillRect(0,0,768,420);inkTex.needsUpdate=true};clearInk();
+    bx(.07,1.32,2.48,wdD,-7.97,1.48,0);
+    const inkBoard=pl(2.36,1.22,new THREE.MeshBasicMaterial({map:inkTex}),-7.92,1.48,0,Math.PI/2);inkBoard.userData={kind:'whiteboard'};pickables.push(inkBoard);
+    F2.whiteboard={mesh:inkBoard,ctx:inkCtx,tex:inkTex,clear:clearInk};
+    const inkClear=pl(.83,.22,tm(sign(.83,.22,'Erase board','','#3d6b8f')),-7.91,.68,0,Math.PI/2);inkClear.userData={kind:'spot',fn:clearInk};pickables.push(inkClear);
+    pl(2.2,.22,tm(sign(2.2,.22,'Hold trigger and draw','','#3d6b8f')),-7.91,2.23,0,Math.PI/2);
     pl(3.0,0.95,tm(sign(3.0,0.95,'Study Hall','Homework help · Book help','#3d6b8f')),-7.98,2.7,0,Math.PI/2);
     function poster(z,title,lines,col){
       var t=canvasTex(400,560,function(ctx,w,h){ctx.fillStyle='#fbf6ea';ctx.fillRect(0,0,w,h);ctx.fillStyle=col;ctx.fillRect(0,0,w,110);ctx.fillStyle='#fff';ctx.textAlign='center';ctx.font='800 44px "Bricolage Grotesque", Trebuchet MS, sans-serif';ctx.fillText(title,w/2,70);
@@ -1821,6 +1830,7 @@ if(webgl){
 function handlePick(o){
   if(!o)return;
   var k=o.userData.kind;
+  if(k==='whiteboard'){const h=ray.intersectObject(o)[0];if(h&&h.uv)inkStroke(h.uv,null);return;}
   if(k==='volume'){takeVolume(o.userData.volume,0,false);return;}
   if(k==='gio'){
     gio.play('talk');
@@ -2022,7 +2032,7 @@ document.addEventListener('click',function(e){
 $('modal').addEventListener('click',function(e){if(e.target===this)closeModal();});
 
 /* ================= VR (headset) ================= */
-var vrPages=null,vrPage=0,pollHands,bookHand=0,guideMenu=false,vrRig=null,vrTurned=false,vrHead=null,vrFwd=null,vrLoc={},vrMenu=null,vrHeldDismissed=null,vrBookMeshes=[],vrHeldRef=null,vrLines=[];
+var vrPages=null,vrPage=0,vrSwipe=null,vrInkHand=null,vrInkPrev=null,libraryMotion=null,raiseUntil=0,raiseAck=false,pollHands,bookHand=0,guideMenu=false,vrRig=null,vrTurned=false,vrHead=null,vrFwd=null,vrLoc={},vrMenu=null,vrHeldDismissed=null,vrBookMeshes=[],vrHeldRef=null,vrLines=[];
 function inVR(){return !!(webgl&&renderer.xr.isPresenting);}
 function vrWalk(dt){
   var head=renderer.xr.getCamera(camera),modal=vrMenu&&vrMenu.mesh.visible;
@@ -2033,11 +2043,22 @@ function vrWalk(dt){
   if(!goBusy){if(lvl===1&&walk.z>5.0&&walk.z<5.85&&Math.abs(walk.x)>6.5)goFloor(2,{stairs:1});else if(lvl===2&&walk.z>5.45&&Math.abs(walk.x)<1.1)goFloor(1,{stairs:1});}
   vrRig.position.set(walk.x,(lvl===2?F2.Y:0)+rise(),walk.z);vrRig.rotation.y=walk.yaw;
 }
+function inkStroke(uv,prev){
+  const b=F2.whiteboard;if(!b||!uv)return;const c=b.ctx,x=uv.x*768,y=(1-uv.y)*420;
+  c.strokeStyle=c.fillStyle='#244e58';c.lineWidth=5;c.lineCap='round';c.beginPath();
+  if(prev){c.moveTo(prev.x*768,(1-prev.y)*420);c.lineTo(x,y);c.stroke();}else{c.arc(x,y,2.5,0,Math.PI*2);c.fill();}
+  b.tex.needsUpdate=true;
+}
+function vrDraw(){
+  if(!vrInkHand||lvl!==2||walk.x>-2.2||vrMenu.mesh.visible||!vrInkHand.visible){vrInkHand=null;vrInkPrev=null;return;}
+  const b=F2.whiteboard,r=new THREE.Raycaster();vrInkHand.updateWorldMatrix(true,false);r.ray.origin.setFromMatrixPosition(vrInkHand.matrixWorld);r.ray.direction.set(0,0,-1).transformDirection(vrInkHand.matrixWorld);
+  const hit=r.intersectObject(b.mesh)[0];if(!hit||hit.distance>4){vrInkPrev=null;return;}inkStroke(hit.uv,vrInkPrev);vrInkPrev=hit.uv.clone();
+}
 function vrTextMenu(){
   if(!vrMenu)return;
   if(vrPages&&HELD){
     const pages=vrPages;
-    vrMenu.show('page:'+HELD.t+':'+vrPage,HELD.t,(HELD.author||HELD.a)+'   •   '+(vrPage+1)+' / '+pages.length,[],{
+    vrMenu.show('page:'+HELD.t+':'+vrPage,HELD.t,(vrPage+1)+' / '+pages.length+' • Free hand: grip, sweep left/right, release',[],{
       lines:pages[vrPage],back:vrPage?()=>vrPage--:null,
       next:vrPage+1<pages.length?()=>vrPage++:null,close:()=>{vrPages=null}
     });
@@ -2045,7 +2066,8 @@ function vrTextMenu(){
   }
   if(guideMenu){
     function choose(fn){return function(){guideMenu=false;vrMenu.hide();if(fn)fn();}}
-    vrMenu.show('ask-gio','Ask Gio','Grip a cover to carry it. Trigger to read. Grip again to return.',[
+    vrMenu.show('ask-gio:'+raiseAck,'Ask Gio',raiseAck?'Gio noticed your raised hand! Local practice only.':'Grip a cover to carry it. Trigger to read. Grip again to return.',[
+      ...(lvl===2&&walk.x<-2.2?[{label:'Practice raising your hand',fn:choose(()=>{raiseAck=false;raiseUntil=performance.now()/1000+10;libraryMotion.reset()})}]:[]),
       {label:'Black Authors Wing',fn:choose(goWing)},
       {label:'Choose a shelf',fn:choose(openShelves)},
       {label:'Visit the house',fn:choose(()=>swapPlace(true,false,true))},
@@ -2103,9 +2125,23 @@ function aimLibrary(line){
   GioVR.mark(line,h);
   line.material.color.setHex(h?0xffd174:0x9eeecf);
 }
+function vrSwipePoint(ctrl){
+  if(!vrMenu.mesh.visible||!ctrl.visible)return null;
+  ctrl.updateWorldMatrix(true,false);vrMenu.mesh.updateWorldMatrix(true,false);
+  var r=new THREE.Raycaster(),rot=new THREE.Matrix4().extractRotation(ctrl.matrixWorld);
+  r.ray.origin.setFromMatrixPosition(ctrl.matrixWorld);r.ray.direction.set(0,0,-1).applyMatrix4(rot);
+  var hit=r.intersectObject(vrMenu.mesh)[0];if(!hit)return null;
+  var p=vrMenu.mesh.worldToLocal(hit.point.clone());return [p.x,p.y,p.z];
+}
+function vrSwipeEnd(ctrl,index){
+  var a=vrSwipe;if(!a||a.index!==index)return;vrSwipe=null;
+  if(!inVR()||street.on||!vrPages||a.book!==HELD||a.page!==vrPage||performance.now()-a.at>2000)return;
+  var d=GioVR.pageSwipe(a.point,vrSwipePoint(ctrl));if(d)vrPage=Math.max(0,Math.min(vrPages.length-1,vrPage+d));
+}
 function vrPick(ctrl,grip,index){
   if(!inVR()||street.on||goBusy||streetBusy)return;
   scene.updateMatrixWorld(true);var rot=new THREE.Matrix4().extractRotation(ctrl.matrixWorld);ray.ray.origin.setFromMatrixPosition(ctrl.matrixWorld);ray.ray.direction.set(0,0,-1).applyMatrix4(rot);
+  if(grip&&vrPages&&HELD&&index!==bookHand){var p=vrSwipePoint(ctrl);vrSwipe=p?{index:index,point:p,book:HELD,page:vrPage,at:performance.now()}:null;return;}
   if(grip&&HELD&&bookHand===index&&!S.case&&!guideMenu){
     vrPages=null;HELD=null;updateHeld();vrMenu.hide();return;
   }
@@ -2128,7 +2164,7 @@ function vrPick(ctrl,grip,index){
     takeVolume(h.object.userData.volume,index,grip);return;
   }
   if(!h){if(HELD)vrHeldDismissed=null;else if(!grip)guideMenu=true;vrTextMenu();return;}
-  var o=h.object,k=o.userData.kind;if(k==='case'){openCase(o.userData.def);vrTextMenu();return;}
+  var o=h.object,k=o.userData.kind;if(k==='whiteboard'){if(!grip&&h.distance<4){vrInkHand=ctrl;vrInkPrev=null;vrDraw();}return;}if(k==='case'){openCase(o.userData.def);vrTextMenu();return;}
   if(k==='spot'&&o.userData.fn){if(lvl===1&&Math.abs(o.position.x)>3&&o.position.z>5&&o.position.z<6){goFloor(2,{stairs:1});return;}if(lvl===2&&o.position.z>5.8&&Math.abs(o.position.x)<1){goFloor(1,{stairs:1});return;}}
   handlePick(o);vrTextMenu();
 }
@@ -2214,7 +2250,7 @@ function streetFrame(dt,time){
 }
 function initStreet(){
   if(!window.initGioStreet)return;
-  pollHands=GioVR.controllers(renderer);
+  pollHands=GioVR.controllers(renderer);libraryMotion=GioVR.motionGestures(renderer,camera);
   street=window.initGioStreet({renderer:renderer,camera:camera,rig:vrRig,onLibrary:function(){swapPlace(false);},onWing:()=>swapPlace(false,false,false,true),onMaze:function(){swapPlace(true,true);},onHouse:function(){swapPlace(true,false,true);}});
   if(!street)return;
   const homeSign=GioEstate.plaque(scene,'Gio’s House','FAMILY   •   STUDY   •   GARDEN',4.88,1.68,6.18,0);
@@ -2227,6 +2263,8 @@ function initStreet(){
     var book=new THREE.Mesh(new THREE.BoxGeometry(.18,.25,.025),new THREE.MeshLambertMaterial({color:0xffffff}));book.position.set(.095,-.05,-.16);book.rotation.y=-.24;book.visible=false;ctrl.add(book);vrBookMeshes.push(book);
     GioVR.listen(ctrl,'selectstart',()=>vrPick(ctrl,false,i));
     GioVR.listen(ctrl,'squeezestart',()=>vrPick(ctrl,true,i));
+    GioVR.listen(ctrl,'squeezeend',()=>vrSwipeEnd(ctrl,i));
+    GioVR.listen(ctrl,'selectend',()=>{if(vrInkHand===ctrl){vrInkHand=null;vrInkPrev=null}});
   });
   /* glass front doors, at the front of the hallway */
   var c=document.createElement('canvas');c.width=512;c.height=640;var g=c.getContext('2d');
@@ -2245,9 +2283,9 @@ function frame(now){
   var dt=Math.min((now-last)/1000,0.1);last=now;
   if(!webgl)return;
   if(inVR()&&pollHands)pollHands();
-  if(street&&street.on){if(vrMenu)vrMenu.hide();vrLines.forEach(function(l){l.visible=false;if(l.userData.cursor)l.userData.cursor.visible=false;});vrBookMeshes.forEach(function(m){m.visible=false;});streetFrame(dt,now/1000);return;}
+  if(street&&street.on){vrInkHand=null;vrInkPrev=null;vrSwipe=null;raiseUntil=0;if(vrMenu)vrMenu.hide();vrLines.forEach(function(l){l.visible=false;if(l.userData.cursor)l.userData.cursor.visible=false;});vrBookMeshes.forEach(function(m){m.visible=false;});streetFrame(dt,now/1000);return;}
   if(street&&!streetBusy)atDoor();
-  if(inVR()){vrLines.forEach(aimLibrary);vrCarry();vrTextMenu();vrWalk(dt);animateGio(dt,now/1000);updateNpcs(dt);}
+  if(inVR()){if(raiseUntil){if(now/1000>raiseUntil||lvl!==2||walk.x>-2.2){raiseUntil=0;libraryMotion.reset()}else if(libraryMotion.update(now/1000,!!vrMenu.mesh.visible,'raise')){raiseUntil=0;raiseAck=true;guideMenu=true;gio.play('cheer')}}vrDraw();vrLines.forEach(aimLibrary);vrCarry();vrTextMenu();vrWalk(dt);animateGio(dt,now/1000);updateNpcs(dt);}
   else{updateWalk(dt);updateCamera(dt);animateGio(dt,now/1000);updateNpcs(dt);updatePeek(dt);placeBubble();placeNpcBubble();}
   const wingLabel=lvl===2&&walk.z< -6?'Meet the writers':'Black Authors Wing';
   if($('wingbtn').textContent!==wingLabel)$('wingbtn').textContent=wingLabel;
