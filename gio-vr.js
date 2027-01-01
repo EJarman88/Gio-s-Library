@@ -9,22 +9,155 @@
     return scale;
   }
   try{const saved=Number(localStorage.getItem('gioVRPace'));if([1,.65,.45].includes(saved))scale=saved}catch(_){}
-  function movement(session, state, dt, speedScale){
-    var right=0,left=0,turn=0;
-    Array.from(session?session.inputSources:[]).forEach(function(src){
-      var gp=src.gamepad;if(!gp)return;
-      var a=gp.axes||[],x=a.length>=4?a[2]:a[0],y=a.length>=4?a[3]:a[1];
-      function dead(v){return Math.abs(v||0)<.22?0:Math.sign(v)*(Math.abs(v)-.22)/.78;}
-      if(src.handedness==='right'){right=-dead(y);turn=x||0;}
-      if(src.handedness==='left')left=-dead(y);
+  function movement(session,state,dt,speedScale){
+    let x=0,z=0,turn=0;
+    for(const src of Array.from(session?.inputSources||[])){
+      const gp=src.gamepad;
+      if(!gp)continue;
+      const a=gp.axes||[],i=a.length>=4?2:0;
+      const sx=a[i]||0,sy=a[i+1]||0,r=Math.hypot(sx,sy);
+      if(r>.18){
+        const gain=Math.min(1,(r-.18)/.82)*(src.handedness==='left'?2.6:1.35)/r;
+        x+=sx*gain;z-=sy*gain;
+      }
+      // A thumbstick click turns toward that hand. Ordinary tilt always translates.
+      if(gp.buttons?.[3]?.pressed)turn=src.handedness==='left'?1:-1;
+    }
+    const factor=scale*(speedScale||1)/Math.max(1,Math.hypot(x,z)/2.6);
+    function ease(v,target){
+      const next=(v||0)+(target*factor-(v||0))*(1-Math.exp(-dt*(target?7:16)));
+      return Math.abs(next)<.015?0:next;
+    }
+    state.speed=ease(state.speed,z);
+    state.side=ease(state.side,x);
+    const snap=turn&&!state.snap?turn*Math.PI/6:0;
+    state.snap=!!turn;
+    return {speed:state.speed,side:state.side,snap};
+  }
+
+  // Use the same target-ray objects as Three r128. Some sessions begin with
+  // input sources already present, before the renderer sees inputsourceschange.
+  function controllers(renderer){
+    const hands=[0,1].map(i=>{
+      const ctrl=renderer.xr.getController(i);
+      const glove=new THREE.Group();
+      ctrl.add(glove);
+      const parts=[],digits=[];
+      function pad(x,y,z,w,h,d,color,angle=0){
+        const obj=new THREE.Object3D();
+        obj.position.set(x,y,z);obj.scale.set(w,h,d);obj.rotation.x=angle;
+        parts.push([obj,color]);return obj;
+      }
+      const navy=0x292642,leather=0x524465,gold=0xf3b950;
+      pad(0,0,0,.048,.029,.056,navy);
+      pad(0,-.002,.052,.043,.029,.017,gold);
+      pad(0,-.004,.069,.042,.028,.028,navy);
+      pad(.045,-.012,-.016,.019,.017,.039,leather,-.27);
+      for(let j=0;j<4;j++){
+        const x=.031-j*.021,l=[.039,.043,.039,.031][j];
+        pad(x,.004,-.047,.011,.014,.021,leather);
+        digits.push(pad(x,-.004,-.072,.0105,.012,l,navy));
+        pad(x,.015,-.042,.008,.003,.01,gold);
+      }
+      const mesh=new THREE.InstancedMesh(new THREE.SphereGeometry(1,10,7),new THREE.MeshLambertMaterial({color:0xffffff}),parts.length);
+      // Keep instance scales positive, mirror the entire glove for the opposite hand.
+      glove.add(mesh);
+      parts.forEach(([obj,color],j)=>mesh.setColorAt(j,new THREE.Color(color)));
+      let prev='';
+      function pose(trigger,grip){
+        const key=String(trigger)+grip;
+        if(prev===key)return;
+        prev=key;
+        digits.forEach((p,j)=>{
+          const curl=(j?grip:trigger)?1.18:j?.53:.06;
+          p.rotation.x=-curl;p.position.y=-.026*Math.sin(curl);
+          p.position.z=-.052-.027*Math.cos(curl);
+        });
+        parts.forEach(([o],j)=>{o.updateMatrix();mesh.setMatrixAt(j,o.matrix)});
+        mesh.instanceMatrix.needsUpdate=true;
+      }
+      pose(false,false);
+      const down=[false,false];
+      let source=null;
+      function reset(){down.fill(false);source=null;glove.visible=false}
+      ctrl.addEventListener('disconnected',reset);
+      // Callbacks are registered once per controller. Normalize native and polled edges.
+      const bindings={};
+      for(const [j,event] of ['select','squeeze'].entries()){
+        for(const on of [true,false]){
+          const type=event+(on?'start':'end');
+          ctrl.addEventListener(type,e=>{
+            if(e.data&&source&&source!==e.data)return;
+            if(down[j]===on)return;
+            down[j]=on;
+            ctrl.updateWorldMatrix(true,false);
+            for(const fn of bindings[type]||[])fn(e);
+          });
+        }
+      }
+      ctrl.userData.bindXR=(type,fn)=>(bindings[type]||(bindings[type]=[])).push(fn);
+      return function(src){
+        if(src!==source){reset();source=src}
+        if(!src)return;
+        const sign=src.handedness==='left'?1:-1;
+        glove.visible=true;glove.scale.x=sign;
+        glove.position.set(-sign*.022,-.052,.02);
+        const buttons=src.gamepad?.buttons;
+        if(buttons&&ctrl.visible){
+          for(const [j,event] of ['select','squeeze'].entries()){
+            if(!buttons[j])continue;
+            const active=buttons[j].pressed||buttons[j].value>.75;
+            if(active!==down[j])ctrl.dispatchEvent({type:event+(active?'start':'end'),data:src});
+          }
+        }
+        pose(...down);
+      };
     });
-    var target=(left?left*2.6:right*1.35)*(speedScale||1)*scale;
-    // Ease acceleration but stop promptly when released. No artificial head rotation.
-    state.speed=(state.speed||0)+(target-(state.speed||0))*(1-Math.exp(-dt*(target?7:16)));
-    if(Math.abs(state.speed)<.015)state.speed=0;
-    var snap=0;if(Math.abs(turn)<.3)state.snap=false;
-    else if(!state.snap&&Math.abs(turn)>.78){state.snap=true;snap=-Math.sign(turn)*Math.PI/6;}
-    return {speed:state.speed,snap:snap};
+    return ()=>{
+      const sources=renderer.xr.getSession()?.inputSources||[];
+      hands.forEach((update,i)=>update(sources[i]));
+    };
+  }
+  // Draw after opaque world panels so the aiming dot remains visible over text.
+  function mark(line,hit){
+    let dot=line.userData.cursor;
+    if(!dot){
+      dot=new THREE.Mesh(new THREE.SphereGeometry(1,10,6),new THREE.MeshBasicMaterial({color:0x76fff1,depthTest:false,depthWrite:false,transparent:true}));
+      dot.renderOrder=2000;
+      line.userData.cursor=dot;line.parent.add(dot);
+    }
+    dot.visible=!!hit;
+    if(hit){
+      dot.position.set(0,0,-hit.distance+.008);
+      dot.scale.setScalar(Math.max(.006,.006*hit.distance));
+    }
+  }
+  function listen(ctrl,type,fn){
+    if(ctrl.userData.bindXR)ctrl.userData.bindXR(type,fn);
+    else ctrl.addEventListener(type,fn);
+  }
+  function pages(book){
+    const result=[];
+    book.ch.forEach(ch=>{
+      let rows=[ch.t,''];
+      for(const text of ch.p){
+        for(const verse of text.split(' / ')){
+          let line='';
+          for(const word of verse.split(/\s+/)){
+            if(line&&line.length+word.length>43){rows.push(line);line=''}
+            line+=(line?' ':'')+word;
+          }
+          rows.push(line);
+        }
+        rows.push('');
+      }
+      while(rows.length){
+        const page=rows.splice(0,10);
+        if(page.some(Boolean))result.push(page);
+        while(rows.length&&!rows[0])rows.shift();
+      }
+    });
+    return result;
   }
   function panel(rig,renderer,camera){
     var cv=document.createElement('canvas');cv.width=960;cv.height=780;
@@ -32,13 +165,21 @@
     tex.minFilter=THREE.LinearFilter;
     var mesh=new THREE.Mesh(new THREE.PlaneGeometry(1.48,1.2),new THREE.MeshBasicMaterial({map:tex,depthTest:false,transparent:false,side:THREE.DoubleSide}));
     mesh.renderOrder=1000;mesh.visible=false;rig.add(mesh);
-    var items=[],hits=[],page=0,key='',title='',subtitle='';
+    var reading=null,items=[],hits=[],page=0,key='',title='',subtitle='';
     function draw(){
       c.fillStyle='#182e35';c.fillRect(0,0,960,780);c.strokeStyle='#daba7e';c.lineWidth=6;c.strokeRect(12,12,936,756);
       c.fillStyle='#f9eac9';c.font='bold 42px Georgia';c.fillText(title.slice(0,40),42,68,875);
       c.font='24px sans-serif';c.fillStyle='#e4eae8';c.fillText(subtitle.slice(0,75),42,105,875);
       hits=[];
       function button(x,y,w,h,label,fn){c.fillStyle='#375b60';c.fillRect(x,y,w,h);c.strokeStyle='#8ea9a8';c.lineWidth=2;c.strokeRect(x,y,w,h);c.font='bold 30px sans-serif';c.fillStyle='#fff8e5';c.fillText(label.slice(0,75),x+17,y+h/2+11,w-32);hits.push({x:x,y:y,w:w,h:h,fn:fn});}
+      if(reading){
+        c.font='36px Georgia';c.fillStyle='#fff2d8';
+        reading.lines.forEach((line,i)=>c.fillText(line,48,170+47*i,864));
+        if(reading.back)button(42,666,260,72,'‹ Back',reading.back);
+        button(350,666,260,72,'Close',reading.close);
+        if(reading.next)button(658,666,260,72,'Next ›',reading.next);
+        tex.needsUpdate=true;return;
+      }
       var count=6, pages=Math.max(1,Math.ceil(items.length/count));page=Math.min(page,pages-1);
       items.slice(page*count,page*count+count).forEach(function(item,i){button(42,130+i*85,876,70,item.label,item.fn);});
       if(page>0)button(42,674,260,62,'‹ Previous',function(){page--;draw();});
@@ -52,7 +193,7 @@
       p.add(new THREE.Vector3(-Math.sin(e.y)*1.65,-.06,-Math.cos(e.y)*1.65));rig.updateWorldMatrix(true,false);rig.worldToLocal(p);
       mesh.position.copy(p);mesh.rotation.set(0,e.y-rig.rotation.y,0);mesh.updateMatrixWorld(true);
     }
-    return {mesh:mesh,show:function(k,t,s,list){if(k===key&&mesh.visible)return;var was=mesh.visible;key=k;title=t;subtitle=s;items=list;page=0;mesh.visible=true;if(!was)place();draw();},hide:function(){mesh.visible=false;key='';},recenter:place,hit:function(ray){if(!mesh.visible)return false;var h=ray.intersectObject(mesh)[0];if(!h||!h.uv)return false;var x=h.uv.x*960,y=(1-h.uv.y)*780;var b=hits.find(function(a){return x>=a.x&&x<=a.x+a.w&&y>=a.y&&y<=a.y+a.h;});if(b)b.fn();return true;}};
+    return {mesh:mesh,show:function(k,t,s,list,content){reading=content;if(k===key&&mesh.visible)return;var was=mesh.visible;key=k;title=t;subtitle=s;items=list;page=0;mesh.visible=true;if(!was)place();draw();},hide:function(){mesh.visible=false;key='';},recenter:place,hit:function(ray){if(!mesh.visible)return false;var h=ray.intersectObject(mesh)[0];if(!h||!h.uv)return false;var x=h.uv.x*960,y=(1-h.uv.y)*780;var b=hits.find(function(a){return x>=a.x&&x<=a.x+a.w&&y>=a.y&&y<=a.y+a.h;});if(b)b.fn();return true;}};
   }
-  window.GioVR={pace:pace,movement:movement,panel:panel};
+  window.GioVR={mark,pages,controllers,listen,pace:pace,movement:movement,panel:panel};
 })();

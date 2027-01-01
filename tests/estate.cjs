@@ -29,7 +29,14 @@ for(const hand of ['left','right']){
  assert(Math.abs(state.speed-(hand==='left'?2.6:1.35))<.01);
  axes[3]=0;for(let i=0;i<72;i++)move();
  assert.equal(state.speed,0);
- axes[2]=1;assert.equal(move().snap,hand==='right'?-Math.PI/6:0);assert.equal(move().snap,0);
+ axes[2]=1;
+ for(let i=0;i<144;i++)assert.equal(move().snap,0);
+ assert(Math.abs(state.side-(hand==='left'?2.6:1.35))<.01);
+ axes[2]=-1;for(let i=0;i<144;i++)move();assert(state.side<0);
+ axes[3]=-1;for(let i=0;i<144;i++)move();
+ assert(Math.hypot(state.speed,state.side)<=(hand==='left'?2.601:1.351));
+ session.inputSources[0].gamepad.buttons=[{},{},{},{pressed:true}];
+ assert.equal(move().snap,hand==='right'?-Math.PI/6:Math.PI/6);assert.equal(move().snap,0);
 }
 const slot={root:new THREE.Group()},model=new THREE.Group();
 assert.throws(()=>attachGioRig(slot,{scene:model,animations:[]}));
