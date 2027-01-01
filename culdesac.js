@@ -205,7 +205,7 @@ function getOff(){if(!mode)return;var t=mode.type;
  if(t==='climb'){me.x=-2.3;me.z=-.8}
  h=0;vy=0;mode=null;giveBack()}
 function reset(){if(mode){if(mode.type==='monkey')hang.visible=true;mode=null}giveBack();h=0;vy=0}
-function jump(){if(inMaze)return;
+function jump(){if(inMaze||lounge||loungeBusy)return;
  if(mode){if(mode.type==='top'){if(!vy&&!h)vy=4.2}else if(mode.type!=='slide'){getOff();vy=3}return}
  if(where===out&&Math.hypot(me.x-5.8,me.z+4.2)<3.3){getOn('ride');return}
  if(!vy&&h===0)vy=onTramp()?6.5:4.2}
@@ -311,7 +311,8 @@ for(const [x,z,label,fn] of stations){
 }
 
 // South side, opposite the house. The lounge verifies the session again.
-const club=building(0,24.5),brass=0xc99452;
+const club=building(0,24.5),brass=0xc99452;solid.pop();
+function clubBlocked(x,z){return Math.abs(x)<4.3&&z>21.18&&z<27.85;}
 add(club,box(8,4.8,6),0x173739,0,2.4,0);
 for(const y of [.2,3.15,4.75])add(club,box(8.3,.13,6.25),brass,0,y,0);
 for(const side of [-1,1]){
@@ -322,8 +323,43 @@ for(const side of [-1,1]){
 }
 sign(club,'The Velvet Room',4.9,0,3.95,3.15,0,'#291526','#ffd890');
 sign(club,'JUICE BAR',1.8,0,2.24,3.16,0,'#291526','#ffd890');
-function visitClub(){go('/lounge/')}
+let lounge=null,loungeModule=null,loungeEpoch=0,loungeBusy=false,loungePortalArmed=false;
+function headOffset(){if(!R3.xr.isPresenting)return 0;return new THREE.Euler().setFromQuaternion(R3.xr.getCamera(camera).getWorldQuaternion(new THREE.Quaternion()),'YXZ').y-rig.rotation.y;}
+function loungeFade(fn){const fd=document.getElementById('fade');fd?.classList.add('on');setTimeout(()=>{try{fn()}finally{fd?.classList.remove('on')}},240)}
+function positionAt(x,z,yaw){me.x=x;me.z=z;me.yaw=yaw-headOffset();me.pitch=0;controls={};reset();lastKind='';blend=1;seen.set(x,1.65,z);goal.copy(seen);from.copy(seen);
+ if(R3.xr.isPresenting){rig.position.set(x,0,z);rig.rotation.y=me.yaw}else{rig.position.set(0,0,0);rig.rotation.y=0;camera.position.copy(seen);camera.rotation.set(0,me.yaw,0,'YXZ')}rig.updateMatrixWorld(true);}
+function closeLounge(){if(!lounge)return;const old=lounge;lounge=null;out.add(rig);old.dispose();api.scene=out;where=out;}
+function exitLounge(key='exit'){if(!lounge||loungeBusy)return;loungeBusy=true;const seq=++loungeEpoch;closeRead();
+ loungeFade(()=>{if(seq!==loungeEpoch||!api.on)return;closeLounge();positionAt(0,key==='house'?-19.84:19.6,key==='house'?0:0);loungeBusy=false;loungePortalArmed=false;toast(key==='house'?'Welcome to Gio’s house':'Welcome back to the cul-de-sac');});}
+async function visitClub(adult=false){if(loungeBusy||inMaze||!api.on)return;const seq=++loungeEpoch;loungeBusy=true;closeRead();toast('Opening the Velvet Room…');
+ try{const A=window.GioAuth;if(!A?.token)throw Error('Sign in with an approved library card first.');
+  const apiRoot=(window.GIO_CONFIG?.api||'').replace(/\/$/,'');
+  loungeModule=loungeModule||await import('./lounge/estate-room.js');
+  const permission=await loungeModule.authorizeLounge(apiRoot,A.token,adult);
+  if(seq!==loungeEpoch||!api.on)return;
+  // Build before switching, so a failed load does not strand the player.
+  let next;
+  next=loungeModule.createEstateLounge(THREE,{renderer:R3,camera,adult,permission,api:apiRoot,token:A.token,show:options,hide:closeRead,announce:toast,exit:exitLounge,switchMode:visitClub,active:()=>lounge===next&&api.on});
+  if(seq!==loungeEpoch||!api.on){next.dispose();return;}
+  loungeFade(()=>{if(seq!==loungeEpoch||!api.on){next.dispose();return;}closeRead();leaveRoom();[0,1].forEach(i=>{home.release(R3.xr.getController(i),false);bankRelease(R3.xr.getController(i));});closeLounge();lounge=next;api.scene=next.scene;where=next.scene;next.scene.add(rig);positionAt(-3,9.4,0);next.activate();loungePortalArmed=false;loungeBusy=false;toast('Welcome to the Velvet Room');});
+ }catch(e){if(seq===loungeEpoch&&api.on){loungeBusy=false;toast(e.message||'The lounge is unavailable');options('Velvet Room',e.message||'Please try again.',[{label:'Try again',fn:()=>visitClub(adult)}]);}}
+}
+function loungeAction(){if(lounge&&!loungeBusy&&!atmOpen&&!readBox&&!lounge.modal())lounge.menu();}
+function loungeFrame(dt,time,inp){
+ const vr=R3.xr.isPresenting;let f=inp.f,s=inp.s,head=me.yaw,dx=0,dz=0;
+ const paused=loungeBusy||atmOpen||!!readBox||lounge.modal();
+ if(vr){const loc=GioVR.movement(R3.xr.getSession(),controls,dt,1);if(paused){controls.speed=controls.side=0}else{me.yaw+=loc.snap;head=new THREE.Euler().setFromQuaternion(R3.xr.getCamera(camera).getWorldQuaternion(new THREE.Quaternion()),'YXZ').y+loc.snap;const speed=Math.max(-2.0,Math.min(2.0,loc.speed)),side=Math.max(-1.8,Math.min(1.8,loc.side));dx=(-Math.sin(head)*speed+Math.cos(head)*side)*dt;dz=(-Math.cos(head)*speed-Math.sin(head)*side)*dt;}}
+ else if(!paused){me.yaw-=inp.turn*2*dt;me.pitch=Math.max(-.6,Math.min(.6,me.pitch+inp.up*1.2*dt));head=me.yaw;const sp=3.1*dt/Math.max(1,Math.hypot(f,s));dx=(-Math.sin(head)*f+Math.cos(head)*s)*sp;dz=(-Math.cos(head)*f-Math.sin(head)*s)*sp;}
+ if(!paused){if(!lounge.layout.blocked(me.x+dx,me.z))me.x+=dx;if(!lounge.layout.blocked(me.x,me.z+dz))me.z+=dz;}
+ const y=lounge.layout.height(me.x,me.z);if(vr){rig.position.set(me.x,y,me.z);rig.rotation.y=me.yaw}else{rig.position.set(0,0,0);rig.rotation.y=0;camera.position.set(me.x,1.65+y,me.z);camera.rotation.set(me.pitch,me.yaw,0,'YXZ')}
+ rig.updateMatrixWorld(true);lounge.tick(dt);if(!vr&&atmOpen){atmOpen=false;atmPanel.hide()}
+ ask=paused?null:{label:'Velvet Room menu',quiet:true,yes:loungeAction};prompt.visible=vr&&!paused;prompt.set('Trigger: select a station or open menu');if(time>msgUntil)msg.visible=false;
+ if(vr)lines.forEach(line=>{const ctrl=line.parent;if(!ctrl.visible)return;ctrl.updateWorldMatrix(true,false);ray.ray.origin.setFromMatrixPosition(ctrl.matrixWorld);ray.ray.direction.set(0,0,-1).transformDirection(ctrl.matrixWorld);const hit=atmOpen?ray.intersectObject(atmPanel.mesh)[0]:lounge.target(ray);line.scale.z=hit?hit.distance/3:1;GioVR.mark(line,hit||null);line.material.color.setHex(hit?0x54ffdc:0xffd978);});
+ if(me.z<10.4)loungePortalArmed=true;const portal=loungeModule.portalAt(me.x,me.z);if(!paused&&portal&&loungePortalArmed){loungePortalArmed=false;exitLounge(portal);}
+}
+
 function asking(){if(mode||where!==out)return null;var list=[],near=function(x,z,d){return Math.hypot(me.x-x,me.z-z)<d};
+ B.worldToLocal(bankLocal.set(me.x,0,me.z));if(Math.abs(bankLocal.x)<3.5&&bankLocal.z<2.5&&bankLocal.z>-.9)list.push({label:'Gio Bank • my account',quiet:true,yes:()=>householdMenu(false)});
  if(near(0,21.5,3.3))list.push({label:"Enter the Velvet Room",quiet:true,yes:visitClub});
  if(currentGuide&&near(guidePos.x,guidePos.z,2.25))list.push({label:'Ask Gio',quiet:true,yes:guide});
  for(const [x,z,label,fn] of stations)if(near(x,z-25.2,1.8))list.push({label,quiet:true,yes:fn});
@@ -382,7 +418,7 @@ function atmChoose(action){var before=atmBalance;if(action==='withdraw'&&atmBala
 function drawATM(){var c=sc.getContext('2d');c.fillStyle='#06305c';c.fillRect(0,0,256,192);c.textAlign='center';c.fillStyle='#ffd978';c.font='bold 19px sans-serif';c.fillText('GIO PRACTICE ATM',128,25);c.fillStyle='#fff';c.font='16px sans-serif';c.fillText('Bank: '+atmBalance+'  Wallet: '+atmWallet,128,49);[['Withdraw 10',65],['Deposit 10',104],['Reset practice',143]].forEach(function(a){c.fillStyle='#325979';c.fillRect(12,a[1],232,33);c.fillStyle='#fff';c.fillText(a[0],128,a[1]+22);});am.material.map.needsUpdate=true;}
 function showATM(){atmOpen=true;atmPanel.show('atm:'+atmBalance+':'+atmWallet,'Gio Bank · Practice','Pretend coins only • Bank: '+atmBalance+' • Wallet: '+atmWallet,[{label:'Withdraw 10 coins',fn:function(){atmChoose('withdraw');}},{label:'Deposit 10 coins',fn:function(){atmChoose('deposit');}},{label:'Reset practice balance',fn:function(){atmChoose('reset');}},{label:'Close ATM',fn:function(){atmOpen=false;atmPanel.hide();}}]);}
 drawATM();
-function hitObject(ctrl,grip=false){if(inMaze)return false;out.updateMatrixWorld(true);if(atmPanel.hit(ray))return true;if(atmOpen){atmPanel.recenter();return true;}var pals=Object.keys(others).map(function(k){return others[k].g});if(pals.length&&ray.intersectObjects(pals,true).length){doEmote('wave');return true}if(currentGuide&&Math.hypot(me.x-guidePos.x,me.z-guidePos.z)<3.8&&ray.intersectObject(currentGuide.userData.target).length){guide();return true}
+function hitObject(ctrl,grip=false){if(lounge){if(loungeBusy||lounge.modal())return true;if(atmPanel.hit(ray))return true;if(atmOpen){atmPanel.recenter();return true;}if(readBox)return true;if(ctrl&&grip)return lounge.grab(ctrl);if(ctrl&&lounge.trigger(ctrl))return true;return lounge.hit(ray);}if(loungeBusy)return true;if(inMaze)return false;out.updateMatrixWorld(true);if(atmPanel.hit(ray))return true;if(atmOpen){atmPanel.recenter();return true;}var pals=Object.keys(others).map(function(k){return others[k].g});if(pals.length&&ray.intersectObjects(pals,true).length){doEmote('wave');return true}if(currentGuide&&Math.hypot(me.x-guidePos.x,me.z-guidePos.z)<3.8&&ray.intersectObject(currentGuide.userData.target).length){guide();return true}
 var list=[am,practiceCard].concat(practiceCash.visible?[practiceCash]:[],doors,home.targets,tiles);var h=ray.intersectObjects(list,false)[0];if(!h||h.distance>8)return false;if((h.object===practiceCard||h.object===practiceCash)&&h.distance<2.5)return bankPick(h.object,ctrl,grip);if(h.object.userData.enter){h.object.userData.enter();return true}if(h.object.userData.station){if(h.distance>3)return false;h.object.userData.station();return true}if(h.object.userData.read){openRead();return true}if(h.object===am){if(R3.xr.isPresenting){showATM();return true;}var yy=(1-h.uv.y)*192;if(yy>=65&&yy<98)atmChoose('withdraw');else if(yy>=104&&yy<137)atmChoose('deposit');else if(yy>=143&&yy<176)atmChoose('reset');toast('Practice bank: '+atmBalance+' coins · wallet: '+atmWallet);return true;}if((h.object.userData.practiceTool||h.object.userData.pickup)&&bankHand){toast('Return the practice card first');return true;}if((h.object.userData.practiceTool||h.object.userData.pickup)&&ctrl&&!grip){toast('Hold grip to pick up');return true;}if((h.object.userData.practiceTool||h.object.userData.pickup)&&h.distance>2.5){toast('Walk closer to pick up');return true;}if(home.pick(h.object,ctrl)){return true;}flip(h.object);return true;}
 
 function hitTile(){out.updateMatrixWorld();var h=ray.intersectObjects(tiles)[0];if(h&&h.distance<9){flip(h.object);return true}return false}
@@ -407,7 +443,7 @@ function openRead(){
  add_('button','Close',chip+';margin-top:14px').onclick=closeRead;
  document.body.appendChild(readBox)}
 [0,1].forEach(function(n){var c=R3.xr.getController(n);rig.add(c);var ln=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3(0,0,-3)]),new THREE.LineBasicMaterial({color:0xffd978}));ln.visible=false;c.add(ln);lines.push(ln);
- GioVR.listen(c,'selectstart',function(){if(!api.on)return;rm.extractRotation(c.matrixWorld);ray.ray.origin.setFromMatrixPosition(c.matrixWorld);ray.ray.direction.set(0,0,-1).applyMatrix4(rm);if(!hitObject(c)){if(ask)act();else if(!mode&&!inMaze)travel()}});GioVR.listen(c,'squeezestart',function(){if(!api.on)return;rm.extractRotation(c.matrixWorld);ray.ray.origin.setFromMatrixPosition(c.matrixWorld);ray.ray.direction.set(0,0,-1).applyMatrix4(rm);if(!readBox&&bankNear(c))return;if(!atmOpen&&!readBox&&!bankHand){const near=home.nearPick(c);if(near&&home.pick(near,c))return;}hitObject(c,true);});GioVR.listen(c,'squeezeend',function(){if(api.on){home.release(c);bankRelease(c);}});});
+ GioVR.listen(c,'selectstart',function(){if(!api.on)return;rm.extractRotation(c.matrixWorld);ray.ray.origin.setFromMatrixPosition(c.matrixWorld);ray.ray.direction.set(0,0,-1).applyMatrix4(rm);if(!hitObject(c)){if(lounge)loungeAction();else if(ask)act();else if(!mode&&!inMaze)travel()}});GioVR.listen(c,'squeezestart',function(){if(!api.on)return;rm.extractRotation(c.matrixWorld);ray.ray.origin.setFromMatrixPosition(c.matrixWorld);ray.ray.direction.set(0,0,-1).applyMatrix4(rm);if(lounge){hitObject(c,true);return;}if(loungeBusy)return;if(!readBox&&bankNear(c))return;if(!atmOpen&&!readBox&&!bankHand){const near=home.nearPick(c);if(near&&home.pick(near,c))return;}hitObject(c,true);});GioVR.listen(c,'squeezeend',function(){if(api.on){if(lounge)lounge.drop(c,true);else{home.release(c);bankRelease(c);}}});});
 /* household members see each other outside: position only, no chat or voice */
 var room=null,others={},sent='',nextSend=0,SHIRTS=[0xe76f51,0x2a9d8f,0x6b3f86,0x2f5f8a,0xe6a23c,0xb2425b];
 function joinRoom(){var A=window.GioAuth;if(room||!A||A.mode!=='live'||!A.token)return;var me_=A.card||A.user;if(!me_||me_.role==='guest')return;room=A.connectRoom('street')}
@@ -450,7 +486,7 @@ function resetMaze(turn=0){
   me.pitch=0;controls={};reset();
 }
 var api={on:false,scene:out,me:me,
- enter:function(headTurn,maze,house){motion.reset();armedGreeting='';guideNear=false;guideWaveUntil=0;emote='';emoteEnd=0;api.on=true;me.x=-15.4;me.z=7.7;me.yaw=-1.107-(headTurn||0);me.pitch=-.04;armed=false;lastKind='';blend=1;reset();if(/start=yard/.test(location.search)&&!api.seenYard){api.seenYard=true;me.x=home.readSpots[0].x+3.4;me.z=home.readSpots[0].z+4.6;me.yaw=.65}out.add(rig);camera.add(prompt);camera.add(msg);lines.forEach(function(l){l.visible=true});if(maze){
+ enter:function(headTurn,maze,house){loungeEpoch++;loungeBusy=false;loungePortalArmed=false;closeLounge();motion.reset();armedGreeting='';guideNear=false;guideWaveUntil=0;emote='';emoteEnd=0;api.on=true;me.x=-15.4;me.z=7.7;me.yaw=-1.107-(headTurn||0);me.pitch=-.04;armed=false;lastKind='';blend=1;reset();if(/start=yard/.test(location.search)&&!api.seenYard){api.seenYard=true;me.x=home.readSpots[0].x+3.4;me.z=home.readSpots[0].z+4.6;me.yaw=.65}if(/(?:\?|&)start=lounge(?:&|$)/.test(location.search)&&!api.seenLounge&&!house&&!maze){api.seenLounge=true;me.x=0;me.z=18.6;me.yaw=Math.PI-(headTurn||0);me.pitch=0}out.add(rig);camera.add(prompt);camera.add(msg);lines.forEach(function(l){l.visible=true});if(maze){
    inMaze=true;solved=false;ask=null;
    if(!mazeScene)mazeScene=GioEstate.maze();
    api.scene=mazeScene;mazeScene.add(rig);resetMaze(headTurn);
@@ -458,14 +494,14 @@ var api={on:false,scene:out,me:me,
  }else if(house){
    me.x=0;me.z=-19.84;me.yaw=-(headTurn||0);toast('Welcome to Gio’s house');
  }else toast('Welcome to the cul-de-sac')},
- leave:function(){motion.reset();armedGreeting='';api.on=false;inMaze=false;api.scene=out;ask=null;prompt.visible=false;msg.visible=false;leaveRoom();closeRead();[0,1].forEach(function(i){home.release(R3.xr.getController(i),false);bankRelease(R3.xr.getController(i));});reset();camera.remove(prompt);camera.remove(msg);lines.forEach(function(l){l.visible=false;if(l.userData.cursor)l.userData.cursor.visible=false})},
- jump:function(){jump()},act:act,
- look:function(dx,dy){me.yaw+=dx*.005;me.pitch=Math.max(-.6,Math.min(.6,me.pitch+dy*.003))},
- tap:function(x,y){ray.setFromCamera({x:x/innerWidth*2-1,y:1-y/innerHeight*2},camera);hitObject(null)},
+ leave:function(){loungeEpoch++;loungeBusy=false;closeLounge();motion.reset();armedGreeting='';api.on=false;inMaze=false;api.scene=out;ask=null;prompt.visible=false;msg.visible=false;leaveRoom();closeRead();[0,1].forEach(function(i){home.release(R3.xr.getController(i),false);bankRelease(R3.xr.getController(i));});reset();camera.remove(prompt);camera.remove(msg);lines.forEach(function(l){l.visible=false;if(l.userData.cursor)l.userData.cursor.visible=false})},
+ jump:function(){jump()},act:act,inLounge:()=>!!lounge,exitLounge:()=>exitLounge('exit'),visitLounge:()=>visitClub(false),
+ look:function(dx,dy){if(lounge&&(lounge.modal()||loungeBusy||readBox))return;me.yaw+=dx*.005;me.pitch=Math.max(-.6,Math.min(.6,me.pitch+dy*.003))},
+ tap:function(x,y){if(lounge?.modal())return;ray.setFromCamera({x:x/innerWidth*2-1,y:1-y/innerHeight*2},camera);hitObject(null)},
  label:function(){return ask?ask.label:''},
  riding:function(){return mode?mode.type:null},
  update:function(dt,time,inp){
-  clockNow=time;if(emote&&time>=emoteEnd){emote='';nextSend=0;}var f=inp.f,s=inp.s,turn=inp.turn,up=inp.up,vr=R3.xr.isPresenting,head=me.yaw,vrSpeed=0,vrSide=0;
+  clockNow=time;if(lounge){loungeFrame(dt,time,inp);return;}if(loungeBusy)return;if(emote&&time>=emoteEnd){emote='';nextSend=0;}var f=inp.f,s=inp.s,turn=inp.turn,up=inp.up,vr=R3.xr.isPresenting,head=me.yaw,vrSpeed=0,vrSide=0;
   var p=!vr&&navigator.getGamepads&&navigator.getGamepads()[0];if(p){var A=p.buttons[0]&&p.buttons[0].pressed;if(A&&!gpA)act();gpA=A;var J=p.buttons[2]&&p.buttons[2].pressed;if(J&&!gpJ)jump();gpJ=J}
   if(vr){var ses=R3.xr.getSession(),loc=GioVR.movement(ses,controls,dt,1);f=loc.speed/2.6;s=0;turn=0;up=0;vrSpeed=loc.speed;vrSide=loc.side;me.yaw+=loc.snap;
    q.setFromRotationMatrix(R3.xr.getCamera(camera).matrixWorld);head=eu.setFromQuaternion(q).y+loc.snap;
@@ -477,7 +513,7 @@ var api={on:false,scene:out,me:me,
   if(!mode){if(vy||h){h+=vy*dt;vy-=11*dt;if(h<=0){h=0;vy=0}}
    var len=Math.max(1,Math.hypot(f,s)),sp=6*dt/len,sx=Math.sin(head),cz=Math.cos(head),dx=vr?(-sx*vrSpeed+cz*vrSide)*dt:(-sx*f+cz*s)*sp,dz=vr?(-cz*vrSpeed-sx*vrSide)*dt:(-cz*f-sx*s)*sp;
    [[me.x+dx,me.z],[null,me.z+dz]].forEach(function(w){var x=w[0]===null?me.x:w[0],z=w[1];
-    if(inMaze?!GioEstate.blocked(x,z):(Math.hypot(x,z)<36||(Math.abs(x)<6.5&&z>-39&&z<-21))&&!home.blocked(x,z)&&!bankBlocked(x,z)&&!solid.some(function(c){return Math.hypot(x-c[0],z-c[1])<c[2]+.4})){me.x=x;me.z=z}})}
+    if(inMaze?!GioEstate.blocked(x,z):(Math.hypot(x,z)<36||(Math.abs(x)<6.5&&z>-39&&z<-21))&&!home.blocked(x,z)&&!bankBlocked(x,z)&&!clubBlocked(x,z)&&!solid.some(function(c){return Math.hypot(x-c[0],z-c[1])<c[2]+.4})){me.x=x;me.z=z}})}
   if(!inMaze)tick.forEach(function(fn){fn(time,dt)});
   var eye=ride(Math.max(-1,Math.min(1,f)),dt);
   if(!inMaze)placeGuide(dt);
@@ -497,7 +533,7 @@ var api={on:false,scene:out,me:me,
   }
   bankUpdate();var practiceFeedback=home.update(dt,time);if(practiceFeedback)toast(practiceFeedback);
   freeThings();
-  joinRoom();friends(time,dt);
+  if(where===out&&me.x>4.25&&me.x<11.8&&me.z>-28.05&&me.z<-22.35){if(room)leaveRoom();}else{joinRoom();friends(time,dt);}
   if(vr){var src=R3.xr.getSession().inputSources,bNow=false;for(var si=0;si<src.length;si++){var gp=src[si].gamepad;if(gp&&gp.buttons[5]&&gp.buttons[5].pressed)bNow=true}if(bNow&&!bWas&&!atmOpen&&!readBox&&!mode&&!home.holding())doEmote('wave');bWas=bNow}
   ask=atmOpen||readBox?null:asking();
   if(vr)lines.forEach(line=>{
@@ -516,6 +552,7 @@ var api={on:false,scene:out,me:me,
   prompt.visible=vr&&!!(ask||mode);if(ask)prompt.set('Trigger: '+ask.label);else if(mode)prompt.set('A: jump off');
   if(clockNow>msgUntil)msg.visible=false;
   var near=-1;soon.forEach(function(d,i){if(!mode&&Math.hypot(me.x-d[0],me.z-d[1])<1.6)near=i});if(near>=0&&near!==lastSoon)toast(soon[near][2]);lastSoon=near;
+  if(!mode&&!atmOpen&&!readBox){if(me.z<19.5||Math.abs(me.x)>2)loungePortalArmed=true;else if(loungePortalArmed&&me.z>20.75&&Math.abs(me.x)<1.15){loungePortalArmed=false;visitClub(false);return;}}
   var dd=Math.hypot(me.x-door[0],me.z-door[1]);if(dd>2)armed=true;else if(armed&&dd<1.4&&!mode){armed=false;ctx.onLibrary()}
  }
 };
