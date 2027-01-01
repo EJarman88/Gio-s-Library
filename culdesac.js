@@ -281,7 +281,21 @@ for(const [x,z,label,fn] of stations){
   hit.userData.station=fn;home.targets.push(hit);
 }
 
+// South side, opposite the house. The lounge verifies the session again.
+const club=building(0,24.5),brass=0xc99452;
+add(club,box(8,4.8,6),0x173739,0,2.4,0);
+for(const y of [.2,3.15,4.75])add(club,box(8.3,.13,6.25),brass,0,y,0);
+for(const side of [-1,1]){
+  add(club,box(2.25,2,.1),0xffca82,side*2.5,1.68,3);
+  for(const x of [1.32,2.5,3.68])add(club,box(.09,2.3,.14),brass,side*x,1.68,3.07);
+  add(club,box(.94,2.92,.15),0x60243a,side*.5,1.46,3);
+  add(club,box(.06,.55,.16),brass,side*.15,1.32,3.12);
+}
+sign(club,'The Velvet Room',4.9,0,3.95,3.15,0,'#291526','#ffd890');
+sign(club,'JUICE BAR',1.8,0,2.24,3.16,0,'#291526','#ffd890');
+function visitClub(){go('/lounge/')}
 function asking(){if(mode||where!==out)return null;var list=[],near=function(x,z,d){return Math.hypot(me.x-x,me.z-z)<d};
+ if(near(0,21.5,3.3))list.push({label:"Enter the Velvet Room",quiet:true,yes:visitClub});
  if(currentGuide&&near(guidePos.x,guidePos.z,2.25))list.push({label:'Ask Gio',quiet:true,yes:guide});
  for(const [x,z,label,fn] of stations)if(near(x,z-25.2,1.8))list.push({label,quiet:true,yes:fn});
  if(near(gatePoint.x,gatePoint.z,1.85))list.push({label:'Enter hedge maze',quiet:true,yes:ctx.onMaze});
@@ -317,7 +331,7 @@ var outSign=note('Walk here for the Library',560,90,34);outSign.material.depthTe
 const doors=[outSign];
 outSign.userData.enter=ctx.onLibrary;
 outSign.set('Select to enter the library');
-for(const [parent,z,enter] of [[L,3.22,ctx.onLibrary],[H,3.15,ctx.onHouse]]){
+for(const [parent,z,enter] of [[club,3.23,visitClub],[L,3.22,ctx.onLibrary],[H,3.15,ctx.onHouse]]){
   const doorTarget=add(parent,box(1.95,2.88,.09),new THREE.MeshBasicMaterial({visible:false}),0,1.45,z);
   doorTarget.userData.enter=enter;doors.push(doorTarget);
 }
@@ -326,7 +340,8 @@ function travel(){
     {label:'Enter the library',fn:ctx.onLibrary},
     {label:'Black Authors Wing',fn:ctx.onWing},
     {label:'Visit the house',fn:ctx.onHouse},
-    {label:'Hedge maze',fn:ctx.onMaze}
+    {label:'Hedge maze',fn:ctx.onMaze},
+    {label:'Velvet Room · Juice bar',fn:visitClub}
   ]);
 }
 var prompt=note('A: jump',600,96,36);prompt.position.set(0,-.36,-1.35);msg.position.set(0,.22,-1.35);
