@@ -1,25 +1,23 @@
 # Gio’s World development checkpoint
 
-Phases 2–4 in progress. Baseline 93044a4 matched the live homepage before edits.
-Latest implementation db2f2de follows e6efb20 and reader commit 98914bc.
+## Current private test release
 
-## Shipped scope
+Phases 2–5. Latest implementation 53dbba2 and character 0cccf26. Previous release 18a3526.
+Open https://visitgio.win/?start=house and sign in normally. Go through the porch and choose Ask Gio. Walk left for family reading, study and Number Club, right for the bedroom and bath, straight ahead for the yard. Use Library to return or choose Gio’s house from the library. The default street arrival is unchanged.
 
-- index.html and estate.js expand the foyer from 3 to 5 m, remove the obstructing window and sill, limit stair rise to its footprint and add six-tier shelves, timber trim, brass lighting and controller targeting. The stairs still transition between floors.
-- estate.js and culdesac.js provide the Laurel Maze through the library menu, foyer plaque and a proximity gate behind the exterior library. A separate lazy scene reuses the rig and WebXR session. Reach the golden gate to return. Use Library or a trigger to leave early.
-- gio-house.js adds a study nook and garden lighting to the open-plan cottage. Separate rooms and a bathroom remain unfinished.
-- realms/fireside/{index.html,realm.js,assets/,tests/smoke.cjs} add the five fallback worlds to the four existing settings. These are seated panoramas with animated motes and optional filtered ambience. Only Fireside has a separate full room model.
-- gio-vr.js adds persistent speed choices before VR entry. culdesac.js adds practice ATM feedback. The existing ATM uses local pretend coins, independent of accounts and rewards. No Worker, D1, auth or workflow changes.
+- gio-house.js adds two connected wings, architectural trim, furnishings, art, kitchen details and collision. culdesac.js adds practice activities, room prompts, role dialogue, screen and XR menus. The household list lasts one page session. It never changes real chores or rewards. Number Club uses local arithmetic, and study prompts are scripted.
+- models/gio.glb is an original stylized interpretation of the supplied concept. Rebuild from the repository root with Python and NumPy via python .github/art/gio.py. The Three r128 GLTFLoader in realms/fireside/vendor uses the existing Three license. estate.js reuses one model across scenes. index.html integrates library, floor and house navigation. The fallback character remains available on loading errors.
+- One 15-joint skin with six outfits and seven clips. Only the body and selected outfit render, about 14–15k triangles combined. All six outfits are bundled in one GLB. Storyteller, Professor, Manager, Adventure and Banker are connected. Administrator is an asset only. No changes to authentication, D1, Worker endpoints, account data, real rewards, adult permissions or the Pages workflow.
+- Previous features include a 5 m foyer, 97-cell Laurel Maze, nine seated reading environments and shared VR pace controls. See the previous checkpoint at 18a3526 for earlier release details.
 
 ## Verification
 
-- GitHub Pages deployed db2f2de to https://visitgio.win via .github/workflows/pages.yml. All 21 checked live files matched the local build byte for byte, including both HTML pages, scripts and reader images.
-- Run node tests/estate.cjs, node tests/street.cjs and node realms/fireside/tests/smoke.cjs. All passed. Coverage includes all 97 open cells and neighboring boundaries, rear gate, initial movement, pace, snap, synthetic rig, both simulated controller rays at the ATM, grip/release of the garden ball and reading controls.
-- Local Chromium software WebGL passed at 920×600 and 390×844 with external requests blocked and config mocked. Checked library, maze entry and return, street, and switching all nine reader scenes. No physical mobile or Quest runs. Live authenticated flows, scores, multiplayer, game controls and admin were not regression tested.
-- No headset timing or GPU measurements yet. The maze uses shared instanced batches. Check panorama seams and scale in stereo.
+- GitHub Pages deployed 53dbba2. Eight files including the 1,035,312-byte GLB matched byte for byte. Live Chromium opened /?start=house, loaded the model and street scene behind the sign-in screen and reported no page errors. No login attempted.
+- Passed node tests/character.cjs, node tests/estate.cjs, node tests/street.cjs and node realms/fireside/tests/smoke.cjs. Coverage includes the real GLB, clip playback, skin weights, all wardrobes, both house halls, bathroom collision, yard, simulated XR household controls, practice ATM, grip and release, maze, movement and reader controls.
+- Local Chromium software WebGL at 920×600 and 390×844 with external requests blocked and config mocked. Verified model loading, house arrival, Ask Gio, toggling a practice item, opening Number Club, library return and house reentry. Also inspected desktop room views. Physical Quest, real phones, signed-in live gameplay and performance on device remain unverified.
 
-## Next session
+## Next priorities
 
-1. Quest checklist at /?start=library — select Gentle before Enter VR. Walk with right stick, run with left, check stopping, snap, floor height and foyer clearance. Test both stairs, select a shelf, take and return a book, enter the reader and check legibility. Reader navigation ends the current XR session. Check both maze entrances, trigger exit and golden gate. Grip and release the yard ball with each hand. At the sidewalk practice ATM withdraw ten, deposit ten and close. Record frame timing and any unreachable buttons.
-2. Profile draw calls and texture memory on Quest. Extend cottage rooms and circulation. Verify live accounts, games and adult separation with dedicated test accounts.
-3. Gio still uses the existing procedural character. Obtain a rights-cleared GLB matching the owner’s approved portrait, locs, beard, round gold glasses and burgundy waistcoat. Supply a Three-compatible loader, feet at origin, metres, +Y up, facing +Z, one shared skeleton, idle clip and optional wave, cheer, point and oops clips. Group wardrobe under outfit_storyteller, outfit_professor, outfit_manager, outfit_adventure, outfit_banker and outfit_administrator. Call window.mountLibraryGio(decodedGLTF) after library initialization and use the returned dress(role) method. This adapter covers the downstairs character only. Remaining work includes role routing, upstairs/outdoor instances, expressions, voice and tutoring.
+1. Quest walkthrough: test Standard and Gentle speeds, both hands, approach Gio, mark practice items and close the panel. Play Number Club. Check thresholds, desk and tub collisions, both stairs, books, maze exits, garden ball and ATM. Profile frame timing, draw calls and comfort.
+2. Review the stylized face and garments against the approved art. Refine hand poses and facial deformation. Add walking, sitting and richer wardrobe transitions. No external asset is required to run this version. More detailed character art would need a compatible artist-authored mesh or further sculpting.
+3. Keep voice, tutoring, verified household tasks and administrator assistance separate from local practice. Regression-test authenticated family, multiplayer, game, reading and admin flows with dedicated accounts.
