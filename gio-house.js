@@ -123,8 +123,15 @@ window.buildGioHouse=function(H,out,add,grp,box,cyl,ball,M,sign,tick){
     for(const t of [-.72,0,.72])bx(.23,.7,.055,oak,x,.56,2*d+t);
   }
   if(typeof Image!=='undefined'){
-    for(const [x,z,file] of [[-4,1.94,'mountain'],[-8,-1.97,'forest'],[4,-1.96,'treehouse']]){
-      const art=new THREE.TextureLoader().load('realms/fireside/assets/'+file+'-thumb.jpg');
+    for(const [x,z,file,photoIndex] of [[-4,1.94,'mountain',0],[-8,-1.97,'forest',1],[4,-1.96,'treehouse',5]]){
+      const photo=(window.GIO_FAMILY_GALLERY||[])[photoIndex];
+      let art;
+      if(photo&&photo.src){
+        const c=document.createElement('canvas');c.width=512;c.height=256;
+        const ctx=c.getContext('2d');ctx.fillStyle='#e7d9c2';ctx.fillRect(0,0,512,256);
+        art=new THREE.CanvasTexture(c);
+        const im=new Image();im.onload=function(){const scale=Math.min(512/im.naturalWidth,256/im.naturalHeight),w=im.naturalWidth*scale,h=im.naturalHeight*scale;ctx.drawImage(im,(512-w)/2,(256-h)/2,w,h);art.needsUpdate=true;};im.src=photo.src;
+      }else art=new THREE.TextureLoader().load('realms/fireside/assets/'+file+'-thumb.jpg');
       bx(.26,.96,1.72,oak,x,1.91,z);
       bx(.276,.86,1.62,brass,x,1.91,z);
       bx(.29,.76,1.52,new THREE.MeshBasicMaterial({map:art}),x,1.91,z);
