@@ -1,5 +1,5 @@
 // North extension of the study hall. Coordinates are local to the upper floor.
-window.buildVoicesWing=function(parent,pickables,display,texture,browse){
+window.buildVoicesWing=function(parent,pickables,display,texture,browse,spines){
   const blocks=[],inlay=[],gold=0xe6ac52,ink=0x17162b,teal=0x165465,plum=0x402551;
   const box=(x,y,z,w,h,d,col)=>blocks.push([x,y,z,w,h,d,col]);
   const light=(x,y,z,w,h,d,col)=>inlay.push([x,y,z,w,h,d,col]);
@@ -30,8 +30,8 @@ window.buildVoicesWing=function(parent,pickables,display,texture,browse){
   const directory=panel(1.97,.68,-2.86,1.15,-10.65,.45,texture(896,270,(g,w,h)=>{
     g.fillStyle='#112937';g.fillRect(0,0,w,h);
     g.lineWidth=7;g.strokeStyle='#6df5e5';g.strokeRect(6,6,w-12,h-12);
-    g.textAlign='center';g.fillStyle='#ffdc94';g.font='bold 82px Georgia';g.fillText('Meet the writers',448,119);
-    g.fillStyle='#b4fff7';g.font='bold 38px sans-serif';g.fillText('OPEN THE COLLECTION   →',448,207);
+    g.textAlign='center';g.fillStyle='#ffdc94';g.font='bold 82px Georgia';g.fillText('Black authors',448,119);
+    g.fillStyle='#b4fff7';g.font='bold 38px sans-serif';g.fillText('57 REAL BOOKS · OPEN COLLECTION',448,207);
   }));
   directory.userData={kind:'spot',fn:browse};pickables.push(directory);
   for(const s of [-1,1]){
@@ -63,6 +63,7 @@ window.buildVoicesWing=function(parent,pickables,display,texture,browse){
       display(parent,title,5.18*s,1.475,mid,ry,.6);
     }
   }
+  GioCatalog.list().then(rows=>{const books=GioCatalog.shelfAssignments(rows).voices;for(let i=0;i<8;i++){const s=i<4?-1:1,j=i%4,mid=-6.39-j*2.3-1.15;const group=new THREE.Group();group.position.set(s*5.15,0,mid);group.rotation.y=-s*Math.PI/2;parent.add(group);spines(group,books.slice(Math.floor(i*books.length/8),Math.floor((i+1)*books.length/8)),2.06,[.27,.76,2.25,2.70],.08);}}).catch(()=>{});
   for(let j=0;j<4;j++){
     const z=-7.54-j*2.3;
     const ring=new THREE.Mesh(new THREE.TorusGeometry(.79,.034,6,8),new THREE.MeshBasicMaterial({color:j%2?gold:0x6ff5de}));

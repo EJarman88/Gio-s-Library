@@ -67,7 +67,8 @@ export function saloonGames(T,scene,layout,announce){
   function heading(ctrl){return V(0,0,-1).applyQuaternion(ctrl.getWorldQuaternion(new T.Quaternion())).normalize()}
   function near(t,p){return t.root.getWorldPosition(V()).distanceTo(p)<.65}
   function grab(ctrl){
-    if(held)return false;ctrl.updateWorldMatrix(true,false);const p=ctrl.getWorldPosition(V()),t=tools.find(t=>near(t,p));if(!t)return false;
+    if(held)return false;ctrl.updateWorldMatrix(true,false);const p=ctrl.getWorldPosition(V()),direction=heading(ctrl);let t=tools.filter(t=>near(t,p)).sort((a,b)=>a.root.getWorldPosition(V()).distanceTo(p)-b.root.getWorldPosition(V()).distanceTo(p))[0];
+    if(!t){const ray=new T.Ray(p,direction);t=tools.map(t=>({t,pt:t.root.getWorldPosition(V())})).filter(v=>v.pt.distanceTo(p)<=2&&v.pt.clone().sub(p).dot(direction)>0&&ray.distanceToPoint(v.pt)<.35).sort((a,b)=>a.pt.distanceTo(p)-b.pt.distanceTo(p))[0]?.t;}if(!t)return false;
     ctrl.attach(t.root);t.root.position.set(0,-.04,-.11);t.root.quaternion.identity();held={t,ctrl,prev:p.clone(),velocity:V(),ready:false,fired:false};
     announce({pool:'Grip cue • gently tap the white ball, or point and trigger',pong:'Grip paddle • trigger to serve, swing at the ball',darts:'Aim at board, move gently and release grip',cups:'Toss toward cups, or aim and trigger',mic:'Microphone prop • voice uses the separate deliberate mic control'}[t.id]);return true
   }
