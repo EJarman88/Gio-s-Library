@@ -101,9 +101,23 @@ window.GioEstate = (function(){
  return {maze,blocked,cells,step,spawn:[step,finish*step],goal:[finish*step,step],plaque,batch};
 })();
 
+// Gio's original GLB uses baked vertex colors; recolor only the known skin palette.
+window.GioWarmComplexion=function(model){
+  const palette={'120,61,38':[152,88,55],'100,47,29':[131,68,42],'129,67,42':[161,100,67],'71,33,21':[94,49,30]};
+  model.traverse(o=>{
+    if(o.name!=='Gio'||!o.geometry?.attributes?.color||o.userData.gioComplexion)return;
+    const a=o.geometry.attributes.color;
+    for(let i=0;i<a.count;i++){
+      const key=[a.getX(i),a.getY(i),a.getZ(i)].map(v=>Math.round(v*255)).join(',');
+      const rgb=palette[key];if(rgb)a.setXYZ(i,rgb[0]/255,rgb[1]/255,rgb[2]/255);
+    }
+    a.needsUpdate=true;o.userData.gioComplexion=true;
+  });
+};
 // Accept a decoded, project-owned glTF. Keep the current character until a rig is ready.
 window.attachGioRig=function(slot,gltf){
   const model=gltf.scene;
+  window.GioWarmComplexion(model);
   let skinned=false;
   model.traverse(o=>{if(o.isSkinnedMesh&&o.skeleton)skinned=true});
   const clips=new Map(gltf.animations.map(c=>[c.name,c]));

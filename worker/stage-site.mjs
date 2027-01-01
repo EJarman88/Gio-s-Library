@@ -10,7 +10,7 @@ const files = [
   'realms/fireside/vendor/GLTFLoader.js','realms/fireside/seated.js',
   ...['forest','mountain','space','treehouse','underwater'].flatMap(name=>
     ['thumb','panorama'].map(kind=>'realms/fireside/assets/'+name+'-'+kind+'.jpg')),
-  'lounge/index.html','lounge/lounge.js','lounge/live.js','lounge/games.js','lounge/bar.js',
+  'lounge/index.html','lounge/lounge.js','lounge/live.js','lounge/games.js','lounge/bar.js','lounge/room.js','lounge/walk.js','lounge/saloon-games.js',
   'family-gallery.js','family-frames.js','index.html','gio-vr.js','gio-house.js','config.js','books.js','culdesac.js','gio-auth.js','gio-scenes.js','gio-words.js',
   'admin/index.html','rooms/index.html','story/index.html',
   'realms/fireside/index.html','realms/fireside/realm.js','realms/fireside/spatial.js',

@@ -19,7 +19,7 @@ export function games(){
     if(i===-1)return;
     if(i===3)return;
     x=420;y=230;
-    step=[pool,pong,darts][i]();
+    step=[pool,pong,darts,null,cups,checkers,dominoes][i]();
     let last=performance.now(),acc=0;
     function tick(now){
       acc+=Math.min(50,now-last);last=now;
@@ -149,5 +149,44 @@ export function games(){
       }
     };
   }
+
+  function cups(){
+    $('help').textContent='Aim for a cup, hold and release to toss. Clear all six cups. No drinks or penalties are involved.';
+    const targets=[];for(let row=0;row<3;row++)for(let j=0;j<=row;j++)targets.push({x:510+row*70,y:230+(j-row/2)*76,hit:false});
+    let t=0,flight=null,shots=0,hits=0;
+    const status=()=>score(hits+' / 6 cups • '+shots+' tosses'+(hits===6?' • Cleared!':''));
+    status();return{
+      release(){if(flight||hits===6)return;shots++;flight={x:x+Math.sin(t)*24,y:y+Math.cos(t*1.2)*20,k:0};status()},
+      move(){t+=.035;if(flight){flight.k+=.018;if(flight.k>=1){const h=targets.find(v=>!v.hit&&dist(v.x-flight.x,v.y-flight.y)<34);if(h){h.hit=true;hits++}flight=null;status()}}},
+      draw(){rect(0,0,840,460,'#694532');rect(18,35,804,390,'#274a39');rect(416,35,3,390,cream);for(const p of targets){if(!p.hit){dot(p.x,p.y,31,gold);dot(p.x,p.y,27,red);dot(p.x,p.y,20,'#552232')}}if(down&&!flight){dot(x+Math.sin(t)*24,y+Math.cos(t*1.2)*20,8,gold)}if(flight){const k=Math.min(1,flight.k);dot(100+(flight.x-100)*k,230+(flight.y-230)*k-Math.sin(Math.PI*k)*110,12,cream)}else dot(100,230,12,cream);label(180,65,'TOSS',18)}
+    }
+  }
+  function checkers(){
+    $('help').textContent='Two players on this device. Select a checker, then a highlighted square. Captures are required; continue a multiple jump. Reach the far row to make a king.';
+    const board=Array.from({length:8},(_,r)=>Array.from({length:8},(_,q)=>(r+q)%2===1?r<3?-1:r>4?1:0:0));
+    const X=190,Y=10,S=55;let side=1,selected=null,forced=false,won=false;
+    function moves(r,c,only=false){const p=board[r][c];if(!p||Math.sign(p)!==side)return[];let a=[];for(const dr of Math.abs(p)===2?[-1,1]:[-side])for(const dc of [-1,1]){const rr=r+dr,cc=c+dc;if(rr<0||rr>7||cc<0||cc>7)continue;const b=board[rr][cc];if(!b&&!only)a.push({r:rr,c:cc});else if(b&&Math.sign(b)!==side){let j=rr+dr,k=cc+dc;if(j>=0&&j<8&&k>=0&&k<8&&!board[j][k])a.push({r:j,c:k,cap:[rr,cc]})}}return a}
+    function captures(){return board.some((row,r)=>row.some((p,c)=>Math.sign(p)===side&&moves(r,c,true).length))}
+    function options(){return selected?moves(...selected,forced||captures()):[]}
+    function status(){const has=board.some((row,r)=>row.some((p,c)=>Math.sign(p)===side&&moves(r,c,captures()).length));won=!has;score(won?(side===1?'Burgundy':'Gold')+' wins':(side===1?'Gold':'Burgundy')+' to move'+(captures()?' • Capture required':''))}
+    status();return {move(){},release(){if(won)return;let col=Math.floor((x-X)/S),row=Math.floor((y-Y)/S);if(row<0||row>7||col<0||col>7)return;const m=options().find(m=>m.r===row&&m.c===col);if(m){const [r,c]=selected,p=board[r][c];board[r][c]=0;board[row][col]=p;if(m.cap)board[m.cap[0]][m.cap[1]]=0;const king=Math.abs(p)===1&&(row===0&&side===1||row===7&&side===-1);if(king)board[row][col]=side*2;if(m.cap&&!king&&moves(row,col,true).length){selected=[row,col];forced=true;status();return}side=-side;selected=null;forced=false;status()}else if(!forced&&Math.sign(board[row][col])===side)selected=[row,col]},
+      draw(){rect(0,0,840,460,'#34241d');for(let r=0;r<8;r++)for(let c=0;c<8;c++){let xx=X+c*S,yy=Y+r*S;rect(xx,yy,S,S,(r+c)%2?'#744b35':'#e8c996');const p=board[r][c];if(p){dot(xx+S/2,yy+S/2,23,p>0?'#e1b75a':'#a13648');dot(xx+S/2,yy+S/2,18,p>0?'#b78b3c':'#6d273b');if(Math.abs(p)===2)label(xx+S/2,yy+S/2+7,'K',19)}}
+        if(selected){const [r,c]=selected;dot(X+c*S+S/2,Y+r*S+S/2,7,'#fff');for(const m of options())dot(X+m.c*S+S/2,Y+m.r*S+S/2,8,'#6be3bd')}}
+    }
+  }
+  function dominoes(){
+    $('help').textContent='Draw dominoes against Gio. Select a tile matching either end; if there is no match, tap Draw or Pass. First to empty their hand wins.';
+    const deck=[];for(let a=0;a<=6;a++)for(let b=a;b<=6;b++)deck.push([a,b]);for(let i=deck.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]]}
+    let hand=deck.splice(0,7),ai=deck.splice(0,7),line=[deck.pop()],done=false,passes=0;
+    function fit(t){let l=line[0][0],r=line[line.length-1][1];return t.includes(r)?'r':t.includes(l)?'l':null}
+    function play(t,side){if(side==='r'){let r=line[line.length-1][1];line.push(t[0]===r?t:[t[1],t[0]])}else{let l=line[0][0];line.unshift(t[1]===l?t:[t[1],t[0]])}}
+    function state(){if(!hand.length){done=true;score('You win!')}else if(!ai.length){done=true;score('Gio wins!')}else if(passes>=2){done=true;const p=a=>a.reduce((n,t)=>n+t[0]+t[1],0);score(p(hand)===p(ai)?'Draw':p(hand)<p(ai)?'You win on pips!':'Gio wins on pips!')}else score('Your turn • Gio has '+ai.length+' tiles • '+deck.length+' in reserve')}
+    function gio(){let i=ai.findIndex(fit);while(i<0&&deck.length){ai.push(deck.pop());i=ai.findIndex(fit)}if(i>=0){let t=ai.splice(i,1)[0];play(t,fit(t));passes=0}else passes++;state()}
+    function tile(t,x,y,w=62,h=40){rect(x,y,w,h,cream);rect(x+w/2-1,y+3,2,h-6,ink);c.font='bold 18px Georgia';c.fillStyle=ink;c.textAlign='center';c.fillText(t[0],x+w/4,y+h/2+6);c.fillText(t[1],x+3*w/4,y+h/2+6)}
+    state();return{move(){},release(){if(done)return;if(y>350&&x>680){if(hand.some(fit))return;if(deck.length){hand.push(deck.pop());passes=0;state();return}else{passes++;gio();return}}if(y<315||y>435)return;let i=Math.floor((x-20)/60)+Math.floor((y-315)/48)*11;if(x>680||i<0||i>=hand.length)return;let t=hand[i],f=fit(t);if(!f)return;hand.splice(i,1);play(t,f);passes=0;if(!hand.length)state();else gio()},
+    draw(){rect(0,0,840,460,'#21493b');label(420,35,'Gio • '+ai.length+' tiles',24);const l=line[0][0],r=line[line.length-1][1];label(420,78,'Open ends: '+l+' and '+r,21);line.slice(-20).forEach((t,i)=>tile(t,28+(i%10)*78,100+Math.floor(i/10)*58));label(350,297,'Your tiles',24);hand.forEach((t,i)=>tile(t,20+(i%11)*60,315+Math.floor(i/11)*48,54,37));rect(680,365,140,60,gold);label(750,401,deck.length?'Draw':'Pass',20)}}
+  }
+
   start(-1);
 }
+

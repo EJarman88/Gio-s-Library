@@ -19,7 +19,7 @@ function sign(p,text,w,x,y,z,ry,bg,fg){var c=document.createElement('canvas');c.
  var m=new THREE.Mesh(new THREE.PlaneGeometry(w,w/4),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)}));m.position.set(x,y,z);m.rotation.y=ry||0;p.add(m)}
 
 /* the same Gio as the library */
-function gio(p,x,z,ry){var g=grp(p,x,0,z);g.rotation.y=ry||0;var skin=0x9b6a46,hair=0x24160f,coat=0x262b34,gold=M(0xd1a34a,{metalness:.6,roughness:.35});
+function gio(p,x,z,ry){var g=grp(p,x,0,z);g.rotation.y=ry||0;var skin=0xb98156,hair=0x24160f,coat=0x262b34,gold=M(0xd1a34a,{metalness:.6,roughness:.35});
  add(g,cyl(.095,.09,.86),0x1c1c22,-.1,.43);add(g,cyl(.095,.09,.86),0x1c1c22,.1,.43);
  add(g,cyl(.19,.16,.62),coat,0,1.16).scale.z=.72;add(g,box(.16,.5,.04),0x1f6b68,0,1.14,.13);
  add(g,ball(.04),0xe6a23c,0,1.45,.14).scale.set(2.4,1,1);
