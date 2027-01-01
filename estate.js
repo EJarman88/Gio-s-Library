@@ -133,3 +133,39 @@ window.attachGioRig=function(slot,gltf){
   slot.rig={dress,play,update:dt=>mixer.update(dt)};
   return slot.rig;
 };
+
+// One skeleton follows the active scene. Avoid duplicating GPU buffers for each role.
+window.GioActor=(function(){
+  const holder={root:new THREE.Group()};
+  let host,role,elapsed=0,ready=false,delay=9;
+  function load(){
+    if(!THREE.GLTFLoader)return;
+    new THREE.GLTFLoader().load('models/gio.glb',asset=>{
+      asset.scene.traverse(o=>{if(o.isSkinnedMesh)o.frustumCulled=false});
+      attachGioRig(holder,asset);
+      ready=true;
+    },undefined,err=>console.warn('Using the original Gio while the model is unavailable',err));
+  }
+  function play(action){
+    if(!ready)return;
+    delay=12;
+    holder.rig.play(action);
+  }
+  function update(slot,outfit,dt){
+    if(!ready||!slot)return;
+    if(host!==slot){
+      host=slot;
+      slot.children.forEach(o=>{if(o.userData.kind!=='gio')o.visible=false});
+      slot.add(holder.root);
+      play('wave');
+    }
+    if(role!==outfit){role=outfit;holder.rig.dress(role)}
+    elapsed+=dt;delay-=dt;
+    if(delay<=0){
+      play(role==='storyteller'||role==='professor'?'read':'point');
+      delay=18+Math.sin(elapsed)*5;
+    }
+    holder.rig.update(dt);
+  }
+  return {load,play,update,ready:()=>ready};
+})();
