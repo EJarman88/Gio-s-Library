@@ -51,6 +51,11 @@ var H=grp(out,0,0,-25.2);var home=window.buildGioHouse(H,out,add,grp,box,cyl,bal
 /* bank: stone and brass */
 var B=building(21.6,10.8);add(B,box(9,5,6),0xe7e0d0,0,2.5);add(B,box(10,.6,7),0x0f1f3d,0,5.3);var pd=add(B,cyl(3,3,.7,3),0xd4af37,0,6.4,3.1);pd.rotation.x=-1.571;pd.scale.z=.4;
 [-3.3,-1.6,1.6,3.3].forEach(function(x){add(B,cyl(.28,.34,4.6),0xfaf6ec,x,2.3,3.5)});add(B,box(2,2.8,.2),0x0f1f3d,0,1.4,3.05);add(B,box(9.6,.25,2),0xd9d2c5,0,.12,3.9);sign(B,'GIO BANK',4,0,4.2,3.95,0,'#0f1f3d','#f3d27a');
+// The lobby is not yet walkable: mount two portraits in the sheltered entrance alcoves.
+if(window.GioFamilyFrames){
+  GioFamilyFrames.mount(THREE,B,'banker',[-2.45,1.94,3.12],0,.76,.96,{frame:0x14263e,trim:0xc99d4b});
+  GioFamilyFrames.mount(THREE,B,1,[2.45,1.94,3.12],0,.92,.76,{frame:0x14263e,trim:0xc99d4b});
+}
 /* walk-up ATM on the sidewalk */
 var A=grp(B,4.4,0,4.2);add(A,box(1.4,2.5,.8),0x0f1f3d,0,1.25);add(A,box(1.7,.15,1.15),0xd4af37,0,2.95,.1);add(A,box(1.2,.5,.5),0x0f1f3d,0,2.65);sign(A,'ATM  24/7',1.2,0,2.67,.26,0,'#d4af37','#0f1f3d');
 add(A,box(1.15,1.5,.06),M(0xc3c9d2,{metalness:.6,roughness:.35}),0,1.45,.42);
