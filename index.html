@@ -1432,8 +1432,8 @@ function openPhotos(i){
   PH.sel=Math.max(0,Math.min(photos.length-1,PH.sel));
   var frame=F2.frames[PH.sel], photo=photos[PH.sel],fr=frame?frame.st:{name:photo.caption,vis:'pass',img:null};
   var h=mhead('Family Heritage','Our Family, Our Story');
-  h+='<div style="background:#e7d9c2;padding:12px;border:1px solid #b89b72;border-radius:8px;text-align:center">'+(fr.img||photo.src?'<img alt="'+esc(fr.name)+'" src="'+esc(fr.img?fr.img.src:photo.src)+'" style="display:block;width:100%;max-height:52vh;object-fit:contain">':'<p>Photograph pending</p>')+'<h3 style="margin:8px 0 0">'+esc(fr.name)+'</h3></div>';
-  h+='<p class="note">Photograph '+(PH.sel+1)+' of '+photos.length+' · Gallery intended for every library visitor</p>';
+  h+='<div style="background:#e7d9c2;padding:12px;border:1px solid #b89b72;border-radius:8px;text-align:center">'+(fr.img||photo.src?'<img alt="'+esc(fr.name)+'" src="'+esc(fr.img?fr.img.src:photo.src)+'" style="display:block;width:100%;max-height:52vh;object-fit:contain">':'<p>Photograph loading…</p>')+'<h3 style="margin:8px 0 0">'+esc(fr.name)+'</h3></div>';
+  h+='<p class="note">Photograph '+(PH.sel+1)+' of '+photos.length+' · Shared with every library visitor</p>';
   h+='<div class="chipset">'+photos.map(function(f,k){return '<button class="chip'+(k===PH.sel?' on':'')+'" data-act="pframe" data-i="'+k+'">'+(k+1)+'</button>';}).join('')+'</div>';
   h+='<div class="row"><button class="btn alt" data-act="pframe" data-i="'+((PH.sel+photos.length-1)%photos.length)+'">Previous photo</button><button class="btn good" data-act="pframe" data-i="'+((PH.sel+1)%photos.length)+'">Next photo</button></div>';
   if(frame){
