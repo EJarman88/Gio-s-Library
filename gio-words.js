@@ -28,14 +28,14 @@
   function show(word) {
     close();
     api.opening();
-    var w = words[word];
+    var w = words[word] || (window.GioBookWords && GioBookWords.find(word));
     card = el('div'); card.id = 'gioWord';
     card.appendChild(el('h3', word));
     if (w) { card.appendChild(el('p', w.meaning)); if (w.example) card.appendChild(el('p', '\u201c' + w.example + '\u201d')); }
     else card.appendChild(el('p', 'This word is new to Gio. It is on the list for a grown-up to explain.'));
     var hear = el('button', '\ud83d\udd0a Hear it'); hear.onclick = function () {
       var say = word + (w ? '. ' + w.meaning + ' ' + (w.example || '') : '');
-      if (clone && w) playUrl('/api/story/say?word=' + encodeURIComponent(word), say); else device(say);
+      if (clone && words[word]) playUrl('/api/story/say?word=' + encodeURIComponent(word), say); else device(say);
     };
     card.appendChild(hear);
     var on = list.indexOf(word) >= 0, add = el('button', on ? '\u2713 On my list' : '+ Add to my list', 'q');

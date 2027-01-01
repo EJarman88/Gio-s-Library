@@ -35,7 +35,7 @@
       </div>
       <div class="flip-sheet" id="flipSheet" hidden aria-hidden="true"><div id="flipFront" class="flip-side"></div><div id="flipBack" class="flip-side flip-back"></div></div>
     </div>
-    <div class="book-hint">Turn the corner or swipe across the page</div>
+    <div class="book-hint">Turn the corner or swipe across the page · Tap a word for help <button class="book-tool" id="realmWordHelp" type="button">Look up a word</button> <a id="realmReview" class="book-tool" hidden>Book report &amp; quiz</a></div>
   </section>
   <button id="resume" class="closed-book" hidden><span class="cover-border"><small>GIO’S LIBRARY</small><strong>The Lantern<br>in the Library</strong><span>✦</span><small>OPEN BOOK</small></span></button>
   <aside id="sceneDrawer" aria-label="Choose a reading atmosphere" hidden>
@@ -67,6 +67,6 @@
   </aside>
   <div id="status" role="status" aria-live="polite"></div>
 </main>
-<script src="../../books.js"></script><script src="../../voices.js"></script><script src="vendor/three.min.js"></script><script src="spatial.js"></script><script src="depth.js"></script><script src="../../gio-vr.js"></script><script src="seated.js"></script><script src="realm.js"></script>
+<script src="../../books.js"></script><script src="../../voices.js"></script><script src="vendor/three.min.js"></script><script src="spatial.js"></script><script src="depth.js"></script><script src="../../gio-vr.js"></script><script src="seated.js"></script><script src="realm.js"></script><script>document.getElementById("realmWordHelp").onclick=function(){window.GioBookWords&&GioBookWords.popup("")};</script>
 </body>
 </html>

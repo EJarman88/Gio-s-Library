@@ -1,5 +1,13 @@
 # Gio’s World development checkpoint
 
+## Library collection and reading helper update
+
+- Added five complete public-domain text editions from GITenberg's Project Gutenberg transcriptions (Peter Rabbit #14838, Benjamin Bunny #14407, Squirrel Nutkin #14872, Alice #11, Oz #55). Original author, publication year, source link, full story text and chapter structure are retained; illustration placeholders and ebook wrapper removed. Source edition credits and text-only format are disclosed in the book data. Access directly through All shelves → Free full-text books or the existing matching shelf. Historical language is retained. No new subscriptions or third-party requests from readers.
+- Added original book-specific open-book quizzes, evidence paragraph navigation, guided book report drafts saved on the browser by library card or session only (not graded or shared), and a 118-entry starter glossary. Existing authenticated story dictionary remains primary; local definitions are fallback. The regular reader and all Reading Realms support word lookup; XR text panel and realm book use controller ray hit boxes for word selection. Missing definitions are explicitly identified. Pronunciation uses device speech when supported.
+- Node syntax checks, full-text inventory, chapter counts, quiz evidence references, glossary and reader wiring passed locally (`node tests/library-books.cjs`). Physical Quest, current browser interaction, signed-in Worker behavior, cross-device syncing and full dictionary coverage remain unverified. The prior lounge work is unchanged by this update.
+- Study Hall backlog: book clubs with elected leader, rotating randomly chosen atmosphere host or setting-by-setting private voting, randomly resolved ties, synchronized book/page following, independent accessibility settings, turn-taking read-aloud and Storytime mode. Voice and voting permissions must be server-side; no adult lounge session access for children. Not yet implemented.
+
+
 ## Velvet Room • phases 3–5
 
 Latest implementation 9b5d0cb (culdesac.js, lounge/, worker/stage-site.mjs, tests/lounge.py) and b1156d2 (worker/src/index.js, worker/src/lounge.js, tests/lounge.cjs). Pages run 53068679862 succeeded. Verified all five lounge files, street and seated.js byte-for-byte on visitgio.win. No real accounts, live audio, phone or physical Quest tested.
