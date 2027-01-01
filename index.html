@@ -2424,7 +2424,7 @@ if(webgl){
    var bagReady=function(){updateBagBadge();if(params.has('catalog'))discoverBooks();else if(params.has('bag'))openBag();else if(params.has('choose')){const f=BOOKS[params.get('choose')];openBag(f?bagEntry(f):null);}};if(window.GioAuth&&GioAuth.ready)GioAuth.ready.then(bagReady);else bagReady();
    if(params.get('pg')){var remote=function(){loadExpanded(params.get('pg'),params.has('review'));};if(window.GioAuth&&GioAuth.ready)GioAuth.ready.then(remote);else remote();}
    if(reviewTitle&&Object.prototype.hasOwnProperty.call(BOOKS,reviewTitle)){var review=function(){var f=BOOKS[reviewTitle];HELD={t:f.t,a:f.author||'Gio original',author:f.author||'Gio original',lv:f.level||'Average',age:f.age||7,mins:f.mins,call:'FIC',rd:true};BK={tab:'cover',back:false,sp:0,pred:{}};updateHeld();readExisting(f,true);};if(window.GioAuth&&GioAuth.ready)GioAuth.ready.then(review);else review();}
-  setTimeout(function(){if(lvl===2)return;say('Hi, I\u2019m Gio! In VR, look where you want to go. Tilt either stick to move. Left is faster. Trigger opens a shelf. Grip a facing cover to take it, trigger to read, grip again to return.',7500);},700);
+  setTimeout(function(){if(lvl===2)return;say('Hi, I\u2019m Gio! In VR, look where you want to go. Tilt either stick to move. Left is faster. Trigger opens a shelf. Grip or select a book to add it to your bag. Trigger to read; return books from Dashboard > Book bag.',7500);},700);
   if(document.fonts&&document.fonts.load){
     Promise.all([document.fonts.load('800 40px "Bricolage Grotesque"'),document.fonts.load('700 30px "Figtree"')]).then(function(){fonts.forEach(redraw);}).catch(function(){});
   }
