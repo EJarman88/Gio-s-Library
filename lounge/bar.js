@@ -63,6 +63,12 @@ export function bar(adult){
     group.forEach((m,i)=>{m.updateMatrix();mesh.setMatrixAt(i,m.matrix);scene.remove(m)});
     scene.add(mesh);
   }
+  // Small Art Deco frames between the two bottle shelves.
+  if(window.GioFamilyFrames){
+    GioFamilyFrames.mount(T,scene,5,[-.64,2.10,-1.34],0,.50,.55,{frame:0x562b34,trim:0xc99452});
+    GioFamilyFrames.mount(T,scene,'storyteller',[0,2.12,-1.34],0,.50,.66,{frame:0x562b34,trim:0xc99452});
+    GioFamilyFrames.mount(T,scene,0,[.64,2.10,-1.34],0,.50,.55,{frame:0x562b34,trim:0xc99452});
+  }
   const cloth=box(.28,.028,.18,0xffedcf,0,.97,.35);
   const actor=new T.Group();scene.add(actor);
   let rig;
