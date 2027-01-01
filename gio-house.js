@@ -297,19 +297,151 @@ window.buildGioHouse=function(H,out,add,grp,box,cyl,ball,M,sign,tick){
   var bags=[[-1.25,-9.75,0xe6a23c],[-4.6,-9.55,0x6b3f86]].map(function(b){var m=add(H,ball(.46),b[2],b[0],.27,b[1]);m.scale.y=.62;return m;});
   [blanket].concat(bags).forEach(function(m){m.userData.read=true;targets.push(m);});
   sign(H,'READ HERE',1.2,-2.2,2.3,-11.9,0,'#fbf6ea','#1e6e69');
+    // Physical practice stations. Tools return to their racks; nothing changes real allowance.
+  const tools=[],stations=[],vel=new THREE.Vector3(),lastBall=new THREE.Vector3(),sample=new THREE.Vector3(),tip=new THREE.Vector3(),tmp=new THREE.Vector3(),up=new THREE.Vector3(0,1,0),rot=new THREE.Quaternion();
+  let active=null,desktop=null,notice='',flight=false,ballSample=false;
+  const say=s=>{notice=s};
+  function obj(root,g,c,x,y,z){return add(root,g,c,x,y,z)}
+  function tool(id,label,x,y,z,design){
+    const root=grp(H,x,y,z),t={id,label,root,home:root.position.clone(),prev:null,controller:null};design(root,t);
+    root.children.forEach(o=>{o.userData.practiceTool=t;targets.push(o)});
+    tools.push(t);return t;
+  }
+  function station(id,label,x,y,z,pieces,done){
+    const mesh=bx(.34,.025,.34,0xf1c66e,x,y,z);
+    const s={id,label,mesh,home:mesh.position.clone(),pieces,done,progress:0,cool:0};
+    mesh.userData.practiceStation=s;targets.push(mesh);stations.push(s);return s;
+  }
+  const label=(text,x,y,z,angle=0)=>sign(H,text,1.65,x,y,z,angle,'#24554e','#fff0c9');
+  const can=tool('water','Watering can',2.05,.85,-4.85,(r,t)=>{
+    obj(r,cyl(.14,.12,.27,12),0x438b82,0,0,0);
+    obj(r,box(.09,.10,.22),0x438b82,0,.02,-.19);
+    obj(r,cyl(.075,.075,.06,12),0xcbb96b,0,.03,-.31).rotation.x=Math.PI/2;
+    obj(r,new THREE.TorusGeometry(.13,.027,8,16),0x438b82,0,.18,.02);
+    t.tip=new THREE.Vector3(0,.03,-.34);
+  });
+  const drops=Array.from({length:9},()=>obj(H,ball(.026),0x73c6ee,0,0,0));drops.forEach(d=>d.visible=false);
+  const wet=station('water','Water the vegetable bed',2.85,.22,-6.15,[],()=>{});
+  label('GRIP CAN · TILT TO WATER',2.9,1.55,-7.5);
+  function longTool(id,name,x,y,z,color,head){
+    return tool(id,name,x,y,z,(r,t)=>{
+      obj(r,cyl(.025,.025,1,10),0x98704a,0,-.44,0);
+      obj(r,box(.32,.10,.16),color,0,-.95,0);
+      if(head==='rake')for(let k=0;k<5;k++)obj(r,box(.02,.08,.17),color,(k-2)*.065,-.99,-.07);
+      t.tip=new THREE.Vector3(0,-.99,0);
+    });
+  }
+  function mess(id,label,x,z,color,y=.088){
+    const pieces=Array.from({length:8},(_,k)=>{const a=k*2.4;return bx(.085,.018,.1,color,x+Math.sin(a)*.35,y,z+Math.cos(a)*.35)});
+    return station(id,label,x,y+.015,z,pieces,()=>{});
+  }
+  longTool('sweep','Broom',-2.9,1.06,1.15,0xc19b54,'broom');
+  mess('sweep','Sweep the floor',-2.25,.7,0x936d42);
+  label('GRIP BROOM · SWEEP',-2.6,1.8,2.8,Math.PI);
+  longTool('mop','Mop',9.0,1.06,-1.0,0x88b3d3,'mop');
+  mess('mop','Mop the floor',10.2,.15,0x5fa7c9,.135);
+  label('GRIP MOP · CLEAN',10,1.82,-2.8);
+  longTool('rake','Garden rake',-1.65,1.06,-5.2,0x8d9293,'rake');
+  mess('rake','Rake the leaves',-1.85,-7.1,0xbf783d);
+  label('GRIP RAKE · RAKE LEAVES',-2.3,1.6,-7.65);
+  const seed=tool('plant','Seed packet',-2.3,.86,-5.25,(r,t)=>{obj(r,box(.13,.18,.045),0xe8bd64,0,0,0);t.tip=new THREE.Vector3(0,0,0)});
+  const sprouts=Array.from({length:3},(_,i)=>{const p=obj(H,ball(.15),0x78aa4d,-3.45,.40,-5.7-i*.45);p.scale.set(.8,1.25,.8);p.visible=false;return p});
+  const soil=station('plant','Plant the seeds',-2.85,.30,-6.2,[],()=>{sprouts.forEach(p=>p.visible=true)});
+  label('GRIP SEEDS · LOWER TO SOIL',-3.15,1.6,-7.75);
+  const cloth=tool('fold','Towel',5.45,1.06,2.43,(r,t)=>{obj(r,box(.24,.045,.30),0xc7d7e6,0,0,0);t.tip=new THREE.Vector3(0,0,0)});
+  const folded=bx(.18,.11,.18,0xc7d7e6,6.76,1.07,2.43);folded.visible=false;
+  const folding=station('fold','Fold towel on the dresser',6.2,1.03,2.43,[],()=>{folded.visible=true});
+  const sponge=tool('wash','Sponge',2.29,1.10,2.23,(r,t)=>{obj(r,box(.12,.07,.18),0xf7c75b,0,0,0);t.tip=new THREE.Vector3(0,0,0)});
+  const dirty=obj(H,cyl(.19,.19,.035,16),0x846947,2.47,1.02,2.50);
+  const washing=station('wash','Scrub the dish',2.47,1.05,2.50,[],()=>{dirty.material=M(0xffeee0)});
+  label('GRIP SPONGE · WASH DISH',2.7,1.95,2.87,Math.PI);
+  const drawer=bx(.73,.35,.07,0x2e6b60,5.23,.35,2.06);
+  drawer.userData.practiceDrawer=true;targets.push(drawer);let drawerOpen=false;
+  const handle=bx(.15,.045,.10,0xd9ac68,5.23,.35,2.00);handle.userData.practiceDrawer=true;targets.push(handle);
+  function advance(s,amount){
+    if(s.progress>=1)return;
+    const old=s.progress;s.progress=Math.min(1,s.progress+amount);
+    s.pieces.forEach((p,i)=>{if(i<Math.floor(s.progress*s.pieces.length))p.visible=false});
+    if(s===wet)s.mesh.material=M(s.progress>=1?0x489d70:0x6aab91);
+    if(s.progress>=1){s.done();s.mesh.material=M(0x55ba81);say(s.label+' — complete! Practice only.')}
+    else if(Math.floor(old*4)!==Math.floor(s.progress*4))say(s.label+' · '+Math.round(s.progress*100)+'%');
+  }
   var playBall=add(H,ball(.25),0xd7a449,2,.27,-9);playBall.userData.pickup=true;targets.push(playBall);
-  function pick(o,ctrl){if(o!==playBall)return false;if(held){H.attach(playBall);playBall.position.y=.27;held=null;}else if(ctrl){ctrl.attach(playBall);playBall.position.set(0,-.06,-.35);held=ctrl;}else {playBall.position.x=playBall.position.x>0?-2:2;}return true;}
-  function release(ctrl){if(held===ctrl){H.attach(playBall);playBall.position.y=.27;held=null;}}
+  function returnTool(t){H.attach(t.root);t.root.position.copy(t.home);t.root.rotation.set(0,0,0);t.controller=null;t.prev=null;active=null;}
+  function nearPick(ctrl){
+    ctrl.updateWorldMatrix(true,false);ctrl.getWorldPosition(tmp);
+    return targets.find(o=>{if(!o.userData.practiceTool&&o!==playBall)return false;o.getWorldPosition(sample);return sample.distanceTo(tmp)<.32});
+  }
+  function pick(o,ctrl){
+    if(o.userData.practiceDrawer){drawerOpen=!drawerOpen;drawer.position.z=drawerOpen?1.76:2.06;handle.position.z=drawerOpen?1.70:2; say(drawerOpen?'Drawer opened':'Drawer closed');return true}
+    const t=o.userData.practiceTool,s=o.userData.practiceStation;
+    if(t){
+      if(ctrl){
+        if(active||held)return true;
+        ctrl.attach(t.root);t.root.position.set(0,-.04,-.13);t.root.rotation.set(0,0,0);t.controller=ctrl;t.prev=null;active=t;
+        say(t.label+' · '+(t.id==='water'?'tilt over soil':t.id==='plant'?'lower to gold marker':t.id==='fold'?'turn wrist over the dresser':'move over the marked area'));
+      }else{desktop=t;say(t.label+' selected — click its gold practice marker.')}
+      return true;
+    }
+    if(s){if(!ctrl&&desktop?.id===s.id)advance(s,.34);else say(s.label+' · pick up the matching tool');return true}
+    if(o!==playBall)return false;
+    if(held){release(held,true);}else if(ctrl&&!active){flight=false;vel.set(0,0,0);ctrl.attach(playBall);playBall.position.set(0,-.06,-.20);held=ctrl;ballSample=false;say('Hold grip, move your hand, then release to toss.')}
+    else if(!ctrl){flight=true;vel.set(playBall.position.x>0?-2:2,2.6,0);say('Ball tossed');}
+    return true;
+  }
+  function release(ctrl,throwBall=true){
+    if(active?.controller===ctrl)returnTool(active);
+    if(held===ctrl){H.attach(playBall);held=null;flight=true;if(!throwBall||!ballSample)vel.set(0,0,0);else if(vel.length()>6)vel.setLength(6);ballSample=false}
+  }
+  function update(dt,time){
+    if(!Number.isFinite(dt)||dt<=0)return '';
+    if(active){
+      const t=active;
+      if(!t.controller.visible)returnTool(t);
+      else{
+        t.root.updateWorldMatrix(true,false);H.updateWorldMatrix(true,false);
+        t.root.localToWorld(tip.copy(t.tip));H.worldToLocal(tip);
+        let s=stations.find(s=>s.id===t.id),d=t.prev?tip.distanceTo(t.prev):0;
+        if(t.id==='water'){
+          t.root.getWorldQuaternion(rot);const tilted=sample.copy(up).applyQuaternion(rot).y<.72;
+          const nearby=Math.hypot(tip.x-s.home.x,tip.z-s.home.z)<.65&&tip.y>s.home.y&&tip.y<s.home.y+1.4;
+          drops.forEach((p,i)=>{p.visible=tilted&&nearby&&s.progress<1;const f=(time*2+i/9)%1;p.position.set(tip.x+Math.sin(i*3)*.05,tip.y-f*.65,tip.z-f*.12)});
+          if(tilted&&nearby)advance(s,dt*.48);
+        }else if(tip.distanceTo(s.home)<.57){
+          if(t.id==='plant')advance(s,dt*.85);
+          else if(t.id==='fold'){t.root.getWorldQuaternion(rot);if(sample.copy(up).applyQuaternion(rot).y<.75)advance(s,dt*1.2);}
+          else if(d>.004&&d<.35)advance(s,Math.min(d,.09)*.48);
+        }
+        if(!t.prev)t.prev=new THREE.Vector3();t.prev.copy(tip);
+      }
+    }
+    if(active?.id!=='water')drops.forEach(p=>p.visible=false);
+    if(held){
+      if(!held.visible)release(held,false);
+      else{
+        playBall.updateWorldMatrix(true,false);playBall.getWorldPosition(sample);H.worldToLocal(sample);
+        if(ballSample&&dt<.15){tmp.copy(sample).sub(lastBall).multiplyScalar(1/dt);if(tmp.length()>8)tmp.setLength(8);vel.lerp(tmp,.42)}
+        lastBall.copy(sample);ballSample=true;
+      }
+    }else if(flight){
+      vel.y-=9.8*dt;playBall.position.addScaledVector(vel,dt);
+      const p=playBall.position;if(p.y<.27){p.y=.27;vel.y=Math.abs(vel.y)*.48;vel.x*=.78;vel.z*=.78;if(vel.length()<.35){flight=false;vel.set(0,0,0)}}
+      // Contain toy ball in the fenced garden; no real physics charges or scoring.
+      if(p.x>5||p.x<-5){p.x=Math.max(-5,Math.min(5,p.x));vel.x*=-.5}
+      if(p.z>-3.6||p.z<-11.9){p.z=Math.max(-11.9,Math.min(-3.6,p.z));vel.z*=-.5}
+    }
+    const msg=notice;notice='';return msg;
+  }
   // Batch only static, noninteractive box meshes with shared materials. Keep the
   // reading targets, moving swing and ball as independent objects for picking.
   var batches=new Map();
-  H.children.slice().forEach(function(o){if(!o.isMesh||o.geometry.type!=='BoxGeometry'||o.material.transparent||targets.indexOf(o)!==-1)return;var key=o.material.uuid;if(!batches.has(key))batches.set(key,[]);batches.get(key).push(o);});
+  H.children.slice().forEach(function(o){if(!o.isMesh||o.geometry.type!=='BoxGeometry'||o.material.transparent||targets.indexOf(o)!==-1||!o.visible||stations.some(s=>s.pieces.includes(o)))return;var key=o.material.uuid;if(!batches.has(key))batches.set(key,[]);batches.get(key).push(o);});
   batches.forEach(function(list){if(list.length<3)return;var geo=new THREE.BoxGeometry(1,1,1),inst=new THREE.InstancedMesh(geo,list[0].material,list.length),mx=new THREE.Matrix4(),scale=new THREE.Vector3();
     list.forEach(function(o,i){var g=o.geometry.parameters;scale.set(g.width,g.height,g.depth).multiply(o.scale);mx.compose(o.position,o.quaternion,scale);inst.setMatrixAt(i,mx);H.remove(o);o.geometry.dispose();});
     inst.instanceMatrix.needsUpdate=true;inst.castShadow=true;inst.receiveShadow=true;H.add(inst);
   });
   H.updateMatrixWorld(true);
-  return {blocked:function(x,z){var p=H.worldToLocal(new THREE.Vector3(x,0,z));return blocks.some(function(b){return Math.abs(p.x-b[0])<b[2]/2+.29&&Math.abs(p.z-b[1])<b[3]/2+.29;});},targets:targets,pick:pick,release:release,holding:()=>!!held,
+  return {blocked:function(x,z){var p=H.worldToLocal(new THREE.Vector3(x,0,z));return blocks.some(function(b){return Math.abs(p.x-b[0])<b[2]/2+.29&&Math.abs(p.z-b[1])<b[3]/2+.29;});},targets:targets,pick:pick,release:release,nearPick:nearPick,update:update,holding:()=>!!held||!!active,
     swing:swingPivot,swingSpot:H.localToWorld(new THREE.Vector3(SX,0,SZ+.35)),
     trampoline:H.localToWorld(new THREE.Vector3(TX,0,TZ)),trampolineRadius:TR,
     readSpots:spots.map(function(q){return H.localToWorld(new THREE.Vector3(q[0],0,q[1]));})};

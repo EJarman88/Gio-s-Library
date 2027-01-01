@@ -121,14 +121,22 @@
   // Motion emotes use headset-relative controller positions, not thumbsticks.
   // No controller contact is required. Inputs are metres and seconds.
   function gestureDetector(){
-    let tracks={},clapReady=null,cheerAt=null,last=-Infinity,prevTime=null;
-    const reset=()=>{tracks={};clapReady=null;cheerAt=null;prevTime=null};
+    let tracks={},clapReady=null,cheerAt=null,last=-Infinity,prevTime=null,locked=null,settled=null,anchor=null;
+    const clear=()=>{tracks={};clapReady=null;cheerAt=null;prevTime=null;settled=null;anchor=null};
+    const reset=()=>{clear();locked=null;last=-Infinity};
     function sample(t,hands,blocked){
-      if(blocked||!Number.isFinite(t)||!hands){reset();return null}
-      if(prevTime!==null&&(t<=prevTime||t-prevTime>.3))reset();
+      if(blocked||!Number.isFinite(t)||!hands){clear();return null}
+      if(prevTime!==null&&(t<=prevTime||t-prevTime>.3))clear();
       prevTime=t;
       const valid=p=>Array.isArray(p)&&p.length===3&&p.every(Number.isFinite);
       const l=valid(hands.left)?hands.left:null,r=valid(hands.right)?hands.right:null;
+      if(locked){
+        const neutral=(l||r)&&!(locked==='cheer'&&l&&r&&l[1]>.05&&r[1]>.05)&&!(locked==='clap'&&l&&r&&Math.hypot(l[0]-r[0],l[1]-r[1],l[2]-r[2])<.30);
+        const moved=(p,a)=>!!p!==!!a||p&&a&&Math.hypot(p[0]-a[0],p[1]-a[1],p[2]-a[2])>.045;
+        if(!neutral||!anchor||moved(l,anchor[0])||moved(r,anchor[1])){anchor=neutral?[l?.slice(),r?.slice()]:null;settled=neutral?t:null;}
+        if(settled!==null&&t-last>=3&&t-settled>=.55){locked=null;clear();}
+        return null;
+      }
       let candidate=null;
       if(l&&r){
         const d=Math.hypot(l[0]-r[0],l[1]-r[1],l[2]-r[2]);
@@ -154,18 +162,46 @@
           if(w.reversals>=2){candidate=candidate||'wave';delete tracks[key]}
         }
       }
-      if(candidate&&t-last>.8){last=t;tracks={};return candidate}
+      if(candidate&&t-last>=3){last=t;locked=candidate;tracks={};return candidate}
       return null;
     }
     return {sample,reset};
   }
+  // Explicitly armed greetings are invitations, not simulated player-to-player contact.
+  function invitationDetector(){
+    let start={},mode=null;
+    function reset(){start={};mode=null}
+    function sample(t,hands,kind){
+      if(kind!==mode){reset();mode=kind}
+      if(!kind||!hands)return null;
+      for(const key of ['left','right']){
+        const p=hands[key];if(!p||p.length!==3||!p.every(Number.isFinite)){delete start[key];continue}
+        let a=start[key];if(!a||t-a.last>.3||t-a.time>2){start[key]={p:p.slice(),time:t,last:t,low:p[1],high:p[1]};continue}
+        a.last=t;a.low=Math.min(a.low,p[1]);a.high=Math.max(a.high,p[1]);
+        const reach=a.p[2]-p[2],rise=p[1]-a.p[1];
+        if(kind==='highfive'&&p[1]>.02&&rise>.15&&p[2]<-.3||
+           kind==='fistbump'&&reach>.15&&p[2]<-.38&&p[1]<.05&&p[1]>-.55||
+           kind==='handshake'&&p[2]<-.30&&p[1]<-.08&&a.high-a.low>.14||
+           kind==='raise'&&p[1]>.10&&rise>.20){reset();return kind}
+      }
+      return null;
+    }
+    return {sample,reset};
+  }
+  // A page swipe starts and ends near the reader; the user holds grip on their free hand.
+  function pageSwipe(a,b){
+    if(!a||!b||![...a,...b].every(Number.isFinite))return 0;
+    if([a,b].some(p=>Math.abs(p[0])>.85||Math.abs(p[1])>.7||Math.abs(p[2])>.55))return 0;
+    const dx=b[0]-a[0],dy=b[1]-a[1];
+    return Math.abs(dx)>.20&&Math.abs(dx)>Math.abs(dy)*1.5?(dx<0?1:-1):0;
+  }
   function motionGestures(renderer,camera){
-    const detector=gestureDetector(),v=new THREE.Vector3(),q=new THREE.Quaternion(),inv=new THREE.Matrix4();
+    const detector=gestureDetector(),invitation=invitationDetector(),v=new THREE.Vector3(),q=new THREE.Quaternion(),inv=new THREE.Matrix4();
     let lastSession=null;
-    return {reset:()=>detector.reset(),update(t,blocked){
+    return {reset:()=>{detector.reset();invitation.reset()},update(t,blocked,armed){
       const xr=renderer.xr,session=xr.getSession();
-      if(session!==lastSession){lastSession=session;detector.reset()}
-      if(!session||blocked)return detector.sample(t,null,true);
+      if(session!==lastSession){lastSession=session;detector.reset();invitation.reset()}
+      if(!session||blocked){invitation.reset();return detector.sample(t,null,true)}
       const sources=Array.from(session.inputSources||[]);
       const busy=sources.some(src=>{
         const gp=src.gamepad;if(!gp)return false;
@@ -173,7 +209,7 @@
         return Math.hypot(a[i]||0,a[i+1]||0)>.18||
           Array.from(gp.buttons||[]).some(b=>b.pressed||b.value>.75);
       });
-      if(busy)return detector.sample(t,null,true);
+      if(busy){invitation.reset();return detector.sample(t,null,true)}
       const hands={};
       // Prefer WebXR grip poses (in tracking space) when the Three version exposes the frame.
       const frame=xr.getFrame?.(),ref=xr.getReferenceSpace?.();
@@ -202,7 +238,8 @@
           hands[src.handedness]=[v.x,v.y,v.z];
         });
       }
-      return detector.sample(t,hands,false);
+      if(armed){detector.reset();return invitation.sample(t,hands,armed)}
+      invitation.reset();return detector.sample(t,hands,false);
     }};
   }
   // Draw after opaque world panels so the aiming dot remains visible over text.
@@ -298,5 +335,5 @@
     }
     return {mesh:mesh,show:function(k,t,s,list,content){reading=content;if(k===key&&mesh.visible)return;wordView=null;var was=mesh.visible;key=k;title=t;subtitle=s;items=list;page=0;mesh.visible=true;if(!was)place();draw();},hide:function(){mesh.visible=false;key='';wordView=null;},recenter:place,hit:function(ray){if(!mesh.visible)return false;var h=ray.intersectObject(mesh)[0];if(!h||!h.uv)return false;var x=h.uv.x*960,y=(1-h.uv.y)*780;var b=hits.find(function(a){return x>=a.x&&x<=a.x+a.w&&y>=a.y&&y<=a.y+a.h;});if(b)b.fn();return true;}};
   }
-  window.GioVR={mark,pages,controllers,listen,gestureDetector,motionGestures,pace:pace,movement:movement,panel:panel};
+  window.GioVR={mark,pages,controllers,listen,gestureDetector,motionGestures,invitationDetector,pageSwipe,pace:pace,movement:movement,panel:panel};
 })();
