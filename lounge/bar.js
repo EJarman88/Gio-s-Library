@@ -15,7 +15,7 @@ export function bar(adult){
   cam.position.set(0,1.54,3.65);cam.lookAt(0,1.19,0);
   const r=new T.WebGLRenderer({antialias:false});
   r.outputEncoding=T.sRGBEncoding;
-  const size=()=>{const w=Math.max(320,Math.min(1080,Math.round(host.clientWidth*1.25)));r.setSize(w,Math.round(w*.60),false);cam.aspect=w/Math.round(w*.60);cam.updateProjectionMatrix()};
+  const size=()=>{const cw=Math.max(1,host.clientWidth),ch=Math.max(1,host.clientHeight),scale=Math.min(1.25,1440/cw,1100/ch),w=Math.max(1,Math.round(cw*scale)),h=Math.max(1,Math.round(ch*scale));r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()};
   size();addEventListener('resize',()=>{if(!r.xr.isPresenting)size()});
   host.append(r.domElement);
   const counter=new T.Group();counter.position.set(5.5,0,5);scene.add(counter);
