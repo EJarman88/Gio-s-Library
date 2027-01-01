@@ -19,30 +19,15 @@ window.buildVoicesWing=function(parent,pickables,display,texture,browse){
   panel(4.35,.82,0,3.05,-5.86,0,sign);
   panel(4.3,.81,0,3.06,-6.14,Math.PI,label('Study Hall','GAMES     ◆     STAIRS     ◆     LIBRARY'));
   box(0,-.085,-11,12,.17,10,ink);box(0,3.83,-11,12,.26,10,ink);
-  const city=texture(1536,512,(g,w,h)=>{
-    const sky=g.createLinearGradient(0,0,0,h);
-    ['#181435','#653884','#db7785','#ffce7b'].forEach((c,i)=>sky.addColorStop(i/3,c));
-    g.fillStyle=sky;g.fillRect(0,0,w,h);
-    g.fillStyle='#ffe6aa';g.beginPath();g.arc(768,225,107,0,Math.PI*2);g.fill();
-    for(let i=1;i<195;i++)g.fillRect(i*641%w,i*271%170,2,2);
-    for(let j=0;j<3;j++)for(let i=0;i<30;i++){
-      const x=i*54-30+j*14,y=235+j*75+Math.sin(i*73+j)*68+Math.cos(i*11)*41;
-      g.fillStyle=['#68426e','#37284f','#1c1839'][j];
-      g.beginPath();g.moveTo(x-37,h);g.lineTo(x-19,y+31);g.lineTo(x,y-24);
-      g.lineTo(x+18,y+31);g.lineTo(x+36,h);g.fill();
-      g.fillRect(x-1,y-49,2,58);
-      g.fillStyle=j===1?'#ffc369':'#69dbdc';
-      for(let k=y+35;k<h;k+=13)g.fillRect(x-10,k,20,2);
-    }
-  });
-  panel(12,3.7,0,1.85,-15.99,0,city);
-  panel(5,.94,0,3.04,-15.76,0,sign);
+  panel(4.45,.55,0,3.41,-15.78,0,sign);
+  box(0,.105,-15.92,12,.21,.25,ink);
+  light(0,.22,-15.91,12,.02,.27,gold);
   // A low octagonal catalogue is visible even in the narrow portrait field of view.
   for(const [top,bottom,height,y,color] of [[1.23,1.38,.16,.08,teal],[.82,1.15,.84,.58,ink],[1.12,.85,.17,1.07,gold]]){
     const base=new THREE.Mesh(new THREE.CylinderGeometry(top,bottom,height,8),new THREE.MeshLambertMaterial({color}));
-    base.position.set(0,y,-13.9);parent.add(base);
+    base.scale.setScalar(.68);base.position.set(-3,y*.68,-10.9);parent.add(base);
   }
-  const directory=panel(2.62,.78,0,1.57,-13.4,0,texture(896,270,(g,w,h)=>{
+  const directory=panel(1.97,.68,-2.86,1.15,-10.65,.45,texture(896,270,(g,w,h)=>{
     g.fillStyle='#112937';g.fillRect(0,0,w,h);
     g.lineWidth=7;g.strokeStyle='#6df5e5';g.strokeRect(6,6,w-12,h-12);
     g.textAlign='center';g.fillStyle='#ffdc94';g.font='bold 82px Georgia';g.fillText('Meet the writers',448,119);
@@ -55,7 +40,7 @@ window.buildVoicesWing=function(parent,pickables,display,texture,browse){
     light(1.87*s,1.85,-6,.04,3.7,.4,0x68ffed);
     box(6*s,1.85,-11,.12,3.7,10,plum);
     for(const x of [1.62,1.73,4.49])light(x*s,.008,-11,.028,.012,9.95,x===1.73?0x50dcd4:gold);
-    for(const x of [1.85,3.81,5.8])box(x*s,1.85,-15.9,.086,3.7,.13,gold);
+    for(const x of [3.96,5.8])box(x*s,1.85,-15.9,.065,3.7,.13,gold);
     for(let j=0;j<=4;j++){
       const z=-6.39-j*2.3;
       box(5.53*s,1.84,z,.83,3.68,.16,ink);
@@ -86,4 +71,11 @@ window.buildVoicesWing=function(parent,pickables,display,texture,browse){
   }
   GioEstate.batch(parent,new THREE.BoxGeometry(),new THREE.MeshLambertMaterial(),blocks);
   GioEstate.batch(parent,new THREE.BoxGeometry(),new THREE.MeshBasicMaterial(),inlay);
+  let vista;
+  return function(active,dt){
+    if(active&&!vista)vista=buildValley(parent);
+    if(!vista)return;
+    vista.world.visible=active;
+    if(active)vista.animate(dt);
+  };
 };

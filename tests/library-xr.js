@@ -31,7 +31,7 @@ window.exercise=function(){
     aim(book);press(0);assert(HELD&&vrMenu.mesh.visible,'trigger pickup');press(1);
   }
   for(let z=-4;z>=-11;z-=.25)assert(!blocked2(0,z),'wing entrance blocked');
-  assert(blocked2(4,-6)&&blocked2(5,-11)&&blocked2(0,-13.9),'missing wing collision');
+  assert(blocked2(4,-6)&&blocked2(5,-11)&&blocked2(-3,-10.9)&&!blocked2(0,-15.5),'missing wing collision');
   lvl=1;walk.x=0;walk.z=2;vrRig.position.set(0,0,2);
   const ctrl=xr.getController(0);
   npcs[0].root.position.set(-6.75,0,-4.7);

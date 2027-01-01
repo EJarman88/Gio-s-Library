@@ -199,7 +199,7 @@ body.walk .foot .cta{position:fixed;left:14px;bottom:calc(env(safe-area-inset-bo
     <button class="pill" data-act="shelves">All shelves</button>
   </div>
   <nav class="views" id="views" aria-label="Where to look">
-    <button data-act="wing">Black Authors Wing</button>
+    <button id="wingbtn" data-act="wing">Black Authors Wing</button>
     <button data-act="house">Gio’s house</button>
     <button data-act="maze">Hedge maze</button>
     <button data-act="outside">Go outside</button>
@@ -253,6 +253,7 @@ body.walk .foot .cta{position:fixed;left:14px;bottom:calc(env(safe-area-inset-bo
 <script src="gio-words.js"></script>
 <script src="books.js"></script>
 <script src="voices.js"></script>
+<script src="valley.js"></script>
 <script src="wing.js"></script>
 <script>
 (function(){
@@ -519,7 +520,7 @@ if(webgl){
   var bookGeo=new THREE.BoxGeometry(1,1,1);
   var bookPal=[0xb2425b,0x1e6e69,0xe6a23c,0x2f5f8a,0x6b3f86,0xc9703a,0x3f7d4e,0x8b2f2f,0xd8c9a0,0x394a6b,0x7a4a2a,0x2c7c7a];
   var MAXB=7600,bookMesh=new THREE.InstancedMesh(bookGeo,new THREE.MeshLambertMaterial({color:0xffffff}),MAXB);
-  bookMesh.frustumCulled=false;scene.add(bookMesh);
+  bookMesh.frustumCulled=false;scene.add(bookMesh);F2.lowerBooks=bookMesh;
   var bookN=0,tmpM=new THREE.Matrix4(),tmpQ=new THREE.Quaternion(),tmpP=new THREE.Vector3(),tmpS=new THREE.Vector3(),tmpC=new THREE.Color();
   var grain=canvasTex(512,128,function(g,w,h){
     g.fillStyle='#f6debf';g.fillRect(0,0,w,h);
@@ -761,7 +762,7 @@ if(webgl){
     [[-5,-2],[-5,2],[0,-3],[0,3],[5,-2],[5,2]].forEach(function(p){var q=new THREE.Mesh(new THREE.BoxGeometry(1.6,0.05,0.7),new THREE.MeshBasicMaterial({color:0xfff6d8}));q.position.set(p[0],H2-0.03,p[1]);f2.add(q);});
     [[0,2.9,0,0xffe2b0,0.22,10],[-5.1,2.9,0,0xdff1ff,0.25,8],[5.1,2.9,0,0xb59cff,0.4,8]].forEach(function(l){var pt=new THREE.PointLight(l[3],l[4],l[5]);pt.position.set(l[0],l[1],l[2]);f2.add(pt);});
     /* outer walls */
-    pl(5.8,H2,sage,-5.1,H2/2,-6,0);buildVoicesWing(f2,pickables,displayVolume,canvasTex,browseVoices);pl(5.8,H2,violet,5.1,H2/2,-6,0);
+    pl(5.8,H2,sage,-5.1,H2/2,-6,0);F2.vista=buildVoicesWing(f2,pickables,displayVolume,canvasTex,browseVoices);pl(5.8,H2,violet,5.1,H2/2,-6,0);
     pl(5.8,H2,sage,-5.1,H2/2,6,Math.PI);pl(4.4,H2,cream,0,H2/2,6,Math.PI);pl(5.8,H2,violet,5.1,H2/2,6,Math.PI);
     pl(12,H2,sage,-8,H2/2,0,Math.PI/2);pl(12,H2,violet,8,H2/2,0,-Math.PI/2);
     /* interior walls with doorways */
@@ -1334,7 +1335,7 @@ var BAGS=[[4.3,1.7],[5.6,1.5],[6.1,3.0],[4.4,3.5],[5.4,4.1]];
 function blocked2(x,z){
   if(z< -5.4){
     if(z< -15.55||Math.abs(x)>4.79)return true;
-    if(Math.hypot(x,z+13.9)<1.58)return true;
+    if(Math.hypot(x+3,z+10.9)<1.24)return true;
     return z> -6.55&&Math.abs(x)>1.53;
   }
   if(x<-7.4||x>6.6)return true;
@@ -1352,7 +1353,7 @@ function autoWalk(pts,yaw){if(view!=='walk')setView('walk');
 function rise(){if(lvl===1&&walk.z>5.0&&walk.z<=5.85&&Math.abs(walk.x)>2.9)return clamp((Math.abs(walk.x)-2.9)/4.32,0,1)*3.24;if(lvl===2&&walk.z>4.8)return -clamp((walk.z-4.8)/0.75,0,1)*1.3;return 0;}
 var SP1=[{x:2.5,z:4.3,r:1.6,label:'Walk up the stairs',fn:function(){autoWalk([{x:3.0,z:5.45},{x:6.7,z:5.45}],-Math.PI/2);}},{x:-2.5,z:4.3,r:1.6,label:'Walk up the stairs',fn:function(){autoWalk([{x:-3.0,z:5.45},{x:-6.7,z:5.45}],Math.PI/2);}}];
 var SP2=[
- {x:0,z:-11.55,r:1.85,label:'Meet the writers',fn:browseVoices},
+ {x:-2,z:-9.5,r:1.65,label:'Meet the writers',fn:browseVoices},
  {x:0,z:3.9,r:1.5,label:'Walk down the stairs',fn:function(){autoWalk([{x:0,z:5.6}],0);}},
  {x:-1.0,z:-3.4,r:1.7,label:'Open the Wall of Fame',fn:function(){openFame();}},
  {x:1.0,z:-3.4,r:1.7,label:'Open the 100% Quiz wall',fn:function(){openQuiz();}},
@@ -1373,12 +1374,13 @@ function goFloor(n,opt){
     setView(n===2?'walk':((opt&&opt.view)||'walk'),0);
     walk.auto=null;walk.near2=null;if(walk.near)setNear(null);$('prompt').hidden=true;
     var st=opt&&opt.stairs;
-    if(n===2){walk.x=0;walk.z=opt&&opt.wing?-7:st?4.3:3.4;walk.yaw=0;walk.pitch=-0.03;}
+    if(n===2){walk.x=0;walk.z=opt&&opt.window?-12.7:opt&&opt.wing?-7:st?4.3:3.4;walk.yaw=0;walk.pitch=-0.03;}
     else if(st){walk.x=6.2;walk.z=5.45;walk.yaw=Math.PI/2;walk.pitch=-0.12;}
     else{walk.x=0.7;walk.z=4.0;walk.yaw=0;walk.pitch=-0.03;}
     var t=viewTarget();cam.x=t.x;cam.y=t.y;cam.z=t.z;cam.yaw=t.yaw;cam.pitch=t.pitch;cam.fov=t.fov;
     $('floorbtn').textContent=n===2?'Back downstairs':'Upstairs: study hall & games';
-    if(n===2)toast(opt&&opt.wing?'Pick a cover or open the collection ahead.':'Black Authors Wing straight ahead • Study left • Games right');
+
+    if(n===2&&!(opt&&opt.window))toast(opt&&opt.wing?'Pick a cover or visit the catalogue on the left.':'Black Authors Wing straight ahead • Study left • Games right');
     setTimeout(function(){f.classList.remove('on');goBusy=false;},60);
   },380);
 }
@@ -1728,7 +1730,10 @@ var ray=webgl?new THREE.Raycaster():null,ndc=webgl?new THREE.Vector2():null,hove
 function pick(cx,cy){
   if(!webgl)return null;
   ndc.set((cx/innerWidth)*2-1,-(cy/innerHeight)*2+1);ray.setFromCamera(ndc,camera);
-  var h=ray.intersectObjects(pickables,false).find(n=>n.object.visible);return h?h.object:null;
+  var h=ray.intersectObjects(pickables,false).find(n=>{
+    for(let p=n.object;p;p=p.parent)if(!p.visible)return false;
+    return true;
+  });return h?h.object:null;
 }
 function setHover(o){
   if(o===hovered)return;
@@ -1932,7 +1937,7 @@ document.addEventListener('click',function(e){
   else if(a==='tour')tour(parseInt(t.getAttribute('data-d'),10));
   else if(a==='opennear'){if(walk.near)openCase(walk.near);else if(walk.near2)walk.near2.fn();}
   else if(a==='voice'){closeModal();takeVolume(VOICES[Number(t.dataset.i)],0,false);}
-  else if(a==='wing')goWing();
+  else if(a==='wing'){if(lvl===2&&walk.z< -6)browseVoices();else goWing();}
   else if(a==='house'){if(lvl===1)swapPlace(true,false,true);else toast('Go downstairs first.');}
   else if(a==='maze'){if(lvl===1)swapPlace(true,true);else toast('Go downstairs first.');}
   else if(a==='outside'){if(lvl===2){toast('Go downstairs first.');return;}swapPlace(true);}
@@ -2187,6 +2192,11 @@ function frame(now){
   if(street&&!streetBusy)atDoor();
   if(inVR()){vrLines.forEach(aimLibrary);vrCarry();vrTextMenu();vrWalk(dt);animateGio(dt,now/1000);updateNpcs(dt);}
   else{updateWalk(dt);updateCamera(dt);animateGio(dt,now/1000);updateNpcs(dt);updatePeek(dt);placeBubble();placeNpcBubble();}
+  const wingLabel=lvl===2&&walk.z< -6?'Meet the writers':'Black Authors Wing';
+  if($('wingbtn').textContent!==wingLabel)$('wingbtn').textContent=wingLabel;
+  F2.lowerBooks.visible=lvl===1;
+  F2.group.visible=lvl===2;
+  if(F2.vista)F2.vista(lvl===2&&walk.z<1,reduceMotion?0:dt);
   renderer.render(scene,camera);
 }
 if(webgl){
@@ -2194,7 +2204,8 @@ if(webgl){
   var t0=viewTarget();cam.x=t0.x;cam.y=t0.y;cam.z=t0.z;cam.yaw=t0.yaw;cam.pitch=t0.pitch;cam.fov=t0.fov;camera.fov=t0.fov;
   canvas.style.cursor='grab';
   initVR();initStreet();GioActor.load();renderer.setAnimationLoop(frame);
-  if(new URLSearchParams(location.search).get('start')==='wing')goWing();
+  if(new URLSearchParams(location.search).get('start')==='window')goFloor(2,{wing:true,window:true});
+  else if(new URLSearchParams(location.search).get('start')==='wing')goWing();
   else if(!/start=library/.test(location.search))swapPlace(true,false,/start=house/.test(location.search)); // arrive on the cul-de-sac
   setTimeout(function(){if(lvl===2)return;say('Hi, I\u2019m Gio! In VR, look where you want to go. Tilt either stick to move. Left is faster. Trigger opens a shelf. Grip a facing cover to take it, trigger to read, grip again to return.',7500);},700);
   if(document.fonts&&document.fonts.load){
