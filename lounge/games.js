@@ -1,6 +1,6 @@
-export function games(){
-  const $=id=>document.getElementById(id), canvas=document.querySelector('#table canvas'),c=canvas.getContext('2d');
-  const tabs=[...document.querySelectorAll('nav button')];
+export function games(root=document){
+  const $=id=>root.querySelector('#'+id), canvas=root.querySelector('#table canvas'),c=canvas.getContext('2d');
+  const tabs=[...root.querySelectorAll('nav button')];
   const cream='#ffe8c2',gold='#e2a95f',ink='#141522',red='#ce4557',green='#16836b';
   const dist=Math.hypot, clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   function rect(x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h)}
@@ -188,5 +188,6 @@ export function games(){
   }
 
   start(-1);
+  return {open:start,close:()=>{start(-1);cancelAnimationFrame(frame)}};
 }
 

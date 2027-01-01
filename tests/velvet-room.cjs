@@ -36,6 +36,7 @@ for(let i=0;i<q.length;i++){const [x,z]=q[i];for(const [a,b] of [[.5,0],[-.5,0],
 for(const p of [[0,-14],[-6,8],[-4,0],[5,7.5],[0,-8],[7,2]])assert(seen.has(p.join(',')),'reachable '+p);
 vm.runInContext(fs.readFileSync('lounge/walk.js','utf8').replace('export function','function')+'\nthis.walk=walk;',mock);
 vm.runInContext(fs.readFileSync('lounge/saloon-games.js','utf8').replace('export function','function')+'\nthis.saloonGames=saloonGames;',mock);
+vm.runInContext(fs.readFileSync('lounge/counter.js','utf8').replace('export function','function')+'\nthis.buildCounter=buildCounter;',mock);
 vm.runInContext(fs.readFileSync('lounge/bar.js','utf8').replace(/^import.*$/gm,'').replace('export function','function')+'\nthis.bar=bar;',mock);
 $('motion').querySelector().checked=true;
 mock.bar(true);
@@ -70,7 +71,7 @@ const tabs=Array.from({length:8},()=>new Element()),canvas=new Element();
 const noop=()=>{},ctx=new Proxy({},{get:(o,k)=>o[k]||noop});
 canvas.getContext=()=>ctx;canvas.getBoundingClientRect=()=>({left:0,top:0,width:840,height:460});
 canvas.setPointerCapture=noop;
-mock.document.querySelector=s=>s==='#table canvas'?canvas:null;
+mock.document.querySelector=s=>s==='#table canvas'?canvas:s.startsWith('#')?$(s.slice(1)):null;
 mock.document.querySelectorAll=s=>s==='nav button'?tabs:[];
 mock.requestAnimationFrame=()=>1;mock.cancelAnimationFrame=noop;
 vm.runInContext(fs.readFileSync('lounge/games.js','utf8').replace('export function','function')+'\nthis.games=games;',mock);
@@ -78,3 +79,16 @@ mock.games();
 for(let i of [1,2,3,5,6,7]){tabs[i].click();assert(!$('table').hidden);assert($('score').textContent.length);canvas.onpointerdown({clientX:400,clientY:200,pointerId:1});canvas.onpointerup({clientX:400,clientY:200,pointerId:1})}
 tabs[4].click();assert(!$('stage').hidden);
 console.log('PASS six desktop games initialize and accept pointer input');
+
+// The shared scene uses an existing renderer and neither entry nor exit ends XR.
+const estateLayout=mock.furnish(T,new T.Scene(),false,true);
+const reachable=new Set(['-3,9.5']),queue=[[-3,9.5]];
+for(let i=0;i<queue.length;i++){const [x,z]=queue[i];for(const [dx,dz] of [[.5,0],[-.5,0],[0,.5],[0,-.5]]){const a=x+dx,b=z+dz,k=a+','+b;if(!reachable.has(k)&&!estateLayout.blocked(a,b)){reachable.add(k);queue.push([a,b])}}}
+assert(reachable.has('-3,11'),'street exit reachable');assert(reachable.has('8,11'),'house portal reachable');
+const estateSource=fs.readFileSync('lounge/estate-room.js','utf8');
+vm.runInContext(estateSource.replace(/^import.*$/gm,'').replace(/export /g,'')+'\nthis.portalAt=portalAt;this.authorizeLounge=authorizeLounge;this.createEstateLounge=createEstateLounge;',mock);
+assert.equal(mock.portalAt(-3,11),'exit');assert.equal(mock.portalAt(7.8,11),'house');assert.equal(mock.portalAt(0,11),null);
+const renderer={xr:{isPresenting:false,getController:()=>new T.Group()}};
+const cam=new T.PerspectiveCamera(),room=mock.createEstateLounge(T,{renderer,camera:cam,adult:false,permission:{canSwitch:false},api:'https://example.test',token:'token',show(){},hide(){},announce(){},exit(){},switchMode(){},active:()=>true});
+room.tick(.1);room.dispose();assert(!estateSource.includes('new T.WebGLRenderer'));
+(async()=>{await assert.rejects(mock.authorizeLounge('',null));mock.fetch=async()=>({ok:false});await assert.rejects(mock.authorizeLounge('https://example.test','token',true));mock.fetch=async(url)=>{assert(url.endsWith('?mode=family'));return{ok:true,json:async()=>({canSwitch:false})}};assert.equal((await mock.authorizeLounge('https://example.test','token')).canSwitch,false);console.log('PASS shared renderer lounge, both portals, authorization fail-closed and disposal');})().catch(e=>{console.error(e);process.exitCode=1});

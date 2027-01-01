@@ -1,6 +1,6 @@
 // Walkable Velvet Room. World units are metres. Fixed furniture shares meshes.
 // Coordinates follow the owner's plan: north terrace, south foyer and annex.
-export function furnish(T,scene,adult=false){
+export function furnish(T,scene,adult=false,estate=false){
   const colliders=[],hotspots=[],batches=new Map(),cube=new T.BoxGeometry(1,1,1);
   const M={walnut:0x512c24, dark:0x281914, brass:0xc89b50, emerald:0x17483f, burgundy:0x69283d, leather:0x965633, marble:0x24262c, ivory:0xffe4b4, glass:0x566d78, floor:0x634333, felt:0x17594c, blue:0x244f65, black:0x171418};
   function box(x,y,z,w,h,d,c,solid=false){
@@ -36,8 +36,8 @@ export function furnish(T,scene,adult=false){
   }
   // Doors shown as architectural openings, with safe room boundary at exterior.
   for(const z of [-11.9,11.9]){
-    if(z<0){box(-6.65,2.2,z,8.7,4.4,.2,walnut,true);box(6.65,2.2,z,8.7,4.4,.2,walnut,true);box(0,3.9,z,4.6,1,.2,walnut)}else{box(0,2.2,z,22,4.4,.2,walnut,true);box(0,1.1,z,22,.09,.25,brass)}
-    for(let x=-10;x<=10;x+=2)if(z>0||Math.abs(x)>2.3)box(x,2.7,z,.045,3,.24,brass);
+    if(z<0){box(-6.65,2.2,z,8.7,4.4,.2,walnut,true);box(6.65,2.2,z,8.7,4.4,.2,walnut,true);box(0,3.9,z,4.6,1,.2,walnut)}else if(estate){for(const [a,b] of [[-11,-4.2],[-1.8,6.6],[9,11]])box((a+b)/2,2.2,z,b-a,4.4,.2,walnut,true);for(const x of [-3,7.8]){box(x,3.72,z,2.4,1.36,.2,walnut);for(const side of [-1,1])box(x+side*1.23,1.5,z,.10,3,.25,brass)}}else{box(0,2.2,z,22,4.4,.2,walnut,true);box(0,1.1,z,22,.09,.25,brass)}
+    for(let x=-10;x<=10;x+=2)if((z>0&&(!estate||Math.abs(x+3)>1.35&&Math.abs(x-7.8)>1.35))||(z<0&&Math.abs(x)>2.3))box(x,2.7,z,.045,3,.24,brass);
   }
   for(let x=-9;x<=9;x+=3){if(Math.abs(x)<2.3)continue;
     box(x,2.65,-11.76,2.75,2.55,.055,glass);
@@ -61,10 +61,10 @@ export function furnish(T,scene,adult=false){
   }
   // Foyer & private booths.
   rug(-3,9.5,5,3,burgundy);sign('The Velvet Room','CUL-DE-SAC  •  EXIT',-3,2,11.72,Math.PI,'exit');
-  for(const x of [-3.79,-2.21]){box(x,1.18,11.58,.77,1.07,.15,leather);box(x,1.70,11.57,.76,.07,.18,brass);for(let i=0;i<5;i++)box(x-.3+i*.15,1.18,11.47,.018,.92,.025,brass);}
+  if(!estate)for(const x of [-3.79,-2.21]){box(x,1.18,11.58,.77,1.07,.15,leather);box(x,1.70,11.57,.76,.07,.18,brass);for(let i=0;i<5;i++)box(x-.3+i*.15,1.18,11.47,.018,.92,.025,brass);}
   sign('House annex','SELECT TO VISIT HOUSE',7.8,2,11.47,Math.PI,'house');
-  box(7.8,1.2,11.62,2.15,2.4,.13,dark);box(7.8,2.42,11.53,2.25,.06,.08,brass);
-  for(const x of [4.6,8.6]){couch(x,9.8,2.65,1,burgundy);table(x,8.65,1.55,.74)}
+  if(!estate)box(7.8,1.2,11.62,2.15,2.4,.13,dark);box(7.8,2.42,11.53,2.25,.06,.08,brass);
+  for(const x of estate?[3.8,9.1]:[4.6,8.6]){couch(x,9.8,estate?1.55:2.65,1,burgundy);table(x,8.65,estate?1.1:1.55,.74)}
   // Ping pong and pool on west flank; leave a wide north/south central aisle.
   rug(-6.8,5.9,5.5,4.2,emerald);
   box(-6.8,.76,5.9,2.74,.12,1.53,blue,true);box(-6.8,.925,5.9,.025,.17,1.56,ivory);

@@ -2248,6 +2248,7 @@ function streetFrame(dt,time){
   var pd=navigator.getGamepads&&navigator.getGamepads()[0];
   if(pd&&!inVR()){var ax=pd.axes;if(Math.abs(ax[0])>0.18)s+=ax[0];if(Math.abs(ax[1])>0.18)f-=ax[1];if(Math.abs(ax[2]||0)>0.18)turn+=ax[2];}
   street.update(dt,time,{f:f,s:s,turn:turn,up:up});
+  $('sBack').textContent=street.inLounge()?'‹ Cul-de-sac':'‹ Library';if(street.inLounge())$('sJump').hidden=true;else if(street.wasInLounge)$('sJump').hidden=false;street.wasInLounge=street.inLounge();
   var lab=inVR()?'':street.label();$('sAsk').hidden=!lab;if(lab)$('sAsk').textContent=lab;
   renderer.render(street.scene,camera);
 }
@@ -2276,7 +2277,7 @@ function initStreet(){
   g.fillStyle='#e3b341';g.fillRect(222,370,14,70);g.fillRect(276,370,14,70);
   var door=new THREE.Mesh(new THREE.PlaneGeometry(2.2,2.75),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)}));
   door.position.set(0,1.38,10.9);door.rotation.y=Math.PI;door.userData={kind:'spot',fn:function(){swapPlace(true);}};scene.add(door);pickables.push(door);
-  $('sJump').onclick=function(){street.jump();};$('sAsk').onclick=function(){street.act();};$('sBack').onclick=function(){swapPlace(false);};
+  $('sJump').onclick=function(){street.jump();};$('sAsk').onclick=function(){street.act();};$('sBack').onclick=function(){if(street.inLounge())street.exitLounge();else swapPlace(false);};
   window.addEventListener('keydown',function(e){if(street.on&&e.code==='Space'){e.preventDefault();street.jump();}if(street.on&&e.code==='KeyE')street.act();});
 }
 
