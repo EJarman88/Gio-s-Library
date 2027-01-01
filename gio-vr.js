@@ -165,7 +165,7 @@
     tex.minFilter=THREE.LinearFilter;
     var mesh=new THREE.Mesh(new THREE.PlaneGeometry(1.48,1.2),new THREE.MeshBasicMaterial({map:tex,depthTest:false,transparent:false,side:THREE.DoubleSide}));
     mesh.renderOrder=1000;mesh.visible=false;rig.add(mesh);
-    var reading=null,items=[],hits=[],page=0,key='',title='',subtitle='';
+    var wordView=null,reading=null,items=[],hits=[],page=0,key='',title='',subtitle='';
     function draw(){
       c.fillStyle='#182e35';c.fillRect(0,0,960,780);c.strokeStyle='#daba7e';c.lineWidth=6;c.strokeRect(12,12,936,756);
       c.fillStyle='#f9eac9';c.font='bold 42px Georgia';c.fillText(title.slice(0,40),42,68,875);
@@ -174,7 +174,23 @@
       function button(x,y,w,h,label,fn){c.fillStyle='#375b60';c.fillRect(x,y,w,h);c.strokeStyle='#8ea9a8';c.lineWidth=2;c.strokeRect(x,y,w,h);c.font='bold 30px sans-serif';c.fillStyle='#fff8e5';c.fillText(label.slice(0,75),x+17,y+h/2+11,w-32);hits.push({x:x,y:y,w:w,h:h,fn:fn});}
       if(reading){
         c.font='36px Georgia';c.fillStyle='#fff2d8';
-        reading.lines.forEach((line,i)=>c.fillText(line,48,170+47*i,864));
+        if(wordView&&window.GioBookWords){
+          var def=GioBookWords.find(wordView);c.font='bold 40px Georgia';c.fillText(wordView,48,190,864);c.font='32px Georgia';
+          var msg=def?def.meaning:'Gio does not have a definition yet. Listen or ask a grown-up.';
+          var row='',yy=255;msg.split(' ').forEach(function(w){var n=row?row+' '+w:w;if(c.measureText(n).width>830&&row){c.fillText(row,48,yy);yy+=46;row=w}else row=n});if(row)c.fillText(row,48,yy);
+          button(48,490,380,80,'Hear word',function(){GioBookWords.say(wordView)});
+          button(480,490,380,80,'Back to book',function(){wordView=null;draw()});
+          tex.needsUpdate=true;return;
+        }
+        reading.lines.forEach(function(line,i){
+          var y=170+47*i;c.fillText(line,48,y,864);
+          if(!window.GioBookWords||!c.measureText)return;
+          var scale=Math.min(1,864/Math.max(1,c.measureText(line).width));
+          for(var m of line.matchAll(/[A-Za-z'’]+(?:-[A-Za-z'’]+)*/g)){
+            let word=GioBookWords.norm(m[0]),x=48+c.measureText(line.slice(0,m.index)).width*scale,w=c.measureText(m[0]).width*scale;
+            if(word)hits.push({x:x,y:y-34,w:w,h:42,fn:function(){wordView=word;draw()}});
+          }
+        });
         if(reading.back)button(42,666,260,72,'‹ Back',reading.back);
         button(350,666,260,72,'Close',reading.close);
         if(reading.next)button(658,666,260,72,'Next ›',reading.next);
@@ -193,7 +209,7 @@
       p.add(new THREE.Vector3(-Math.sin(e.y)*1.65,-.06,-Math.cos(e.y)*1.65));rig.updateWorldMatrix(true,false);rig.worldToLocal(p);
       mesh.position.copy(p);mesh.rotation.set(0,e.y-rig.rotation.y,0);mesh.updateMatrixWorld(true);
     }
-    return {mesh:mesh,show:function(k,t,s,list,content){reading=content;if(k===key&&mesh.visible)return;var was=mesh.visible;key=k;title=t;subtitle=s;items=list;page=0;mesh.visible=true;if(!was)place();draw();},hide:function(){mesh.visible=false;key='';},recenter:place,hit:function(ray){if(!mesh.visible)return false;var h=ray.intersectObject(mesh)[0];if(!h||!h.uv)return false;var x=h.uv.x*960,y=(1-h.uv.y)*780;var b=hits.find(function(a){return x>=a.x&&x<=a.x+a.w&&y>=a.y&&y<=a.y+a.h;});if(b)b.fn();return true;}};
+    return {mesh:mesh,show:function(k,t,s,list,content){reading=content;if(k===key&&mesh.visible)return;wordView=null;var was=mesh.visible;key=k;title=t;subtitle=s;items=list;page=0;mesh.visible=true;if(!was)place();draw();},hide:function(){mesh.visible=false;key='';wordView=null;},recenter:place,hit:function(ray){if(!mesh.visible)return false;var h=ray.intersectObject(mesh)[0];if(!h||!h.uv)return false;var x=h.uv.x*960,y=(1-h.uv.y)*780;var b=hits.find(function(a){return x>=a.x&&x<=a.x+a.w&&y>=a.y&&y<=a.y+a.h;});if(b)b.fn();return true;}};
   }
   window.GioVR={mark,pages,controllers,listen,pace:pace,movement:movement,panel:panel};
 })();
