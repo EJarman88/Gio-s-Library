@@ -1,5 +1,13 @@
 # Gio’s World development checkpoint
 
+## Motion practice and three-second gestures
+
+- Social reactions now expire after three seconds locally and on remote avatars even when presence is stale. Continuous motion must settle before rearming; the Adventure Gio fallback waves once on approach rather than indefinitely. Gio’s loaded social animation clips are capped at three seconds. Added opt-in motion invitations for high-five, fist bump and handshake (not physical mutual contact).
+- House/backyard: grip and move tools at marked practice stations for watering, sweeping, mopping, raking, planting, folding a towel and washing a dish; drawer opens/closes, ball uses release velocity and bounded bounce. Practice is session-local, never awards allowance. Desktop click-to-practice remains available.
+- Bank: virtual practice card grip/slot interaction, withdrawing dispenses optional practice slips to collect (the existing wallet receives credit once; collection does not duplicate credit). Actual checking accounts, cash payout ledger, bill counting and signing remain pending.
+- Library: free-hand grip-and-sweep page turn in XR reader, local Study Hall controller whiteboard and raised-hand practice. No group book club synchronization, host queue or shared whiteboard yet. The lounge remains its existing browser bar/games; physical games and karaoke microphone need the full XR lounge.
+- Local Node syntax checks, synthetic motion, simulated house chores, controller/ATM/ball paths and street movement pass. Physical headset, live multiplayer and visual testing remain pending; no Worker changes.
+
 ## Quest controller motion emotes
 
 - Added headset-relative tracked-controller waving, no-contact clapping and two-hand cheering in the cul-de-sac, house and backyard. Gestures are suppressed during thumbstick movement, button/grip use, object handling, rides, menus or lost tracking. Children should not strike controllers together. Local feedback and existing authenticated street presence are used; remote avatars now animate clapping and clear expired emotes. The B-button wave and desktop buttons remain available; Gio's Motion gestures menu provides manual emotes and a device-local on/off switch.
