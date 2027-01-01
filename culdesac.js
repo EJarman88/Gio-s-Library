@@ -314,6 +314,21 @@ where=out;out.background=new THREE.Color(0x9ed3f0);
 var ast0=ast;
 var door=[-17.8,8.9],armed=false,soon=[[17.8,8.9,'The Bank lobby opens soon'],[ast0.x,ast0.z,'Point at the ATM and pull the trigger']],lastSoon=-1;
 var outSign=note('Walk here for the Library',560,90,34);outSign.material.depthTest=true;outSign.position.set(-18.6,3,9.3);outSign.rotation.y=Math.atan2(18.6,-9.3);outSign.scale.setScalar(2.4);outSign.visible=true;out.add(outSign);
+const doors=[outSign];
+outSign.userData.enter=ctx.onLibrary;
+outSign.set('Select to enter the library');
+for(const [parent,z,enter] of [[L,3.22,ctx.onLibrary],[H,3.15,ctx.onHouse]]){
+  const doorTarget=add(parent,box(1.95,2.88,.09),new THREE.MeshBasicMaterial({visible:false}),0,1.45,z);
+  doorTarget.userData.enter=enter;doors.push(doorTarget);
+}
+function travel(){
+  options('Explore with Gio','Tilt either stick to move. Left is faster.',[
+    {label:'Enter the library',fn:ctx.onLibrary},
+    {label:'Black Authors Wing',fn:ctx.onWing},
+    {label:'Visit the house',fn:ctx.onHouse},
+    {label:'Hedge maze',fn:ctx.onMaze}
+  ]);
+}
 var prompt=note('A: jump',600,96,36);prompt.position.set(0,-.36,-1.35);msg.position.set(0,.22,-1.35);
 var ray=new THREE.Raycaster(),rm=new THREE.Matrix4(),lines=[],controls={},atmPanel=GioVR.panel(rig,R3,camera),atmOpen=false,atmBalance=100,atmWallet=0;
 try{var saved=JSON.parse(localStorage.getItem('gioPracticeATM')||'null');if(saved&&Number.isInteger(saved.balance)&&Number.isInteger(saved.wallet)&&saved.balance>=0&&saved.wallet>=0&&saved.balance+saved.wallet===100){atmBalance=saved.balance;atmWallet=saved.wallet;}}catch(e){}
@@ -323,8 +338,8 @@ function atmChoose(action){var before=atmBalance;if(action==='withdraw'&&atmBala
 function drawATM(){var c=sc.getContext('2d');c.fillStyle='#06305c';c.fillRect(0,0,256,192);c.textAlign='center';c.fillStyle='#ffd978';c.font='bold 19px sans-serif';c.fillText('GIO PRACTICE ATM',128,25);c.fillStyle='#fff';c.font='16px sans-serif';c.fillText('Bank: '+atmBalance+'  Wallet: '+atmWallet,128,49);[['Withdraw 10',65],['Deposit 10',104],['Reset practice',143]].forEach(function(a){c.fillStyle='#325979';c.fillRect(12,a[1],232,33);c.fillStyle='#fff';c.fillText(a[0],128,a[1]+22);});am.material.map.needsUpdate=true;}
 function showATM(){atmOpen=true;atmPanel.show('atm:'+atmBalance+':'+atmWallet,'Gio Bank · Practice','Pretend coins only • Bank: '+atmBalance+' • Wallet: '+atmWallet,[{label:'Withdraw 10 coins',fn:function(){atmChoose('withdraw');}},{label:'Deposit 10 coins',fn:function(){atmChoose('deposit');}},{label:'Reset practice balance',fn:function(){atmChoose('reset');}},{label:'Close ATM',fn:function(){atmOpen=false;atmPanel.hide();}}]);}
 drawATM();
-function hitObject(ctrl){if(inMaze)return false;out.updateMatrixWorld(true);if(atmPanel.hit(ray)||atmOpen)return true;var pals=Object.keys(others).map(function(k){return others[k].g});if(pals.length&&ray.intersectObjects(pals,true).length){doEmote('wave');return true}if(currentGuide&&Math.hypot(me.x-guidePos.x,me.z-guidePos.z)<3.8&&ray.intersectObject(currentGuide.userData.target).length){guide();return true}
-var list=[am].concat(home.targets,tiles);var h=ray.intersectObjects(list,false)[0];if(!h||h.distance>8)return false;if(h.object.userData.station){if(h.distance>3)return false;h.object.userData.station();return true}if(h.object.userData.read){openRead();return true}if(h.object===am){if(R3.xr.isPresenting){showATM();return true;}var yy=(1-h.uv.y)*192;if(yy>=65&&yy<98)atmChoose('withdraw');else if(yy>=104&&yy<137)atmChoose('deposit');else if(yy>=143&&yy<176)atmChoose('reset');toast('Practice bank: '+atmBalance+' coins · wallet: '+atmWallet);return true;}if(home.pick(h.object,ctrl)){toast('Garden ball');return true;}flip(h.object);return true;}
+function hitObject(ctrl){if(inMaze)return false;out.updateMatrixWorld(true);if(atmPanel.hit(ray))return true;if(atmOpen){atmPanel.recenter();return true;}var pals=Object.keys(others).map(function(k){return others[k].g});if(pals.length&&ray.intersectObjects(pals,true).length){doEmote('wave');return true}if(currentGuide&&Math.hypot(me.x-guidePos.x,me.z-guidePos.z)<3.8&&ray.intersectObject(currentGuide.userData.target).length){guide();return true}
+var list=[am].concat(doors,home.targets,tiles);var h=ray.intersectObjects(list,false)[0];if(!h||h.distance>8)return false;if(h.object.userData.enter){h.object.userData.enter();return true}if(h.object.userData.station){if(h.distance>3)return false;h.object.userData.station();return true}if(h.object.userData.read){openRead();return true}if(h.object===am){if(R3.xr.isPresenting){showATM();return true;}var yy=(1-h.uv.y)*192;if(yy>=65&&yy<98)atmChoose('withdraw');else if(yy>=104&&yy<137)atmChoose('deposit');else if(yy>=143&&yy<176)atmChoose('reset');toast('Practice bank: '+atmBalance+' coins · wallet: '+atmWallet);return true;}if(home.pick(h.object,ctrl)){toast('Garden ball');return true;}flip(h.object);return true;}
 
 function hitTile(){out.updateMatrixWorld();var h=ray.intersectObjects(tiles)[0];if(h&&h.distance<9){flip(h.object);return true}return false}
 var ask=null;
@@ -348,7 +363,7 @@ function openRead(){
  add_('button','Close',chip+';margin-top:14px').onclick=closeRead;
  document.body.appendChild(readBox)}
 [0,1].forEach(function(n){var c=R3.xr.getController(n);rig.add(c);var ln=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3(0,0,-3)]),new THREE.LineBasicMaterial({color:0xffd978}));ln.visible=false;c.add(ln);lines.push(ln);
- c.addEventListener('selectstart',function(){if(!api.on)return;rm.extractRotation(c.matrixWorld);ray.ray.origin.setFromMatrixPosition(c.matrixWorld);ray.ray.direction.set(0,0,-1).applyMatrix4(rm);if(!hitObject(c))act()});c.addEventListener('squeezestart',function(){if(!api.on)return;rm.extractRotation(c.matrixWorld);ray.ray.origin.setFromMatrixPosition(c.matrixWorld);ray.ray.direction.set(0,0,-1).applyMatrix4(rm);hitObject(c);});c.addEventListener('squeezeend',function(){if(api.on)home.release(c);});});
+ GioVR.listen(c,'selectstart',function(){if(!api.on)return;rm.extractRotation(c.matrixWorld);ray.ray.origin.setFromMatrixPosition(c.matrixWorld);ray.ray.direction.set(0,0,-1).applyMatrix4(rm);if(!hitObject(c)){if(ask)act();else if(!mode&&!inMaze)travel()}});GioVR.listen(c,'squeezestart',function(){if(!api.on)return;rm.extractRotation(c.matrixWorld);ray.ray.origin.setFromMatrixPosition(c.matrixWorld);ray.ray.direction.set(0,0,-1).applyMatrix4(rm);hitObject(c);});GioVR.listen(c,'squeezeend',function(){if(api.on)home.release(c);});});
 /* household members see each other outside: position only, no chat or voice */
 var room=null,others={},sent='',nextSend=0,SHIRTS=[0xe76f51,0x2a9d8f,0x6b3f86,0x2f5f8a,0xe6a23c,0xb2425b];
 function joinRoom(){var A=window.GioAuth;if(room||!A||A.mode!=='live'||!A.token)return;var me_=A.card||A.user;if(!me_||me_.role==='guest')return;room=A.connectRoom('street')}
@@ -393,23 +408,23 @@ var api={on:false,scene:out,me:me,
  }else if(house){
    me.x=0;me.z=-19.84;me.yaw=-(headTurn||0);toast('Welcome to Gio’s house');
  }else toast('Welcome to the cul-de-sac')},
- leave:function(){api.on=false;inMaze=false;api.scene=out;ask=null;prompt.visible=false;msg.visible=false;leaveRoom();closeRead();[0,1].forEach(function(i){home.release(R3.xr.getController(i));});reset();camera.remove(prompt);camera.remove(msg);lines.forEach(function(l){l.visible=false})},
+ leave:function(){api.on=false;inMaze=false;api.scene=out;ask=null;prompt.visible=false;msg.visible=false;leaveRoom();closeRead();[0,1].forEach(function(i){home.release(R3.xr.getController(i));});reset();camera.remove(prompt);camera.remove(msg);lines.forEach(function(l){l.visible=false;if(l.userData.cursor)l.userData.cursor.visible=false})},
  jump:function(){jump()},act:act,
  look:function(dx,dy){me.yaw+=dx*.005;me.pitch=Math.max(-.6,Math.min(.6,me.pitch+dy*.003))},
  tap:function(x,y){ray.setFromCamera({x:x/innerWidth*2-1,y:1-y/innerHeight*2},camera);hitObject(null)},
  label:function(){return ask?ask.label:''},
  riding:function(){return mode?mode.type:null},
  update:function(dt,time,inp){
-  clockNow=time;var f=inp.f,s=inp.s,turn=inp.turn,up=inp.up,vr=R3.xr.isPresenting,head=me.yaw,vrSpeed=0;
+  clockNow=time;var f=inp.f,s=inp.s,turn=inp.turn,up=inp.up,vr=R3.xr.isPresenting,head=me.yaw,vrSpeed=0,vrSide=0;
   var p=!vr&&navigator.getGamepads&&navigator.getGamepads()[0];if(p){var A=p.buttons[0]&&p.buttons[0].pressed;if(A&&!gpA)act();gpA=A;var J=p.buttons[2]&&p.buttons[2].pressed;if(J&&!gpJ)jump();gpJ=J}
-  if(vr){var ses=R3.xr.getSession(),loc=GioVR.movement(ses,controls,dt,1);f=loc.speed/2.6;s=0;turn=0;up=0;vrSpeed=loc.speed;me.yaw+=loc.snap;
+  if(vr){var ses=R3.xr.getSession(),loc=GioVR.movement(ses,controls,dt,1);f=loc.speed/2.6;s=0;turn=0;up=0;vrSpeed=loc.speed;vrSide=loc.side;me.yaw+=loc.snap;
    q.setFromRotationMatrix(R3.xr.getCamera(camera).matrixWorld);head=eu.setFromQuaternion(q).y+loc.snap;
-   if(atmOpen){me.yaw-=loc.snap;vrSpeed=0;f=0;controls.speed=0;}}
+   if(atmOpen){me.yaw-=loc.snap;vrSpeed=vrSide=0;f=0;controls.speed=controls.side=0;}}
   if(readBox){turn=up=0;}
   me.yaw-=turn*2*dt;if(!vr)head=me.yaw;if(mode&&mode.type==='top')mode.side=s;me.pitch=Math.max(-.6,Math.min(.6,me.pitch+up*1.2*dt));
   if(readBox){f=s=0;}
   if(!mode){if(vy||h){h+=vy*dt;vy-=11*dt;if(h<=0){h=0;vy=0}}
-   var len=Math.max(1,Math.hypot(f,s)),sp=6*dt/len,sx=Math.sin(head),cz=Math.cos(head),dx=vr?-sx*vrSpeed*dt:(-sx*f+cz*s)*sp,dz=vr?-cz*vrSpeed*dt:(-cz*f-sx*s)*sp;
+   var len=Math.max(1,Math.hypot(f,s)),sp=6*dt/len,sx=Math.sin(head),cz=Math.cos(head),dx=vr?(-sx*vrSpeed+cz*vrSide)*dt:(-sx*f+cz*s)*sp,dz=vr?(-cz*vrSpeed-sx*vrSide)*dt:(-cz*f-sx*s)*sp;
    [[me.x+dx,me.z],[null,me.z+dz]].forEach(function(w){var x=w[0]===null?me.x:w[0],z=w[1];
     if(inMaze?!GioEstate.blocked(x,z):(Math.hypot(x,z)<36||(Math.abs(x)<6.5&&z>-39&&z<-21))&&!home.blocked(x,z)&&!solid.some(function(c){return Math.hypot(x-c[0],z-c[1])<c[2]+.4})){me.x=x;me.z=z}})}
   if(!inMaze)tick.forEach(function(fn){fn(time,dt)});
@@ -433,6 +448,19 @@ var api={on:false,scene:out,me:me,
   joinRoom();friends(time,dt);
   if(vr&&room){var src=R3.xr.getSession().inputSources,bNow=false;for(var si=0;si<src.length;si++){var gp=src[si].gamepad;if(gp&&gp.buttons[5]&&gp.buttons[5].pressed)bNow=true}if(bNow&&!bWas)doEmote('wave');bWas=bNow}
   ask=atmOpen||readBox?null:asking();
+  if(vr)lines.forEach(line=>{
+    const c=line.parent;
+    if(!c.visible)return;
+    c.updateWorldMatrix(true,false);
+    ray.ray.origin.setFromMatrixPosition(c.matrixWorld);
+    ray.ray.direction.set(0,0,-1).transformDirection(c.matrixWorld);
+    const target=atmOpen?[atmPanel.mesh]:[am,currentGuide.userData.target].concat(doors,home.targets,tiles);
+    const hit=ray.intersectObjects(target,false)[0];
+    const active=hit&&hit.distance<=(hit.object.userData.station?3:8);
+    line.scale.z=active?hit.distance/3:1;
+    GioVR.mark(line,active?hit:null);
+    line.material.color.setHex(active?0x54ffdc:0xffd978);
+  });
   prompt.visible=vr&&!!(ask||mode);if(ask)prompt.set('Trigger: '+ask.label);else if(mode)prompt.set('A: jump off');
   if(clockNow>msgUntil)msg.visible=false;
   var near=-1;soon.forEach(function(d,i){if(!mode&&Math.hypot(me.x-d[0],me.z-d[1])<1.6)near=i});if(near>=0&&near!==lastSoon)toast(soon[near][2]);lastSoon=near;

@@ -199,6 +199,7 @@ body.walk .foot .cta{position:fixed;left:14px;bottom:calc(env(safe-area-inset-bo
     <button class="pill" data-act="shelves">All shelves</button>
   </div>
   <nav class="views" id="views" aria-label="Where to look">
+    <button data-act="wing">Black Authors Wing</button>
     <button data-act="house">Gio’s house</button>
     <button data-act="maze">Hedge maze</button>
     <button data-act="outside">Go outside</button>
@@ -251,6 +252,8 @@ body.walk .foot .cta{position:fixed;left:14px;bottom:calc(env(safe-area-inset-bo
 <script src="culdesac.js"></script>
 <script src="gio-words.js"></script>
 <script src="books.js"></script>
+<script src="voices.js"></script>
+<script src="wing.js"></script>
 <script>
 (function(){
 'use strict';
@@ -414,7 +417,33 @@ function booksFor0(c,age,level,topic){
 /* ================= THREE: SETUP ================= */
 var canvas=$('c');
 var renderer,scene,camera,webgl=true;
-var pickables=[],caseObjs={};
+var pickables=[],caseObjs={},volumes=[];
+function displayVolume(parent,b,x,y,z,angle,height){
+  const m=new THREE.Mesh(new THREE.BoxGeometry(height*.71,height,.085),new THREE.MeshBasicMaterial({map:coverTex(b)}));
+  m.position.set(x,y,z);m.rotation.y=angle;
+  m.userData={kind:'volume',volume:b};
+  parent.add(m);pickables.push(m);volumes.push(m);
+}
+function takeVolume(book,index,grip){
+  HELD=book;bookHand=index;BK={tab:'cover',back:false,sp:0,pred:{}};
+  updateHeld();hideBubble();
+  if(inVR()){
+    vrHeldDismissed=grip?book:null;
+    vrTextMenu();
+  }else openBook();
+}
+function browseVoices(){
+  const choices=VOICES.map((b,i)=>'<button class="chip" data-act="voice" data-i="'+i+'">'+esc(b.author)+' · '+esc(b.t)+'</button>');
+  openModal(mhead('Black Authors Wing','Meet the writers')+
+    '<p class="q">Choose a poem or an author portrait.</p><div class="chipset">'+choices.join('')+'</div>');
+}
+function goWing(){
+  if(!webgl)return;
+  if(walk.sit)standUp();
+  if(lvl===1){goFloor(2,{wing:true});return;}
+  closeModal();closeSheet();setView('walk');walk.auto=null;
+  walk.x=0;walk.z=-7;walk.yaw=0;walk.pitch=0;
+}
 var gio=null,professorRoot=null;
 try{
   renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:true,powerPreference:'high-performance'});
@@ -549,6 +578,14 @@ if(webgl){
     scene.add(g);pickables.push(hit);caseObjs[def.id]={g:g,hit:hit,mat:hm};
   }
   CASES.forEach(makeCase);
+  // Face-out editions sit in front of the broad category targets.
+  const originals=['The Missing Muffin','Case of the Silent Clock','The Lighthouse Letters'];
+  for(const id of ['c3','f2']){
+    originals.forEach((t,i)=>displayVolume(caseObjs[id].g,
+      {t,a:'Gio original',age:7,lv:'Average',mins:BOOKS[t].mins,call:'FIC GIO',rd:true},(i-1)*.57,1.42,.29,0,.43));
+  }
+  VOICES.slice(0,4).forEach((b,i)=>displayVolume(caseObjs.d8.g,b,(i%2-.5)*.52,i<2?1.42:1.94,.29,0,.43));
+
   bookMesh.count=bookN;bookMesh.instanceMatrix.needsUpdate=true;if(bookMesh.instanceColor)bookMesh.instanceColor.needsUpdate=true;
 
   /* ---------- desk ---------- */
@@ -724,7 +761,7 @@ if(webgl){
     [[-5,-2],[-5,2],[0,-3],[0,3],[5,-2],[5,2]].forEach(function(p){var q=new THREE.Mesh(new THREE.BoxGeometry(1.6,0.05,0.7),new THREE.MeshBasicMaterial({color:0xfff6d8}));q.position.set(p[0],H2-0.03,p[1]);f2.add(q);});
     [[0,2.9,0,0xffe2b0,0.22,10],[-5.1,2.9,0,0xdff1ff,0.25,8],[5.1,2.9,0,0xb59cff,0.4,8]].forEach(function(l){var pt=new THREE.PointLight(l[3],l[4],l[5]);pt.position.set(l[0],l[1],l[2]);f2.add(pt);});
     /* outer walls */
-    pl(5.8,H2,sage,-5.1,H2/2,-6,0);pl(4.4,H2,cream,0,H2/2,-6,0);pl(5.8,H2,violet,5.1,H2/2,-6,0);
+    pl(5.8,H2,sage,-5.1,H2/2,-6,0);buildVoicesWing(f2,pickables,displayVolume,canvasTex,browseVoices);pl(5.8,H2,violet,5.1,H2/2,-6,0);
     pl(5.8,H2,sage,-5.1,H2/2,6,Math.PI);pl(4.4,H2,cream,0,H2/2,6,Math.PI);pl(5.8,H2,violet,5.1,H2/2,6,Math.PI);
     pl(12,H2,sage,-8,H2/2,0,Math.PI/2);pl(12,H2,violet,8,H2/2,0,-Math.PI/2);
     /* interior walls with doorways */
@@ -779,9 +816,13 @@ if(webgl){
       ctx.fillStyle='#ffd27a';rrect(ctx,w/2-190,350,380,84,20);ctx.fill();ctx.fillStyle='#24382f';ctx.font='800 44px "Bricolage Grotesque", Trebuchet MS, sans-serif';ctx.fillText('Tap to play',w/2,393);
       ctx.fillStyle='rgba(255,255,255,.85)';ctx.font='700 70px Figtree, sans-serif';ctx.fillText('?',110,400);ctx.fillText('A B C',w-150,400);
     });fonts.push(chalkTex);
-    bx(3.9,2.1,0.08,wdD,0,1.85,-5.93);
-    var cb=pl(3.7,1.85,new THREE.MeshBasicMaterial({map:chalkTex}),0,1.85,-5.885,0);cb.userData={kind:'spot',fn:function(){openChalk();}};pickables.push(cb);
-    bx(3.9,0.07,0.16,wdL,0,0.9,-5.86);[-1.2,-0.2,0.9].forEach(function(x){bx(0.12,0.025,0.025,new THREE.MeshBasicMaterial({color:0xffffff}),x,0.95,-5.86);});
+    // The chalkboard faces into the new wing beside the opening.
+    bx(3.5,2.1,.08,wdD,4,1.85,-6.16);
+    var cb=pl(3.34,1.85,new THREE.MeshBasicMaterial({map:chalkTex}),4,1.85,-6.21,Math.PI);
+    cb.userData={kind:'spot',fn:function(){openChalk();}};pickables.push(cb);
+    bx(3.5,.07,.16,wdL,4,.9,-6.24);
+    const entrance=GioEstate.plaque(scene,'Black Authors','UPSTAIRS   •   VISIT THE WING',-2.85,2.08,10.85,Math.PI);
+    entrance.userData={kind:'spot',fn:goWing};pickables.push(entrance);
 
     /* stairwell at the front of the hallway */
     var well=new THREE.Mesh(new THREE.PlaneGeometry(2.2,1.0),new THREE.MeshBasicMaterial({color:0x120d0a}));well.rotation.x=-Math.PI/2;well.position.set(0,0.014,5.45);f2.add(well);
@@ -1291,7 +1332,12 @@ function rd(t){t._draw(t._ctx,t._w,t._h);t.needsUpdate=true;}
 function zn(x){return x<-2.2?-1:(x>2.2?1:0);}
 var BAGS=[[4.3,1.7],[5.6,1.5],[6.1,3.0],[4.4,3.5],[5.4,4.1]];
 function blocked2(x,z){
-  if(x<-7.4||x>6.6||z<-5.4)return true;
+  if(z< -5.4){
+    if(z< -15.55||Math.abs(x)>4.79)return true;
+    if(Math.hypot(x,z+13.9)<1.58)return true;
+    return z> -6.55&&Math.abs(x)>1.53;
+  }
+  if(x<-7.4||x>6.6)return true;
   if(z>4.7&&!(Math.abs(x)<1.0&&z<5.7))return true;
   var ax=Math.abs(x);
   if(ax>1.9&&ax<2.5&&Math.abs(z)>0.95)return true;
@@ -1306,10 +1352,11 @@ function autoWalk(pts,yaw){if(view!=='walk')setView('walk');
 function rise(){if(lvl===1&&walk.z>5.0&&walk.z<=5.85&&Math.abs(walk.x)>2.9)return clamp((Math.abs(walk.x)-2.9)/4.32,0,1)*3.24;if(lvl===2&&walk.z>4.8)return -clamp((walk.z-4.8)/0.75,0,1)*1.3;return 0;}
 var SP1=[{x:2.5,z:4.3,r:1.6,label:'Walk up the stairs',fn:function(){autoWalk([{x:3.0,z:5.45},{x:6.7,z:5.45}],-Math.PI/2);}},{x:-2.5,z:4.3,r:1.6,label:'Walk up the stairs',fn:function(){autoWalk([{x:-3.0,z:5.45},{x:-6.7,z:5.45}],Math.PI/2);}}];
 var SP2=[
+ {x:0,z:-11.55,r:1.85,label:'Meet the writers',fn:browseVoices},
  {x:0,z:3.9,r:1.5,label:'Walk down the stairs',fn:function(){autoWalk([{x:0,z:5.6}],0);}},
  {x:-1.0,z:-3.4,r:1.7,label:'Open the Wall of Fame',fn:function(){openFame();}},
  {x:1.0,z:-3.4,r:1.7,label:'Open the 100% Quiz wall',fn:function(){openQuiz();}},
- {x:0,z:-4.6,r:1.7,label:'Try the chalkboard',fn:function(){openChalk();}},
+ {x:4,z:-7.2,r:1.4,label:'Try the chalkboard',fn:function(){openChalk();}},
  {x:-5.6,z:-3.2,r:1.5,label:'Open Homework Helper',fn:function(){openHomework();}},
  {x:-5.6,z:2.9,r:1.5,label:'Open Book Helper',fn:function(){openBookHelper();}}
 ];
@@ -1326,12 +1373,12 @@ function goFloor(n,opt){
     setView(n===2?'walk':((opt&&opt.view)||'walk'),0);
     walk.auto=null;walk.near2=null;if(walk.near)setNear(null);$('prompt').hidden=true;
     var st=opt&&opt.stairs;
-    if(n===2){walk.x=0;walk.z=st?4.3:3.4;walk.yaw=0;walk.pitch=-0.03;}
+    if(n===2){walk.x=0;walk.z=opt&&opt.wing?-7:st?4.3:3.4;walk.yaw=0;walk.pitch=-0.03;}
     else if(st){walk.x=6.2;walk.z=5.45;walk.yaw=Math.PI/2;walk.pitch=-0.12;}
     else{walk.x=0.7;walk.z=4.0;walk.yaw=0;walk.pitch=-0.03;}
     var t=viewTarget();cam.x=t.x;cam.y=t.y;cam.z=t.z;cam.yaw=t.yaw;cam.pitch=t.pitch;cam.fov=t.fov;
     $('floorbtn').textContent=n===2?'Back downstairs':'Upstairs: study hall & games';
-    if(n===2)toast('Second floor: hallway walls, study hall and game room.');
+    if(n===2)toast(opt&&opt.wing?'Pick a cover or open the collection ahead.':'Black Authors Wing straight ahead • Study left • Games right');
     setTimeout(function(){f.classList.remove('on');goBusy=false;},60);
   },380);
 }
@@ -1454,6 +1501,7 @@ function bkInfo(b){
   return {pages:pages,paras:pages*4,chapters:Math.max(1,Math.round(pages/12)),words:pages*180,pro:(hue(b.t)%3===0)};
 }
 function updateHeld(){
+  volumes.forEach(m=>m.visible=!HELD||m.userData.volume.t!==HELD.t);
   var h=$('held');
   if(!HELD){h.hidden=true;return;}
   h.hidden=false;h.innerHTML='<span>Carrying:</span> <b>'+esc(HELD.t)+'</b>'+(lvl===2&&!walk.sit?'<button data-act="sitnear">Sit down</button>':'')+'<button data-act="putback">Put back</button>';
@@ -1463,9 +1511,9 @@ function coverTex(b){
   var g=c.createLinearGradient(0,0,0,360);g.addColorStop(0,'hsl('+hh+' 45% 40%)');g.addColorStop(1,'hsl('+((hh+30)%360)+' 45% 26%)');c.fillStyle=g;c.fillRect(0,0,256,360);
   c.strokeStyle='rgba(255,255,255,.55)';c.lineWidth=4;c.strokeRect(14,14,228,332);
   c.fillStyle='#fff';c.textAlign='center';c.font='800 30px "Bricolage Grotesque", Trebuchet MS, sans-serif';
-  var words=b.t.split(' '),lines=[],ln='';words.forEach(function(w){var t=ln?ln+' '+w:w;if(c.measureText(t).width>200){lines.push(ln);ln=w;}else ln=t;});lines.push(ln);
-  lines.slice(0,5).forEach(function(l,i){c.fillText(l,128,110+i*38);});
-  c.font='600 20px Figtree, sans-serif';c.fillStyle='rgba(255,255,255,.9)';c.fillText(b.a.length>28?'':b.a,128,320);
+  var words=b.t.split(' '),lines=[],ln='';words.forEach(function(w){var t=ln?ln+' '+w:w;if(ln&&c.measureText(t).width>200){lines.push(ln);ln=w;}else ln=t;});lines.push(ln);
+  lines.slice(0,5).forEach(function(l,i){c.fillText(l,128,110+i*38,219);});
+  c.font='600 20px Figtree, sans-serif';c.fillStyle='rgba(255,255,255,.9)';c.fillText(b.author||b.a,128,320,216);
   var t=new THREE.CanvasTexture(cv);return t;
 }
 function showTableBook(st){
@@ -1680,7 +1728,7 @@ var ray=webgl?new THREE.Raycaster():null,ndc=webgl?new THREE.Vector2():null,hove
 function pick(cx,cy){
   if(!webgl)return null;
   ndc.set((cx/innerWidth)*2-1,-(cy/innerHeight)*2+1);ray.setFromCamera(ndc,camera);
-  var h=ray.intersectObjects(pickables,false);return h.length?h[0].object:null;
+  var h=ray.intersectObjects(pickables,false).find(n=>n.object.visible);return h?h.object:null;
 }
 function setHover(o){
   if(o===hovered)return;
@@ -1719,6 +1767,7 @@ if(webgl){
 function handlePick(o){
   if(!o)return;
   var k=o.userData.kind;
+  if(k==='volume'){takeVolume(o.userData.volume,0,false);return;}
   if(k==='gio'){
     gio.play('talk');
     if(inVR()&&!chal.on){guideMenu=true;vrTextMenu();return;}
@@ -1792,7 +1841,7 @@ function renderSheet(){
     h+='<p class="q">'+(bs.length?bs.length+' book'+(bs.length>1?'s':'')+' for you':'Nothing here yet')+'</p>';
     if(bs.length){
       h+='<div class="books">'+bs.map(function(b,bi){var hh=hue(b.t);return '<div class="book"><div class="cover" style="background:hsl('+hh+' 42% 36%)">'+esc(b.t.replace(/^(The|A|An|My|Amazing|Look|Inside|Aesop|Grimm)\W+/i,'').charAt(0).toUpperCase())+'</div><div><h3>'+esc(b.t)+'</h3><div class="by">'+esc(b.a)+'</div><div class="meta"><span class="call">'+esc(b.call)+'</span><span>'+b.lv+'</span><span>~'+b.mins+' min</span><span>'+esc(b.src)+'</span>'+(b.rd?'<span class="chip rdy">Readable now</span>':'')+'</div><button class="btn good" data-act="grab" data-i="'+bi+'">Take this book</button></div></div>';}).join('')+'</div>';
-      h+='<p class="note">Preview titles show how a shelf will feel. Real books and quizzes are added in the next build.</p>';
+      h+='<p class="note">Pick a book marked Readable now to read the full text.</p>';
     }else{
       var alt=LEVELS.filter(function(L){return L.k!==S.level;}).map(function(L){return '<button class="btn alt" data-act="level" data-v="'+L.k+'">Try '+L.k+'</button>';}).join(' ');
       h+='<div class="empty">No '+esc(String(S.level||'').toLowerCase())+' books here for age '+(S.age>=15?'15+':S.age)+' yet. Try another level or pick a different genre.<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">'+alt+'</div></div>';
@@ -1882,6 +1931,8 @@ document.addEventListener('click',function(e){
   else if(a==='next')nextRound();
   else if(a==='tour')tour(parseInt(t.getAttribute('data-d'),10));
   else if(a==='opennear'){if(walk.near)openCase(walk.near);else if(walk.near2)walk.near2.fn();}
+  else if(a==='voice'){closeModal();takeVolume(VOICES[Number(t.dataset.i)],0,false);}
+  else if(a==='wing')goWing();
   else if(a==='house'){if(lvl===1)swapPlace(true,false,true);else toast('Go downstairs first.');}
   else if(a==='maze'){if(lvl===1)swapPlace(true,true);else toast('Go downstairs first.');}
   else if(a==='outside'){if(lvl===2){toast('Go downstairs first.');return;}swapPlace(true);}
@@ -1909,22 +1960,31 @@ document.addEventListener('click',function(e){
 $('modal').addEventListener('click',function(e){if(e.target===this)closeModal();});
 
 /* ================= VR (headset) ================= */
-var guideMenu=false,vrRig=null,vrTurned=false,vrHead=null,vrFwd=null,vrLoc={},vrMenu=null,vrHeldDismissed=null,vrBookMeshes=[],vrHeldRef=null,vrLines=[];
+var vrPages=null,vrPage=0,pollHands,bookHand=0,guideMenu=false,vrRig=null,vrTurned=false,vrHead=null,vrFwd=null,vrLoc={},vrMenu=null,vrHeldDismissed=null,vrBookMeshes=[],vrHeldRef=null,vrLines=[];
 function inVR(){return !!(webgl&&renderer.xr.isPresenting);}
 function vrWalk(dt){
   var head=renderer.xr.getCamera(camera),modal=vrMenu&&vrMenu.mesh.visible;
   var loc=GioVR.movement(renderer.xr.getSession(),vrLoc,dt,lvl===1&&walk.z>4.8&&walk.z<=5.85&&Math.abs(walk.x)>2.6?.55:1);
-  if(modal||goBusy){vrLoc.speed=0;loc.speed=0;loc.snap=0;}
+  if(modal||goBusy){vrLoc.speed=vrLoc.side=0;loc.speed=loc.side=0;loc.snap=0;}
   if(loc.snap){vrHead.setFromMatrixPosition(head.matrixWorld);var ang=loc.snap,dx=walk.x-vrHead.x,dz=walk.z-vrHead.z,c=Math.cos(ang),n=Math.sin(ang),nx=vrHead.x+dx*c+dz*n,nz=vrHead.z-dx*n+dz*c;if(!blocked(nx,nz)){walk.x=nx;walk.z=nz;}walk.yaw+=ang;}
-  if(loc.speed&&!goBusy){var e=head.matrixWorld.elements;vrFwd.set(-e[8],0,-e[10]);if(vrFwd.lengthSq()>.001){vrFwd.normalize();if(loc.snap)vrFwd.applyAxisAngle(new THREE.Vector3(0,1,0),loc.snap);move(vrFwd.x*loc.speed*dt,vrFwd.z*loc.speed*dt);}}
+  if((loc.speed||loc.side)&&!goBusy){var e=head.matrixWorld.elements;vrFwd.set(-e[8],0,-e[10]);if(vrFwd.lengthSq()>.001){vrFwd.normalize();if(loc.snap)vrFwd.applyAxisAngle(new THREE.Vector3(0,1,0),loc.snap);move((vrFwd.x*loc.speed-vrFwd.z*loc.side)*dt,(vrFwd.z*loc.speed+vrFwd.x*loc.side)*dt);}}
   if(!goBusy){if(lvl===1&&walk.z>5.0&&walk.z<5.85&&Math.abs(walk.x)>6.5)goFloor(2,{stairs:1});else if(lvl===2&&walk.z>5.45&&Math.abs(walk.x)<1.1)goFloor(1,{stairs:1});}
   vrRig.position.set(walk.x,(lvl===2?F2.Y:0)+rise(),walk.z);vrRig.rotation.y=walk.yaw;
 }
 function vrTextMenu(){
   if(!vrMenu)return;
+  if(vrPages&&HELD){
+    const pages=vrPages;
+    vrMenu.show('page:'+HELD.t+':'+vrPage,HELD.t,(HELD.author||HELD.a)+'   •   '+(vrPage+1)+' / '+pages.length,[],{
+      lines:pages[vrPage],back:vrPage?()=>vrPage--:null,
+      next:vrPage+1<pages.length?()=>vrPage++:null,close:()=>{vrPages=null}
+    });
+    return;
+  }
   if(guideMenu){
     function choose(fn){return function(){guideMenu=false;vrMenu.hide();if(fn)fn();}}
-    vrMenu.show('ask-gio','Ask Gio','A curious mind is always welcome here.',[
+    vrMenu.show('ask-gio','Ask Gio','Grip a cover to carry it. Trigger to read. Grip again to return.',[
+      {label:'Black Authors Wing',fn:choose(goWing)},
       {label:'Choose a shelf',fn:choose(openShelves)},
       {label:'Visit the house',fn:choose(()=>swapPlace(true,false,true))},
       {label:'Explore the hedge maze',fn:choose(()=>swapPlace(true,true))},
@@ -1936,39 +1996,87 @@ function vrTextMenu(){
   if(root){var list=Array.from(root.querySelectorAll('button:not([disabled])')).filter(function(b){return !b.hidden&&b.getAttribute('data-act');}).map(function(b){var label=b.textContent.trim().replace(/\s+/g,' ');if(b.getAttribute('data-act')==='grab'){var h=b.closest('.book');if(h)label='Take: '+h.querySelector('h3').textContent;}if(label==='×')label='Close';return {label:label||'Select',fn:function(){b.click();}};});var heading=root.querySelector('h2,h3,.q');var question=root.querySelector('.q');list.push({label:'Close menu',fn:function(){closeSheet();closeModal();if(!rd.hidden)closeReader();vrMenu.hide();}});
     vrMenu.show(root.id+root.innerHTML,heading?heading.textContent:'Library',question?question.textContent:'Point and pull the trigger',list);return;
   }
-  if(HELD&&vrHeldDismissed!==HELD){vrMenu.show('held:'+HELD.t,'You picked up a book',HELD.t,[{label:BOOKS[HELD.t]?'Read in Reading Realms':'Preview unavailable in VR',fn:function(){if(BOOKS[HELD.t])enterReadingRealm();}},{label:'Put book back',fn:function(){HELD=null;updateHeld();vrMenu.hide();}},{label:'Keep walking with book',fn:function(){vrHeldDismissed=HELD;vrMenu.hide();}}]);return;}
+  if(HELD&&vrHeldDismissed!==HELD){
+    const actions=[];
+    if(BOOKS[HELD.t])actions.push(
+      {label:'Read here in VR',fn:()=>{vrPage=0;vrPages=GioVR.pages(BOOKS[HELD.t])}},
+      {label:'Reading Realms (leaves VR)',fn:enterReadingRealm});
+    actions.push({label:'Put book back',fn:()=>{HELD=null;updateHeld();vrMenu.hide()}},
+      {label:'Carry book',fn:()=>{vrHeldDismissed=HELD;vrMenu.hide()}});
+    vrMenu.show('held:'+HELD.t,HELD.t,BOOKS[HELD.t]?HELD.author||HELD.a:'Preview only • full text unavailable',actions);return;
+  }
   vrMenu.hide();
 }
 function vrTarget(){
-  return ray.intersectObjects(pickables,false).find(function(hit){
+  const hits=ray.intersectObjects(pickables,false).filter(function(hit){
     if(hit.distance>12)return false;
     for(let p=hit.object;p;p=p.parent)if(!p.visible)return false;
     return true;
   });
+  // A browsing visitor can stand in front of the only clickable area of a shelf.
+  const first=hits[0];
+  if(first?.object.userData.kind==='npc'){
+    const shelf=hits.find(h=>h.distance<first.distance+1.8&&['case','volume'].includes(h.object.userData.kind));
+    if(shelf)return shelf;
+  }
+  return first;
+}
+function nearbyVolume(point){
+  const temp=new THREE.Vector3();
+  return volumes.find(m=>{
+    if(!m.visible)return false;
+    m.worldToLocal(temp.copy(point));
+    const size=m.geometry.parameters;
+    return Math.abs(temp.x)<size.width/2+.04&&Math.abs(temp.y)<size.height/2+.04&&Math.abs(temp.z)<.22;
+  });
 }
 function aimLibrary(line){
   line.visible=true;
+  line.parent.updateWorldMatrix(true,false);
   const matrix=line.parent.matrixWorld;
   ray.ray.origin.setFromMatrixPosition(matrix);
   ray.ray.direction.set(0,0,-1).transformDirection(matrix);
   const h=vrMenu.mesh.visible?ray.intersectObject(vrMenu.mesh)[0]:vrTarget();
   line.scale.z=h?h.distance/7:1;
+  GioVR.mark(line,h);
   line.material.color.setHex(h?0xffd174:0x9eeecf);
 }
-function vrPick(ctrl){
-  if(!inVR()||street.on)return;
+function vrPick(ctrl,grip,index){
+  if(!inVR()||street.on||goBusy||streetBusy)return;
   scene.updateMatrixWorld(true);var rot=new THREE.Matrix4().extractRotation(ctrl.matrixWorld);ray.ray.origin.setFromMatrixPosition(ctrl.matrixWorld);ray.ray.direction.set(0,0,-1).applyMatrix4(rot);
-  if(vrMenu.hit(ray))return;
-  if(vrMenu.mesh.visible)return;
+  if(grip&&HELD&&bookHand===index&&!S.case&&!guideMenu){
+    vrPages=null;HELD=null;updateHeld();vrMenu.hide();return;
+  }
+  if(vrMenu.mesh.visible){
+    const before=HELD;
+    const hit=vrMenu.hit(ray);
+    if(!hit)vrMenu.recenter();
+    else if(HELD&&HELD!==before)bookHand=index;
+    return;
+  }
+  if(grip){
+    const touched=nearbyVolume(ray.ray.origin);
+    if(touched){takeVolume(touched.userData.volume,index,true);return;}
+  }
   var h=vrTarget();
-  if(!h){if(HELD){vrHeldDismissed=null;vrTextMenu();}return;}
+  if(!grip&&HELD&&index===bookHand&&vrHeldDismissed===HELD){
+    vrHeldDismissed=null;vrTextMenu();return;
+  }
+  if(h&&h.object.userData.kind==='volume'){
+    takeVolume(h.object.userData.volume,index,grip);return;
+  }
+  if(!h){if(HELD)vrHeldDismissed=null;else if(!grip)guideMenu=true;vrTextMenu();return;}
   var o=h.object,k=o.userData.kind;if(k==='case'){openCase(o.userData.def);vrTextMenu();return;}
   if(k==='spot'&&o.userData.fn){if(lvl===1&&Math.abs(o.position.x)>3&&o.position.z>5&&o.position.z<6){goFloor(2,{stairs:1});return;}if(lvl===2&&o.position.z>5.8&&Math.abs(o.position.x)<1){goFloor(1,{stairs:1});return;}}
   handlePick(o);vrTextMenu();
 }
 function vrCarry(){
-  if(vrHeldRef!==HELD){vrHeldRef=HELD;vrHeldDismissed=null;vrBookMeshes.forEach(function(m){m.visible=!!HELD;if(HELD){if(m.material.map)m.material.map.dispose();m.material.map=coverTex(HELD);m.material.needsUpdate=true;}});}
-  vrBookMeshes.forEach(function(m){m.visible=!!HELD&&!street.on;});
+  if(vrHeldRef!==HELD){vrHeldRef=HELD;if(vrHeldDismissed!==HELD)vrHeldDismissed=null;vrBookMeshes.forEach(function(m){m.visible=!!HELD;if(HELD){if(m.material.map)m.material.map.dispose();m.material.map=coverTex(HELD);m.material.needsUpdate=true;}});}
+  vrBookMeshes.forEach(function(m,i){
+    const dir=renderer.xr.getSession()?.inputSources[i]?.handedness==='left'?-1:1;
+    m.position.set(dir*.085,-.07,-.18);m.rotation.y=-dir*.3;
+    m.visible=!!HELD&&!street.on&&i===bookHand;
+  });
 }
 function initVR(){
   renderer.xr.enabled=true;vrHead=new THREE.Vector3();vrFwd=new THREE.Vector3();
@@ -1984,7 +2092,7 @@ function initVR(){
         walk.auto=null;if(walk.near)setNear(null);$('prompt').hidden=true;camera.clearViewOffset();
         camera.position.set(0,0,0);camera.rotation.set(0,0,0);b.hidden=true;
         session.addEventListener('end',function(){
-          b.hidden=false;guideMenu=false;vrLoc={};if(vrMenu)vrMenu.hide();vrLines.forEach(function(l){l.visible=false;});vrBookMeshes.forEach(function(m){m.visible=false;});vrRig.position.set(0,0,0);vrRig.rotation.y=0;walk.pitch=-0.03;
+          b.hidden=false;guideMenu=false;vrPages=null;vrLoc={};if(vrMenu)vrMenu.hide();vrLines.forEach(function(l){l.visible=false;if(l.userData.cursor)l.userData.cursor.visible=false;});vrBookMeshes.forEach(function(m){m.visible=false;});vrRig.position.set(0,0,0);vrRig.rotation.y=0;walk.pitch=-0.03;
           var v=viewTarget();cam.x=v.x;cam.y=v.y;cam.z=v.z;cam.yaw=v.yaw;cam.pitch=v.pitch;cam.fov=camera.fov=v.fov;cam.offX=cam.offY=0;resize();
         });
         renderer.xr.setSession(session);
@@ -2004,7 +2112,7 @@ function initVR(){
 /* ================= THE CUL-DE-SAC ================= */
 var street=null,sdrag=null,doorArmed=true,streetBusy=false;
 function enterReadingRealm(){var destination='realms/fireside/'+(HELD&&BOOKS[HELD.t]?'?book='+encodeURIComponent(HELD.t):'');var session=renderer.xr.getSession();if(session){session.end().then(function(){location.href=destination;}).catch(function(){toast('Exit VR first, then open Reading Realms.');});}else location.href=destination;}
-function swapPlace(out,maze,house){
+function swapPlace(out,maze,house,wing){
   if(!street||streetBusy)return;streetBusy=true;
   var fd=$('fade');fd.classList.add('on');
   setTimeout(function(){
@@ -2017,7 +2125,10 @@ function swapPlace(out,maze,house){
       street.enter(turned,maze,house);
     }else{
       street.leave();scene.add(vrRig);vrRig.position.set(0,0,0);vrRig.rotation.y=0;
-      lvl=1;walk.x=0;walk.z=9.25;walk.yaw=-turned;walk.pitch=-0.03;doorArmed=false;camera.far=60;
+      lvl=wing?2:1;
+      document.body.classList.toggle('f2',!!wing);
+      $('floorbtn').textContent=wing?'Back downstairs':'Upstairs: study hall & games';
+      walk.x=0;walk.z=wing?-7:9.25;walk.yaw=-turned;walk.pitch=-0.03;doorArmed=false;camera.far=60;
       var t=viewTarget();cam.x=t.x;cam.y=t.y;cam.z=t.z;cam.yaw=t.yaw;cam.pitch=t.pitch;cam.fov=camera.fov=t.fov;resize();
     }
     document.body.classList.toggle('outside',out);$('sBack').hidden=$('sJump').hidden=!out;$('sAsk').hidden=true;$('sJump').hidden=!out||!!maze;
@@ -2041,7 +2152,8 @@ function streetFrame(dt,time){
 }
 function initStreet(){
   if(!window.initGioStreet)return;
-  street=window.initGioStreet({renderer:renderer,camera:camera,rig:vrRig,onLibrary:function(){swapPlace(false);},onMaze:function(){swapPlace(true,true);},onHouse:function(){swapPlace(true,false,true);}});
+  pollHands=GioVR.controllers(renderer);
+  street=window.initGioStreet({renderer:renderer,camera:camera,rig:vrRig,onLibrary:function(){swapPlace(false);},onWing:()=>swapPlace(false,false,false,true),onMaze:function(){swapPlace(true,true);},onHouse:function(){swapPlace(true,false,true);}});
   if(!street)return;
   const homeSign=GioEstate.plaque(scene,'Gio’s House','FAMILY   •   STUDY   •   GARDEN',4.88,1.68,6.18,0);
   homeSign.userData={kind:'spot',fn:()=>swapPlace(true,false,true)};pickables.push(homeSign);
@@ -2050,9 +2162,9 @@ function initStreet(){
   var realmSign=new THREE.Mesh(new THREE.PlaneGeometry(2.6,.87),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(rc),side:THREE.DoubleSide}));realmSign.position.set(2.85,2.08,10.85);realmSign.rotation.y=Math.PI;realmSign.userData={kind:'spot',fn:enterReadingRealm};scene.add(realmSign);pickables.push(realmSign);
   [0,1].forEach(function(i){var ctrl=renderer.xr.getController(i);
     var line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0),new THREE.Vector3(0,0,-7)]),new THREE.LineBasicMaterial({color:0x9eeecf,transparent:true,opacity:.65}));line.visible=false;ctrl.add(line);vrLines.push(line);
-    var grip=new THREE.Mesh(new THREE.BoxGeometry(.07,.07,.14),new THREE.MeshStandardMaterial({color:0x38464b}));grip.position.z=.035;ctrl.add(grip);
-    var book=new THREE.Mesh(new THREE.BoxGeometry(.18,.25,.025),new THREE.MeshLambertMaterial({color:0xffffff}));book.position.set(.095,-.05,-.16);book.rotation.y=-.24;book.visible=false;ctrl.add(book);if(i===1)vrBookMeshes.push(book);
-    ctrl.addEventListener('selectstart',function(){vrPick(ctrl);});ctrl.addEventListener('squeezestart',function(){vrPick(ctrl);});
+    var book=new THREE.Mesh(new THREE.BoxGeometry(.18,.25,.025),new THREE.MeshLambertMaterial({color:0xffffff}));book.position.set(.095,-.05,-.16);book.rotation.y=-.24;book.visible=false;ctrl.add(book);vrBookMeshes.push(book);
+    GioVR.listen(ctrl,'selectstart',()=>vrPick(ctrl,false,i));
+    GioVR.listen(ctrl,'squeezestart',()=>vrPick(ctrl,true,i));
   });
   /* glass front doors, at the front of the hallway */
   var c=document.createElement('canvas');c.width=512;c.height=640;var g=c.getContext('2d');
@@ -2070,7 +2182,8 @@ var last=performance.now();
 function frame(now){
   var dt=Math.min((now-last)/1000,0.1);last=now;
   if(!webgl)return;
-  if(street&&street.on){if(vrMenu)vrMenu.hide();vrLines.forEach(function(l){l.visible=false;});vrBookMeshes.forEach(function(m){m.visible=false;});streetFrame(dt,now/1000);return;}
+  if(inVR()&&pollHands)pollHands();
+  if(street&&street.on){if(vrMenu)vrMenu.hide();vrLines.forEach(function(l){l.visible=false;if(l.userData.cursor)l.userData.cursor.visible=false;});vrBookMeshes.forEach(function(m){m.visible=false;});streetFrame(dt,now/1000);return;}
   if(street&&!streetBusy)atDoor();
   if(inVR()){vrLines.forEach(aimLibrary);vrCarry();vrTextMenu();vrWalk(dt);animateGio(dt,now/1000);updateNpcs(dt);}
   else{updateWalk(dt);updateCamera(dt);animateGio(dt,now/1000);updateNpcs(dt);updatePeek(dt);placeBubble();placeNpcBubble();}
@@ -2081,8 +2194,9 @@ if(webgl){
   var t0=viewTarget();cam.x=t0.x;cam.y=t0.y;cam.z=t0.z;cam.yaw=t0.yaw;cam.pitch=t0.pitch;cam.fov=t0.fov;camera.fov=t0.fov;
   canvas.style.cursor='grab';
   initVR();initStreet();GioActor.load();renderer.setAnimationLoop(frame);
-  if(!/start=library/.test(location.search))swapPlace(true,false,/start=house/.test(location.search)); // arrive on the cul-de-sac
-  setTimeout(function(){say('Hi, I\u2019m Gio! In VR, look where you want to go. Right stick walks, left stick runs, and trigger selects a shelf. Stairs lead up to the study hall.',7500);},700);
+  if(new URLSearchParams(location.search).get('start')==='wing')goWing();
+  else if(!/start=library/.test(location.search))swapPlace(true,false,/start=house/.test(location.search)); // arrive on the cul-de-sac
+  setTimeout(function(){if(lvl===2)return;say('Hi, I\u2019m Gio! In VR, look where you want to go. Tilt either stick to move. Left is faster. Trigger opens a shelf. Grip a facing cover to take it, trigger to read, grip again to return.',7500);},700);
   if(document.fonts&&document.fonts.load){
     Promise.all([document.fonts.load('800 40px "Bricolage Grotesque"'),document.fonts.load('700 30px "Figtree"')]).then(function(){fonts.forEach(redraw);}).catch(function(){});
   }

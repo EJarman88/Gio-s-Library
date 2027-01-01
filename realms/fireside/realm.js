@@ -90,13 +90,14 @@ function init(){
  const flipGeo=new THREE.PlaneGeometry(.525,.68,32,4);flipGeo.translate(.2625,0,0);turnLeaf=mesh(flipGeo,new THREE.MeshBasicMaterial({map:turnLeafTex,side:THREE.DoubleSide}),book,0,0,.021);turnLeaf.visible=false;
  book.visible=false;drawVRBook();
  const ray=new THREE.Raycaster(),rot=new THREE.Matrix4(),lineMat=new THREE.LineBasicMaterial({color:0xf9d38a});
- for(let i=0;i<2;i++){let c=renderer.xr.getController(i);rig.add(c);let line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0),new THREE.Vector3(0,0,-3)]),lineMat);c.add(line);c.addEventListener('select',()=>{if(!vrMode)return;rot.identity().extractRotation(c.matrixWorld);ray.ray.origin.setFromMatrixPosition(c.matrixWorld);ray.ray.direction.set(0,0,-1).applyMatrix4(rot);const hits=ray.intersectObject(bookSurface);if(hits.length){const x=hits[0].uv.x,y=1-hits[0].uv.y;if(y>.82){if(x<.23)turn(-1);else if(x>.74)turn(1);else if(x>.41&&x<.59)toggleSound();}else if(y<.13&&x>.81){renderer.xr.getSession()?.end();}else if(y<.09&&x<.43){cycleScene();}}});}
+ const pollHands=GioVR.controllers(renderer);
+ for(let i=0;i<2;i++){let c=renderer.xr.getController(i);rig.add(c);let line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0),new THREE.Vector3(0,0,-3)]),lineMat);c.add(line);GioVR.listen(c,'selectstart',()=>{if(!vrMode)return;rot.identity().extractRotation(c.matrixWorld);ray.ray.origin.setFromMatrixPosition(c.matrixWorld);ray.ray.direction.set(0,0,-1).applyMatrix4(rot);const hits=ray.intersectObject(bookSurface);if(hits.length){const x=hits[0].uv.x,y=1-hits[0].uv.y;if(y>.82){if(x<.23)turn(-1);else if(x>.74)turn(1);else if(x>.41&&x<.59)toggleSound();}else if(y<.13&&x>.81){renderer.xr.getSession()?.end();}else if(y<.09&&x<.43){cycleScene();}}});}
  // A single draw for suspended motes, outside the reading plane.
  const dots=[];
  for(let i=0;i<90;i++)dots.push(Math.sin(i*4)*5,Math.random()*4,Math.cos(i*4)*5);
  const drift=new THREE.Points(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(dots,3)),new THREE.PointsMaterial({size:.022,transparent:true,opacity:.62,depthWrite:false}));
  world.add(drift);
- clock=new THREE.Clock();renderer.setAnimationLoop(()=>{const dt=Math.min(.05,clock.getDelta());if(!vrMode){camera.rotation.order='YXZ';camera.rotation.set(viewPitch,viewYaw,0);camera.position.x+=(lean-camera.position.x)*.12;camera.fov=fov;camera.updateProjectionMatrix()}if(vrTurn&&turnLeaf)animateVRPage(performance.now());drift.visible=prefs.motion&&['forest','treehouse','space','underwater','mountain'].includes(loadedId);
+ clock=new THREE.Clock();renderer.setAnimationLoop(()=>{if(vrMode)pollHands();const dt=Math.min(.05,clock.getDelta());if(!vrMode){camera.rotation.order='YXZ';camera.rotation.set(viewPitch,viewYaw,0);camera.position.x+=(lean-camera.position.x)*.12;camera.fov=fov;camera.updateProjectionMatrix()}if(vrTurn&&turnLeaf)animateVRPage(performance.now());drift.visible=prefs.motion&&['forest','treehouse','space','underwater','mountain'].includes(loadedId);
  if(drift.visible){
    drift.material.color.setHex(['forest','treehouse'].includes(loadedId)?0xffda75:0xc6edff);
    drift.position.y=.24*Math.sin(performance.now()*.0006);
