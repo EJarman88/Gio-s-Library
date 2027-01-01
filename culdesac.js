@@ -65,6 +65,24 @@ var ast=A.localToWorld(new THREE.Vector3(0,0,1.5)),albl=A.localToWorld(new THREE
 /* library: its own look, brick and arched windows */
 var L=building(-21.6,10.8);add(L,box(8.5,5.4,6),0xa9563a,0,2.7);var lr=add(L,cyl(3.4,3.4,9,3),0x1e6e69,0,6.2);lr.rotation.z=1.571;lr.rotation.x=-1.571;lr.scale.z=.55;
 add(L,box(1.8,2.6,.2),0x1e6e69,0,1.3,3.05);[-2.9,2.9].forEach(function(x){add(L,box(1.5,2,.15),0xffe2a0,x,2.3,3.05);var ar=add(L,cyl(.75,.75,.15,20),0xffe2a0,x,3.3,3.05);ar.rotation.x=1.571});sign(L,"GIO'S LIBRARY",4.4,0,4.4,3.1,0,'#fbf6ea','#1e6e69');
+// Rear garden gate in the library's local coordinates. Leave both sides open.
+L.updateWorldMatrix(true,false);
+const gatePoint=L.localToWorld(new THREE.Vector3(0,0,-7.4));
+for(const side of [-1,1]){
+  add(L,box(.32,2.95,.32),0xb79462,side*1.5,1.48,-8);
+  add(L,ball(.24),0xffdf8c,side*1.5,3.06,-8);
+  add(L,box(3.7,2.2,1),0x32613a,side*3.47,1.1,-8);
+  for(let n=0;n<5;n++){
+    const x=side*(1.86+n*.78);
+    add(L,ball(.59),n%2?0x497b3e:0x3e713f,x,2,-8);
+    const hedge=L.localToWorld(new THREE.Vector3(x,0,-8));
+    solid.push([hedge.x,hedge.z,.59]);
+  }
+}
+add(L,box(3.2,.7,.18),0x174337,0,2.62,-8);
+sign(L,'HEDGE MAZE',2.57,0,2.62,-7.89,0,'#174337','#ffe2a4');
+sign(L,'HEDGE MAZE',2.57,0,2.62,-8.11,Math.PI,'#174337','#ffe2a4');
+for(const side of [-1,1])sign(L,side>0?'MAZE  →':'←  MAZE',2.1,side*4.28,2.1,0,side*Math.PI/2,'#174337','#ffe2a4');
 /* trees, flowers, fence */
 var crowns=[];[[-11,-18],[11,-18],[-22,-5],[22,-5],[-9,21],[9,21],[0,25],[-19,-14],[19,-14],[-24,19],[24,19]].forEach(function(p,i){p=[p[0]*1.28,p[1]*1.28];add(out,cyl(.25,.38,2.2,8),0x6b4c35,p[0],1.1,p[1]);var c=grp(out,p[0],3,p[1]);[[0,.2,0,1.5],[.9,-.3,.3,1],[-.8,-.2,-.3,1.1]].forEach(function(b){add(c,ball(b[3]),i%3?0x4f8f43:0xe59ab0,b[0],b[1],b[2])});crowns.push(c);solid.push([p[0],p[1],.5])});
 for(i=0;i<90;i++){a=i*2.39996;var r=i%3?20.3+(i%5)*.4:21+(i%9)*.8;add(out,ball(.11),[0xf25f5c,0xffd166,0xffffff,0xb388eb][i%4],Math.sin(a)*r,.16,Math.cos(a)*r)}
@@ -152,6 +170,7 @@ function jump(){if(inMaze)return;
 function onTramp(){return where===out&&Math.hypot(me.x-home.trampoline.x,me.z-home.trampoline.z)<home.trampolineRadius}
 /* who can be asked for a turn right here */
 function asking(){if(mode||where!==out)return null;var list=[],near=function(x,z,d){return Math.hypot(me.x-x,me.z-z)<d};
+ if(near(gatePoint.x,gatePoint.z,1.85))list.push({label:'Enter hedge maze',quiet:true,yes:ctx.onMaze});
  [0,1].forEach(function(i){var x=-5.5+[-1.8,0][i];if(swings[i].kid.visible&&near(x,-3.2,.9))list.push({label:'Ask for a turn',yes:function(){lend(swings[i].kid,x-.6,-2.2);getOn('swing',i)}})});
  if(home.readSpots.some(function(p){return near(p.x,p.z,1.15)}))list.push({label:'\ud83d\udcd6 Read here',quiet:true,yes:openRead});
  if(near(-4.25,5,1.2))list.push({label:'Ask for a turn',yes:function(){lend(seatKid,-3.4,5.6);getOn('seesaw')}});
@@ -268,7 +287,7 @@ var api={on:false,scene:out,me:me,
   var p=!vr&&navigator.getGamepads&&navigator.getGamepads()[0];if(p){var A=p.buttons[0]&&p.buttons[0].pressed;if(A&&!gpA)act();gpA=A;var J=p.buttons[2]&&p.buttons[2].pressed;if(J&&!gpJ)jump();gpJ=J}
   if(vr){var ses=R3.xr.getSession(),loc=GioVR.movement(ses,controls,dt,1);f=loc.speed/2.6;s=0;turn=0;up=0;vrSpeed=loc.speed;me.yaw+=loc.snap;
    q.setFromRotationMatrix(R3.xr.getCamera(camera).matrixWorld);head=eu.setFromQuaternion(q).y+loc.snap;
-   if(atmOpen){vrSpeed=0;f=0;controls.speed=0;}}
+   if(atmOpen){me.yaw-=loc.snap;vrSpeed=0;f=0;controls.speed=0;}}
   me.yaw-=turn*2*dt;if(!vr)head=me.yaw;if(mode&&mode.type==='top')mode.side=s;me.pitch=Math.max(-.6,Math.min(.6,me.pitch+up*1.2*dt));
   if(!mode){if(vy||h){h+=vy*dt;vy-=11*dt;if(h<=0){h=0;vy=0}}
    var len=Math.max(1,Math.hypot(f,s)),sp=6*dt/len,sx=Math.sin(head),cz=Math.cos(head),dx=vr?-sx*vrSpeed*dt:(-sx*f+cz*s)*sp,dz=vr?-cz*vrSpeed*dt:(-cz*f-sx*s)*sp;

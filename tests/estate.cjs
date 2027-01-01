@@ -41,3 +41,8 @@ const rig=attachGioRig(slot,{scene:model,animations:['idle','wave'].map(name=>ne
 assert(rig.dress('banker'));assert(!model.getObjectByName('outfit_storyteller').visible);
 rig.play('wave');rig.update(1.1);
 console.log('Controller movement and synthetic rig passed');
+assert.equal(GioVR.pace(.45),.45);
+const slow={};
+for(let i=0;i<150;i++)GioVR.movement({inputSources:[{handedness:'right',gamepad:{axes:[0,-1]}}]},slow,1/72,1);
+assert(Math.abs(slow.speed-.45*1.35)<.01);
+assert.equal(GioVR.pace(-1),.45);

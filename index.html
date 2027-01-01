@@ -1044,6 +1044,10 @@ function blocked(x,z){
 }
 function clearLine(ax,az,bx,bz){for(var i=1;i<=28;i++){var u=i/28;if(blocked(ax+(bx-ax)*u,az+(bz-az)*u))return false;}return true;}
 function planPath(px,pz,t){
+  if(lvl===1&&pz>5.85&&t.z<4.8){
+    const entry=pz>6.32?[{x:0,z:pz}]:[];
+    return entry.concat([{x:0,z:5.45},{x:0,z:3.5}],planPath(0,3.5,t));
+  }
   if(clearLine(px,pz,t.x,t.z))return [{x:t.x,z:t.z}];
   var best=null,bl=1e9;
   [-2.85,2.85].forEach(function(lx){
@@ -1290,7 +1294,9 @@ function blocked2(x,z){
   for(var i=0;i<BAGS.length;i++){var dx=x-BAGS[i][0],dz=z-BAGS[i][1];if(dx*dx+dz*dz<0.3)return true;}
   return false;
 }
-function autoWalk(pts,yaw){if(view!=='walk')setView('walk');walk.auto={pts:pts,yaw:yaw};}
+function autoWalk(pts,yaw){if(view!=='walk')setView('walk');
+  if(lvl===1&&walk.z>5.85&&pts[0].z===5.45)pts=[{x:0,z:walk.z},{x:0,z:5.45}].concat(pts);
+  walk.auto={pts:pts,yaw:yaw};}
 function rise(){if(lvl===1&&walk.z>5.0&&walk.z<=5.85&&Math.abs(walk.x)>2.9)return clamp((Math.abs(walk.x)-2.9)/4.32,0,1)*3.24;if(lvl===2&&walk.z>4.8)return -clamp((walk.z-4.8)/0.75,0,1)*1.3;return 0;}
 var SP1=[{x:2.5,z:4.3,r:1.6,label:'Walk up the stairs',fn:function(){autoWalk([{x:3.0,z:5.45},{x:6.7,z:5.45}],-Math.PI/2);}},{x:-2.5,z:4.3,r:1.6,label:'Walk up the stairs',fn:function(){autoWalk([{x:-3.0,z:5.45},{x:-6.7,z:5.45}],Math.PI/2);}}];
 var SP2=[
@@ -1962,6 +1968,13 @@ function initVR(){
       }).catch(function(){toast('VR could not start. Try again.');});
     };
     document.body.appendChild(b);
+    const pace=document.createElement('select');
+    pace.setAttribute('aria-label','VR movement speed');
+    pace.style.cssText='position:fixed;bottom:74px;left:50%;transform:translateX(-50%);z-index:60;background:#173f38;color:white;border:1px solid #dbb876;border-radius:18px;padding:7px';
+    for(const [label,value] of [['VR · Standard',1],['VR · Gentle',.65],['VR · Slow',.45]])pace.add(new Option(label,value));
+    pace.value=String(GioVR.pace());
+    pace.onchange=()=>GioVR.pace(Number(pace.value));
+    document.body.appendChild(pace);
   }).catch(function(){});
 }
 
@@ -1977,6 +1990,7 @@ function swapPlace(out,maze){
     if(out){
       closeSheet();closeModal();if(chal.on)quitChallenge();hideBubble();if(walk.sit)standUp();setView('walk');walk.auto=null;if(walk.near)setNear(null);walk.near2=null;$('prompt').hidden=true;
       camera.clearViewOffset();camera.far=200;camera.fov=portrait()?70:58;camera.updateProjectionMatrix();
+      if(street.on)street.leave();
       street.enter(turned,maze);
     }else{
       street.leave();scene.add(vrRig);vrRig.position.set(0,0,0);vrRig.rotation.y=0;
@@ -2004,7 +2018,7 @@ function streetFrame(dt,time){
 }
 function initStreet(){
   if(!window.initGioStreet)return;
-  street=window.initGioStreet({renderer:renderer,camera:camera,rig:vrRig,onLibrary:function(){swapPlace(false);}});
+  street=window.initGioStreet({renderer:renderer,camera:camera,rig:vrRig,onLibrary:function(){swapPlace(false);},onMaze:function(){swapPlace(true,true);}});
   if(!street)return;
   /* Reading realm sign: accessible using desktop clicks or a controller ray. */
   var rc=document.createElement('canvas');rc.width=768;rc.height=256;var rg=rc.getContext('2d');rg.fillStyle='#412d20';rg.fillRect(0,0,768,256);rg.strokeStyle='#d8b37b';rg.lineWidth=6;rg.strokeRect(15,15,738,226);rg.fillStyle='#f9e7bf';rg.textAlign='center';rg.font='bold 57px Georgia';rg.fillText('Reading Realms',384,112);rg.font='32px Georgia';rg.fillText('Choose your reading world',384,170);

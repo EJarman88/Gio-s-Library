@@ -42,8 +42,17 @@ window.GioEstate = (function(){
    panel.position.set(x,y,z);panel.rotation.y=angle;parent.add(panel);return panel;
  }
  function maze(){
-   const scene=new THREE.Scene(),walls=[],flowers=[],trees=[];
+   const scene=new THREE.Scene(),walls=[],flowers=[],trees=[],foliage=[],edges=[];
    scene.background=new THREE.Color(0xffebc3);scene.fog=new THREE.Fog(0xffebc3,9,37);
+   const dome=new THREE.SphereGeometry(65,32,16),colors=[];
+   for(let i=0;i<dome.attributes.position.count;i++){
+     const elevation=Math.max(0,dome.attributes.position.getY(i)/65);
+     const tone=new THREE.Color(0xffebc3).lerp(new THREE.Color(0x669dc1),Math.sqrt(elevation));
+     colors.push(tone.r,tone.g,tone.b);
+   }
+   dome.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+   const sky=new THREE.Mesh(dome,new THREE.MeshBasicMaterial({side:THREE.BackSide,vertexColors:true,fog:false}));
+   sky.position.set(18,0,18);scene.add(sky);
    scene.add(new THREE.HemisphereLight(0xfff8df,0x857651,.94));
    const sun=new THREE.DirectionalLight(0xffe3af,.68);sun.position.set(7,9,4);scene.add(sun);
    function tile(leaf){
@@ -66,13 +75,21 @@ window.GioEstate = (function(){
      if(!wall)return;
      const x=i*step,z=j*step,h=2.32+random()*.13;
      walls.push([x,h/2,z,step,h,step]);
+     for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){
+       if(cells[j+b]?.[i+a]===0)edges.push([x+1.4*a,.006,z+1.4*b,a?.2:step,.012,b?.2:step]);
+     }
      for(let k=0;k<12;k++){
+       if(cells[j+[0,0,1,-1][k%4]]?.[i+[-1,1,0,0][k%4]]!==0)continue;
        const side=k%4,dx=side<2?(side?1.31:-1.31):random()*2-1,dz=side>=2?(side===2?1.31:-1.31):random()*2-1;
-       flowers.push([x+dx,.16+random()*.42,z+dz,.085,.07,.085,[0xffcb88,0xfaa89a,0xffefda][k%3]]);
+       const height=.18+random()*.27;
+       foliage.push([x+dx,height*.44,z+dz,.19,height*.61,.19,k%2?0x639449:0x427438]);
+       flowers.push([x+dx,height,z+dz,.085,.07,.085,[0xffcb88,0xfaa89a,0xffefda][k%3]]);
      }
      if((!i||!j||i===N-1||j===N-1)&&random()<.62)trees.push([x,2.6,z,.93,1+random()*3,.93,random()<.5?0x356244:0x254e40]);
    }));
    batch(scene,cube,tile(true),walls);
+   batch(scene,cube,new THREE.MeshLambertMaterial({color:0x90744a}),edges);
+   batch(scene,round,new THREE.MeshLambertMaterial(),foliage);
    batch(scene,new THREE.IcosahedronGeometry(.98,0),new THREE.MeshLambertMaterial(),flowers);
    batch(scene,round,new THREE.MeshLambertMaterial(),trees);
    plaque(scene,'The Laurel Maze','ENTRANCE   •   Find the golden gate',step,1.52,finish*step+1.28,Math.PI);

@@ -1,5 +1,14 @@
 /* Shared Quest locomotion and world-space controller menu. */
 (function(){
+  let scale=1;
+  function pace(value){
+    if([1,.65,.45].includes(value)){
+      scale=value;
+      try{localStorage.setItem('gioVRPace',String(value))}catch(_){}
+    }
+    return scale;
+  }
+  try{const saved=Number(localStorage.getItem('gioVRPace'));if([1,.65,.45].includes(saved))scale=saved}catch(_){}
   function movement(session, state, dt, speedScale){
     var right=0,left=0,turn=0;
     Array.from(session?session.inputSources:[]).forEach(function(src){
@@ -9,7 +18,7 @@
       if(src.handedness==='right'){right=-dead(y);turn=x||0;}
       if(src.handedness==='left')left=-dead(y);
     });
-    var target=(left?left*2.6:right*1.35)*(speedScale||1);
+    var target=(left?left*2.6:right*1.35)*(speedScale||1)*scale;
     // Ease acceleration but stop promptly when released. No artificial head rotation.
     state.speed=(state.speed||0)+(target-(state.speed||0))*(1-Math.exp(-dt*(target?7:16)));
     if(Math.abs(state.speed)<.015)state.speed=0;
@@ -45,5 +54,5 @@
     }
     return {mesh:mesh,show:function(k,t,s,list){if(k===key&&mesh.visible)return;var was=mesh.visible;key=k;title=t;subtitle=s;items=list;page=0;mesh.visible=true;if(!was)place();draw();},hide:function(){mesh.visible=false;key='';},recenter:place,hit:function(ray){if(!mesh.visible)return false;var h=ray.intersectObject(mesh)[0];if(!h||!h.uv)return false;var x=h.uv.x*960,y=(1-h.uv.y)*780;var b=hits.find(function(a){return x>=a.x&&x<=a.x+a.w&&y>=a.y&&y<=a.y+a.h;});if(b)b.fn();return true;}};
   }
-  window.GioVR={movement:movement,panel:panel};
+  window.GioVR={pace:pace,movement:movement,panel:panel};
 })();
