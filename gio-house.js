@@ -137,6 +137,8 @@ window.buildGioHouse=function(H,out,add,grp,box,cyl,ball,M,sign,tick){
       bx(.29,.76,1.52,new THREE.MeshBasicMaterial({map:art}),x,1.91,z);
     }
   }
+  // Gio keeps a portrait at the family-room entrance, away from walkways.
+  if(window.GioFamilyFrames)GioFamilyFrames.mount(THREE,H,'manager',[-3.84,1.92,-1.94],Math.PI/2,.77,.98);
   // East suite. Leave a straight, furniture-free route to the washroom.
   bx(1.96,.38,1.74,oak,6,.29,-1.9);block(6,-1.9,1.96,1.74);
   bx(2,.92,.13,green,6,.54,-2.72);
