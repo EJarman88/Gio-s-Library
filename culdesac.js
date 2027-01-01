@@ -145,7 +145,7 @@ function getOff(){if(!mode)return;var t=mode.type;
  if(t==='climb'){me.x=-2.3;me.z=-.8}
  h=0;vy=0;mode=null;giveBack()}
 function reset(){if(mode){if(mode.type==='monkey')hang.visible=true;mode=null}giveBack();h=0;vy=0}
-function jump(){
+function jump(){if(inMaze)return;
  if(mode){if(mode.type==='top'){if(!vy&&!h)vy=4.2}else if(mode.type!=='slide'){getOff();vy=3}return}
  if(where===out&&Math.hypot(me.x-5.8,me.z+4.2)<3.3){getOn('ride');return}
  if(!vy&&h===0)vy=onTramp()?6.5:4.2}
@@ -185,11 +185,12 @@ var prompt=note('A: jump',600,96,36);prompt.position.set(0,-.36,-1.35);msg.posit
 var ray=new THREE.Raycaster(),rm=new THREE.Matrix4(),lines=[],controls={},atmPanel=GioVR.panel(rig,R3,camera),atmOpen=false,atmBalance=100,atmWallet=0;
 try{var saved=JSON.parse(localStorage.getItem('gioPracticeATM')||'null');if(saved&&Number.isInteger(saved.balance)&&Number.isInteger(saved.wallet)&&saved.balance>=0&&saved.wallet>=0&&saved.balance+saved.wallet===100){atmBalance=saved.balance;atmWallet=saved.wallet;}}catch(e){}
 function saveATM(){try{localStorage.setItem('gioPracticeATM',JSON.stringify({balance:atmBalance,wallet:atmWallet}));}catch(e){}}
-function atmChoose(action){if(action==='withdraw'&&atmBalance>=10){atmBalance-=10;atmWallet+=10;}else if(action==='deposit'&&atmWallet>=10){atmBalance+=10;atmWallet-=10;}else if(action==='reset'){atmBalance=100;atmWallet=0;}saveATM();drawATM();if(atmOpen&&R3.xr.isPresenting)showATM();}
+function atmChoose(action){var before=atmBalance;if(action==='withdraw'&&atmBalance>=10){atmBalance-=10;atmWallet+=10;}else if(action==='deposit'&&atmWallet>=10){atmBalance+=10;atmWallet-=10;}else if(action==='reset'){atmBalance=100;atmWallet=0;}saveATM();drawATM();
+ if(R3.xr.isPresenting)toast(action==='reset'?'Practice reset':before===atmBalance?'Not enough coins':action==='withdraw'?'10 coins to wallet':'10 coins to bank');if(atmOpen&&R3.xr.isPresenting)showATM();}
 function drawATM(){var c=sc.getContext('2d');c.fillStyle='#06305c';c.fillRect(0,0,256,192);c.textAlign='center';c.fillStyle='#ffd978';c.font='bold 19px sans-serif';c.fillText('GIO PRACTICE ATM',128,25);c.fillStyle='#fff';c.font='16px sans-serif';c.fillText('Bank: '+atmBalance+'  Wallet: '+atmWallet,128,49);[['Withdraw 10',65],['Deposit 10',104],['Reset practice',143]].forEach(function(a){c.fillStyle='#325979';c.fillRect(12,a[1],232,33);c.fillStyle='#fff';c.fillText(a[0],128,a[1]+22);});am.material.map.needsUpdate=true;}
 function showATM(){atmOpen=true;atmPanel.show('atm:'+atmBalance+':'+atmWallet,'Gio Bank · Practice','Pretend coins only • Bank: '+atmBalance+' • Wallet: '+atmWallet,[{label:'Withdraw 10 coins',fn:function(){atmChoose('withdraw');}},{label:'Deposit 10 coins',fn:function(){atmChoose('deposit');}},{label:'Reset practice balance',fn:function(){atmChoose('reset');}},{label:'Close ATM',fn:function(){atmOpen=false;atmPanel.hide();}}]);}
 drawATM();
-function hitObject(ctrl){out.updateMatrixWorld(true);if(atmPanel.hit(ray))return true;var pals=Object.keys(others).map(function(k){return others[k].g});if(pals.length&&ray.intersectObjects(pals,true).length){doEmote('wave');return true}var list=[am].concat(home.targets,tiles);var h=ray.intersectObjects(list,false)[0];if(!h||h.distance>8)return false;if(h.object.userData.read){openRead();return true}if(h.object===am){if(R3.xr.isPresenting){showATM();return true;}var yy=(1-h.uv.y)*192;if(yy>=65&&yy<98)atmChoose('withdraw');else if(yy>=104&&yy<137)atmChoose('deposit');else if(yy>=143&&yy<176)atmChoose('reset');toast('Practice bank: '+atmBalance+' coins · wallet: '+atmWallet);return true;}if(home.pick(h.object,ctrl)){toast('Garden ball');return true;}flip(h.object);return true;}
+function hitObject(ctrl){if(inMaze)return false;out.updateMatrixWorld(true);if(atmPanel.hit(ray)||atmOpen)return true;var pals=Object.keys(others).map(function(k){return others[k].g});if(pals.length&&ray.intersectObjects(pals,true).length){doEmote('wave');return true}var list=[am].concat(home.targets,tiles);var h=ray.intersectObjects(list,false)[0];if(!h||h.distance>8)return false;if(h.object.userData.read){openRead();return true}if(h.object===am){if(R3.xr.isPresenting){showATM();return true;}var yy=(1-h.uv.y)*192;if(yy>=65&&yy<98)atmChoose('withdraw');else if(yy>=104&&yy<137)atmChoose('deposit');else if(yy>=143&&yy<176)atmChoose('reset');toast('Practice bank: '+atmBalance+' coins · wallet: '+atmWallet);return true;}if(home.pick(h.object,ctrl)){toast('Garden ball');return true;}flip(h.object);return true;}
 
 function hitTile(){out.updateMatrixWorld();var h=ray.intersectObjects(tiles)[0];if(h&&h.distance<9){flip(h.object);return true}return false}
 var ask=null;
@@ -243,9 +244,20 @@ function friends(t,dt){
  Object.keys(used).forEach(function(i){if(!onSwing[i])freeSwing(i)});
  Object.keys(others).forEach(function(k){if(!here[k]){out.remove(others[k].g);delete others[k]}})}
 var v=new THREE.Vector3(),goal=new THREE.Vector3(),seen=new THREE.Vector3(),from=new THREE.Vector3(),blend=1,lastKind='',q=new THREE.Quaternion(),eu=new THREE.Euler(0,0,0,'YXZ'),snapped=false,xrJ=false,gpA=false,gpJ=false;
+let mazeScene, inMaze=false, solved=false;
+function resetMaze(turn=0){
+  [me.x,me.z]=GioEstate.spawn;
+  me.yaw=-Math.PI/2-turn;
+  me.pitch=0;controls={};reset();
+}
 var api={on:false,scene:out,me:me,
- enter:function(headTurn){api.on=true;me.x=-15.4;me.z=7.7;me.yaw=-1.107-(headTurn||0);me.pitch=-.04;armed=false;lastKind='';blend=1;reset();if(/start=yard/.test(location.search)&&!api.seenYard){api.seenYard=true;me.x=home.readSpots[0].x+3.4;me.z=home.readSpots[0].z+4.6;me.yaw=.65}out.add(rig);camera.add(prompt);camera.add(msg);lines.forEach(function(l){l.visible=true});toast('Welcome to the cul-de-sac')},
- leave:function(){api.on=false;leaveRoom();closeRead();[0,1].forEach(function(i){home.release(R3.xr.getController(i));});reset();camera.remove(prompt);camera.remove(msg);lines.forEach(function(l){l.visible=false})},
+ enter:function(headTurn,maze){api.on=true;me.x=-15.4;me.z=7.7;me.yaw=-1.107-(headTurn||0);me.pitch=-.04;armed=false;lastKind='';blend=1;reset();if(/start=yard/.test(location.search)&&!api.seenYard){api.seenYard=true;me.x=home.readSpots[0].x+3.4;me.z=home.readSpots[0].z+4.6;me.yaw=.65}out.add(rig);camera.add(prompt);camera.add(msg);lines.forEach(function(l){l.visible=true});if(maze){
+   inMaze=true;solved=false;ask=null;
+   if(!mazeScene)mazeScene=GioEstate.maze();
+   api.scene=mazeScene;mazeScene.add(rig);resetMaze(headTurn);
+   toast('Find the golden gate');
+ }else toast('Welcome to the cul-de-sac')},
+ leave:function(){api.on=false;inMaze=false;api.scene=out;ask=null;prompt.visible=false;msg.visible=false;leaveRoom();closeRead();[0,1].forEach(function(i){home.release(R3.xr.getController(i));});reset();camera.remove(prompt);camera.remove(msg);lines.forEach(function(l){l.visible=false})},
  jump:function(){jump()},act:act,
  look:function(dx,dy){me.yaw+=dx*.005;me.pitch=Math.max(-.6,Math.min(.6,me.pitch+dy*.003))},
  tap:function(x,y){ray.setFromCamera({x:x/innerWidth*2-1,y:1-y/innerHeight*2},camera);hitObject(null)},
@@ -261,13 +273,23 @@ var api={on:false,scene:out,me:me,
   if(!mode){if(vy||h){h+=vy*dt;vy-=11*dt;if(h<=0){h=0;vy=0}}
    var len=Math.max(1,Math.hypot(f,s)),sp=6*dt/len,sx=Math.sin(head),cz=Math.cos(head),dx=vr?-sx*vrSpeed*dt:(-sx*f+cz*s)*sp,dz=vr?-cz*vrSpeed*dt:(-cz*f-sx*s)*sp;
    [[me.x+dx,me.z],[null,me.z+dz]].forEach(function(w){var x=w[0]===null?me.x:w[0],z=w[1];
-    if((Math.hypot(x,z)<36||(Math.abs(x)<6.5&&z>-39&&z<-21))&&!home.blocked(x,z)&&!solid.some(function(c){return Math.hypot(x-c[0],z-c[1])<c[2]+.4})){me.x=x;me.z=z}})}
-  tick.forEach(function(fn){fn(time,dt)});
+    if(inMaze?!GioEstate.blocked(x,z):(Math.hypot(x,z)<36||(Math.abs(x)<6.5&&z>-39&&z<-21))&&!home.blocked(x,z)&&!solid.some(function(c){return Math.hypot(x-c[0],z-c[1])<c[2]+.4})){me.x=x;me.z=z}})}
+  if(!inMaze)tick.forEach(function(fn){fn(time,dt)});
   var eye=ride(Math.max(-1,Math.min(1,f)),dt);
   og.userData.arm.rotation.z=-2.4+Math.sin(time*5)*.3;
-  var kind=mode?mode.type:'';goal.copy(eye||goal.set(me.x,1.65+h+(onTramp()?.55:0),me.z));if(kind!==lastKind){from.copy(seen);blend=0;lastKind=kind}blend=Math.min(1,blend+dt/.4);seen.copy(from).lerp(goal,blend*blend*(3-2*blend));if(blend===1)seen.copy(goal);
+  var kind=mode?mode.type:'';goal.copy(eye||goal.set(me.x,1.65+h+(!inMaze&&onTramp()?.55:0),me.z));if(kind!==lastKind){from.copy(seen);blend=0;lastKind=kind}blend=Math.min(1,blend+dt/.4);seen.copy(from).lerp(goal,blend*blend*(3-2*blend));if(blend===1)seen.copy(goal);
   if(!vr&&atmOpen){atmOpen=false;atmPanel.hide();}if(vr){rig.position.set(seen.x,seen.y-1.65,seen.z);rig.rotation.y=me.yaw}
   else{rig.position.set(0,0,0);rig.rotation.y=0;camera.position.copy(seen);camera.rotation.set(me.pitch,me.yaw,0,'YXZ')}
+  if(inMaze){
+    ask=vr?{label:'Return to library',quiet:true,yes:ctx.onLibrary}:null;
+    prompt.visible=vr;prompt.set('Trigger: Return to library');
+    if(clockNow>msgUntil)msg.visible=false;
+    if(!solved&&Math.hypot(me.x-GioEstate.goal[0],me.z-GioEstate.goal[1])<1){
+      solved=true;toast('Golden gate found!');
+      setTimeout(()=>{if(inMaze&&solved)ctx.onLibrary()},1150);
+    }
+    return;
+  }
   freeThings();
   joinRoom();friends(time,dt);
   if(vr&&room){var src=R3.xr.getSession().inputSources,bNow=false;for(var si=0;si<src.length;si++){var gp=src[si].gamepad;if(gp&&gp.buttons[5]&&gp.buttons[5].pressed)bNow=true}if(bNow&&!bWas)doEmote('wave');bWas=bNow}

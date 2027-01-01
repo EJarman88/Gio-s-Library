@@ -199,6 +199,7 @@ body.walk .foot .cta{position:fixed;left:14px;bottom:calc(env(safe-area-inset-bo
     <button class="pill" data-act="shelves">All shelves</button>
   </div>
   <nav class="views" id="views" aria-label="Where to look">
+    <button data-act="maze">Hedge maze</button>
     <button data-act="outside">Go outside</button>
     <a href="story/" style="display:inline-block;margin-right:6px;padding:8px 14px;border-radius:999px;background:#ffd54a;color:#2a1d52;font-weight:700;text-decoration:none;font-size:14px">Story Time</a>
     <a href="realms/fireside/" style="display:inline-block;padding:8px 14px;border-radius:999px;background:#6c4a31;color:#fff5df;font-weight:700;text-decoration:none;font-size:14px">Reading Realms</a><button data-view="walk" aria-pressed="true">Walk around</button><a href="rooms/" style="display:inline-block;margin-left:6px;padding:8px 14px;border-radius:999px;background:#ffd54a;color:#2a1d52;font-weight:700;text-decoration:none;font-size:14px">Enter Gio's Rooms</a>
@@ -244,6 +245,7 @@ body.walk .foot .cta{position:fixed;left:14px;bottom:calc(env(safe-area-inset-bo
 <script src="realms/fireside/vendor/three.min.js"></script>
 <script src="gio-vr.js"></script>
 <script src="gio-house.js"></script>
+<script src="estate.js"></script>
 <script src="culdesac.js"></script>
 <script src="gio-words.js"></script>
 <script src="books.js"></script>
@@ -455,14 +457,14 @@ if(webgl){
   var back=new THREE.Mesh(new THREE.PlaneGeometry(16,4.4),wallM);back.position.set(0,2.2,-6);scene.add(back);
   var lw=new THREE.Mesh(new THREE.PlaneGeometry(12,4.4),wallM);lw.position.set(-8,2.2,0);lw.rotation.y=Math.PI/2;scene.add(lw);
   var rw=new THREE.Mesh(new THREE.PlaneGeometry(12,4.4),wallM);rw.position.set(8,2.2,0);rw.rotation.y=-Math.PI/2;scene.add(rw);
-  var fw=new THREE.Mesh(new THREE.PlaneGeometry(16,4.4),wallM);fw.position.set(0,2.2,9);fw.rotation.y=Math.PI;scene.add(fw);
+  var fw=new THREE.Mesh(new THREE.PlaneGeometry(16,4.4),wallM);fw.position.set(0,2.2,11);fw.rotation.y=Math.PI;scene.add(fw);
   var ceil=new THREE.Mesh(new THREE.PlaneGeometry(16,12),M(0xefe6d4));ceil.position.y=4.4;ceil.rotation.x=Math.PI/2;scene.add(ceil);
-  // Three metre entrance foyer, independent of the stairs and reading shelves.
-  var foyerFloor=new THREE.Mesh(new THREE.PlaneGeometry(16,3),new THREE.MeshLambertMaterial({map:carpet}));foyerFloor.rotation.x=-Math.PI/2;foyerFloor.position.z=7.5;scene.add(foyerFloor);
-  var foyerCeil=new THREE.Mesh(new THREE.PlaneGeometry(16,3),M(0xefe6d4));foyerCeil.rotation.x=Math.PI/2;foyerCeil.position.set(0,4.4,7.5);scene.add(foyerCeil);
-  [-1,1].forEach(function(sd){var side=new THREE.Mesh(new THREE.PlaneGeometry(3,4.4),wallM);side.rotation.y=-sd*Math.PI/2;side.position.set(sd*8,2.2,7.5);scene.add(side);var trim=new THREE.Mesh(new THREE.BoxGeometry(.12,.2,3),M(0x72543c));trim.position.set(sd*7.92,.1,7.5);scene.add(trim);});
-  var foyerRug=new THREE.Mesh(new THREE.PlaneGeometry(2.65,2.4),M(0x275f63));foyerRug.rotation.x=-Math.PI/2;foyerRug.position.set(0,.016,7.45);scene.add(foyerRug);
-  var foyerLight=new THREE.Mesh(new THREE.BoxGeometry(3.4,.07,.9),new THREE.MeshBasicMaterial({color:0xfff1d1}));foyerLight.position.set(0,4.36,7.5);scene.add(foyerLight);
+  // Five metre entrance foyer, independent of the stairs and reading shelves.
+  var foyerFloor=new THREE.Mesh(new THREE.PlaneGeometry(16,5),new THREE.MeshLambertMaterial({map:carpet}));foyerFloor.rotation.x=-Math.PI/2;foyerFloor.position.z=8.5;scene.add(foyerFloor);
+  var foyerCeil=new THREE.Mesh(new THREE.PlaneGeometry(16,5),M(0xefe6d4));foyerCeil.rotation.x=Math.PI/2;foyerCeil.position.set(0,4.4,8.5);scene.add(foyerCeil);
+  [-1,1].forEach(function(sd){var side=new THREE.Mesh(new THREE.PlaneGeometry(5,4.4),wallM);side.rotation.y=-sd*Math.PI/2;side.position.set(sd*8,2.2,8.5);scene.add(side);var trim=new THREE.Mesh(new THREE.BoxGeometry(.12,.2,5),M(0x72543c));trim.position.set(sd*7.92,.1,8.5);scene.add(trim);});
+  var foyerRug=new THREE.Mesh(new THREE.PlaneGeometry(3.7,4.8),M(0x275f63));foyerRug.rotation.x=-Math.PI/2;foyerRug.position.set(0,.016,8.45);scene.add(foyerRug);
+  var foyerLight=new THREE.Mesh(new THREE.BoxGeometry(3.4,.07,.9),new THREE.MeshBasicMaterial({color:0xfff1d1}));foyerLight.position.set(0,4.36,8.5);scene.add(foyerLight);
 
   [-4,4].forEach(function(x){[-3,2].forEach(function(z){var p=new THREE.Mesh(new THREE.BoxGeometry(2.2,0.05,0.8),new THREE.MeshBasicMaterial({color:0xfff6d8}));p.position.set(x,4.37,z);scene.add(p);});});
   var rug=new THREE.Mesh(new THREE.CircleGeometry(3.6,48),M(0x275f63));rug.rotation.x=-Math.PI/2;rug.position.set(0,0.01,-1.6);scene.add(rug);
@@ -485,18 +487,26 @@ if(webgl){
   /* ---------- bookcases ---------- */
   var bookGeo=new THREE.BoxGeometry(1,1,1);
   var bookPal=[0xb2425b,0x1e6e69,0xe6a23c,0x2f5f8a,0x6b3f86,0xc9703a,0x3f7d4e,0x8b2f2f,0xd8c9a0,0x394a6b,0x7a4a2a,0x2c7c7a];
-  var MAXB=5200,bookMesh=new THREE.InstancedMesh(bookGeo,new THREE.MeshLambertMaterial({color:0xffffff}),MAXB);
+  var MAXB=7600,bookMesh=new THREE.InstancedMesh(bookGeo,new THREE.MeshLambertMaterial({color:0xffffff}),MAXB);
   bookMesh.frustumCulled=false;scene.add(bookMesh);
   var bookN=0,tmpM=new THREE.Matrix4(),tmpQ=new THREE.Quaternion(),tmpP=new THREE.Vector3(),tmpS=new THREE.Vector3(),tmpC=new THREE.Color();
-  var woodM=M(0xcb9d66),woodL=M(0xdcb482),woodD=M(0x9d7344);
+  var grain=canvasTex(512,128,function(g,w,h){
+    g.fillStyle='#f6debf';g.fillRect(0,0,w,h);
+    for(let i=0;i<280;i++){
+      const y=Math.random()*h;
+      g.strokeStyle=i%4?'#541d0b20':'#ffffdc55';
+      g.beginPath();g.moveTo(0,y);g.bezierCurveTo(180,y+8,222,y-9,w,y);g.stroke();
+    }
+  });
+  var woodM=M(0x824129,{map:grain}),woodL=M(0xb97240,{map:grain}),woodD=M(0x48251f,{map:grain});
 
   function makeCase(def){
     var g=new THREE.Group();g.position.set(def.x,0,def.z);g.rotation.y=def.rot;
-    var W=def.w,H=2.2,D=0.38;
+    var W=def.w,H=3.24,D=0.38;
     function box(w,h,d,mat,x,y,z){var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);g.add(m);return m;}
     box(0.05,H,D,woodM,-W/2+0.025,H/2,0);box(0.05,H,D,woodM,W/2-0.025,H/2,0);
     box(W,0.06,D,woodL,0,H,0);box(W,0.12,D,woodD,0,0.06,0.0);box(W,H,0.02,woodD,0,H/2,-D/2+0.01);
-    var ys=[0.14,0.66,1.18,1.70];
+    var ys=[0.14,0.66,1.18,1.70,2.22,2.74];
     ys.forEach(function(y){box(W-0.08,0.035,D-0.02,woodL,0,y,0.0);});
     g.updateMatrixWorld(true);
     ys.forEach(function(y){
@@ -610,14 +620,47 @@ if(webgl){
   /* ---------- WINDOW WALL + TWO STAIRCASES (first floor) ---------- */
   (function(){
     var sg=new THREE.Group();scene.add(sg);
-    var stepM=M(0xd2ae78),steel=M(0x7c848a),glassM=new THREE.MeshBasicMaterial({color:0xcfe9f2,transparent:true,opacity:0.3,depthWrite:false,side:THREE.DoubleSide});
-    fw.visible=false;
+    var stepM=M(0x995831),steel=M(0xc99148),glassM=new THREE.MeshBasicMaterial({color:0xcfe9f2,transparent:true,opacity:0.3,depthWrite:false,side:THREE.DoubleSide});
+    // Open the central bay. The old glass and sill intersected the walkway.
     function bxs(w,h,d,mat,x,y,z){var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);sg.add(m);return m;}
-    function pls(w,h,mat,x,y,z,ry){var m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat);m.position.set(x,y,z);m.rotation.y=ry||0;sg.add(m);return m;}
-    pls(5.1,4.4,wallM,-5.45,2.2,6,Math.PI);pls(5.1,4.4,wallM,5.45,2.2,6,Math.PI);
-    pls(5.8,0.4,wallM,0,4.2,6,Math.PI);pls(5.8,0.45,wallM,0,0.225,6,Math.PI);
-    for(var k=-3;k<=3;k++)bxs(0.06,3.55,0.08,steel,k*0.97,2.225,5.98);
-    bxs(5.8,0.05,0.08,steel,0,2.3,5.98);bxs(5.8,0.05,0.08,steel,0,3.4,5.98);bxs(5.8,0.07,0.1,steel,0,0.46,5.97);bxs(5.8,0.07,0.1,steel,0,4.0,5.97);
+    const walnut=0x542e22,brass=0xc79044,trim=[],lamps=[];
+    for(const side of [-1,1]){
+      trim.push([side*5.45,2.2,6,5.1,4.4,.12,walnut]);
+      for(let i=0;i<5;i++){
+        const x=side*(3.35+i*1.03);
+        trim.push([x,2.1,6.08,.86,3.6,.08,0x744531],[x,2.1,6.13,.78,3.49,.04,walnut]);
+      }
+      for(const z of [-5.7,-3,0,3,6,8.5,10.8]){
+        trim.push([side*7.75,4.03,z,.34,.7,.4,walnut],[side*7.75,3.74,z,.38,.08,.44,brass]);
+      }
+      for(const x of [2.79,7.6]){
+        trim.push([side*x,2.1,6.23,.31,4.2,.36,walnut]);
+        for(const y of [.16,.32,3.69,3.87])trim.push([side*x,y,6.23,.45,.085,.47,brass]);
+      }
+      trim.push([side*1.71,.02,8.45,.04,.005,4.72,brass]);
+    }
+    for(const z of [-5.73,-3,0,3,6,10.75]){
+      trim.push([0,4.26,z,16,.24,.27,walnut],[0,4.12,z,16,.05,.29,brass]);
+    }
+    for(const x of [-7.7,-2.79,2.79,7.7])trim.push([x,4.29,2.5,.26,.2,17,walnut]);
+    for(const z of [1.4,8.45]){
+      trim.push([0,3.79,z,.065,1.12,.065,brass]);
+      for(let i=0;i<12;i++){
+        const a=i*Math.PI/6,x=.94*Math.cos(a),v=z+.94*Math.sin(a);
+        trim.push([x,3.26,v,.17,.11,.17,brass],[x,3.49,v,.044,.42,.044,brass]);
+        lamps.push([x,3.73,v,.082,.15,.082]);
+      }
+      const rim=new THREE.Mesh(new THREE.TorusGeometry(.94,.046,6,36),M(brass));
+      rim.rotation.x=Math.PI/2;rim.position.set(0,3.26,z);sg.add(rim);
+      for(let i=0;i<3;i++){
+        const spoke=bxs(1.88,.055,.055,M(brass),0,3.26,z);spoke.rotation.y=i*Math.PI/3;
+      }
+    }
+    GioEstate.batch(sg,new THREE.BoxGeometry(),M(0xffffff),trim);
+    GioEstate.batch(sg,new THREE.SphereGeometry(1,8,6),new THREE.MeshBasicMaterial({color:0xffdf96}),lamps);
+    const portal=GioEstate.plaque(sg,'Hedge Maze','ENTER THE LAUREL GARDEN',-4.88,1.68,6.18,0);
+    portal.userData={kind:'spot',fn:()=>swapPlace(true,true)};pickables.push(portal);
+    GioEstate.plaque(sg,'Grand Library','GIO   •   READING HALL',0,3.54,6.17,0);
     var bd=canvasTex(1024,512,function(ctx,w,h){
       var g=ctx.createLinearGradient(0,0,0,h*0.62);g.addColorStop(0,'#8fc8ea');g.addColorStop(1,'#eaf6fb');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
       ctx.fillStyle='rgba(255,255,255,.9)';[[180,90,90,26],[520,60,120,30],[820,110,100,24]].forEach(function(c){ctx.beginPath();ctx.ellipse(c[0],c[1],c[2],c[3],0,0,7);ctx.fill();ctx.beginPath();ctx.ellipse(c[0]+c[2]*0.5,c[1]-12,c[2]*0.6,c[3]*0.9,0,0,7);ctx.fill();});
@@ -863,7 +906,8 @@ if(webgl){
     return {root:root,torso:torso,head:headG,eyes:eyes,armR:armR,armL:armL,hit:hit,anim:'wave',t:0,blinkT:2,blink:0,tilt:0};
   })();
   gio.say=function(txt,ms,lock){say(txt,ms,lock);};
-  gio.play=function(a){gio.anim=a;gio.t=0;};
+  gio.play=function(a){gio.anim=a;gio.t=0;if(gio.rig)gio.rig.play(a);};
+  window.mountLibraryGio=gltf=>attachGioRig(gio,gltf);
   gio.play('wave');
   (function(){
     var c=gio.root.clone(true);c.position.set(-5.6,0,-5.25);c.rotation.y=0;F2.group.add(c);
@@ -929,7 +973,7 @@ window.addEventListener('resize',resize);
 /* ================= GIO ANIMATION ================= */
 function animateGio(dt,time){
   if(!gio)return;
-  var g=gio;g.t+=dt;var A=reduceMotion?0.35:1;
+  var g=gio;if(g.rig){g.rig.update(dt);return;}g.t+=dt;var A=reduceMotion?0.35:1;
   var breathe=Math.sin(time*1.8)*0.012*A;g.torso.scale.y=1+breathe;
   var tx=(pointer.x)*0.45,ty=(-pointer.y)*0.18;
   g.head.rotation.y+=(tx-g.head.rotation.y)*0.08;g.head.rotation.x+=(ty-g.head.rotation.x)*0.08;
@@ -973,7 +1017,7 @@ function updatePeek(dt){
   var ss=1+(sc-1)*b;gio.root.scale.set(ss,ss,ss);
 }
 /* ================= WALK MODE ================= */
-var walk={x:0,z:2.3,yaw:0,pitch:-0.04,sx:0,sy:0,lx:0,ly:0,auto:null,near:null,ti:-1,told:false};
+var walk={x:0,z:9.25,yaw:0,pitch:-0.04,sx:0,sy:0,lx:0,ly:0,auto:null,near:null,ti:-1,told:false};
 var keys={},gpA=false;
 var TOUR=['d0','d1','d2','d3','d4','d5','d6','d7','d8','d9','f1','f2','f3','c1','c2','c3'];
 function caseById(id){return CASES.filter(function(c){return c.id===id;})[0];}
@@ -989,7 +1033,7 @@ function frontOf(c){
 }
 function blocked(x,z){
   if(lvl===2)return blocked2(x,z);
-  if(z>6.0)return Math.abs(x)>7.0||z>8.55;
+  if(z>5.85)return (z<6.32&&Math.abs(x)>2.55)||Math.abs(x)>7.0||z>10.55;
   if(Math.abs(x)>2.6&&z>4.8)return !(z>=5.05&&z<=5.85&&Math.abs(x)<=7.0);
   if(Math.abs(Math.abs(x)-1.25)<0.5&&Math.abs(z-4.55)<0.5)return true;
   if(x<-7.0||x>7.0||z<-4.9||z>6.0)return true;
@@ -1089,7 +1133,7 @@ function updateWalk(dt){
     var sp=2.4*dt,fx=-Math.sin(walk.yaw),fz=-Math.cos(walk.yaw),rx=Math.cos(walk.yaw),rz=-Math.sin(walk.yaw);
     if(f||s)move((fx*f+rx*s)*sp,(fz*f+rz*s)*sp);
   }
-  if(!goBusy){if(lvl===1&&walk.z>5.0&&Math.abs(walk.x)>6.5)goFloor(2,{stairs:1});else if(lvl===2&&walk.z>5.45&&Math.abs(walk.x)<1.1)goFloor(1,{stairs:1});}
+  if(!goBusy){if(lvl===1&&walk.z>5.0&&walk.z<=5.85&&Math.abs(walk.x)>6.5)goFloor(2,{stairs:1});else if(lvl===2&&walk.z>5.45&&Math.abs(walk.x)<1.1)goFloor(1,{stairs:1});}
   var nc=lvl===2?null:nearestCase();
   if(!walk.near||!nc||walk.near.id!==nc.id)setNear(nc);else caseObjs[nc.id].mat.opacity=0.2;
   if(!nc){var sp=spotNear();walk.near2=sp;if(sp){var pr2=$('prompt');pr2.hidden=false;pr2.textContent=sp.label;}}else walk.near2=null;
@@ -1247,7 +1291,7 @@ function blocked2(x,z){
   return false;
 }
 function autoWalk(pts,yaw){if(view!=='walk')setView('walk');walk.auto={pts:pts,yaw:yaw};}
-function rise(){if(lvl===1&&walk.z>5.0&&Math.abs(walk.x)>2.9)return clamp((Math.abs(walk.x)-2.9)/4.32,0,1)*3.24;if(lvl===2&&walk.z>4.8)return -clamp((walk.z-4.8)/0.75,0,1)*1.3;return 0;}
+function rise(){if(lvl===1&&walk.z>5.0&&walk.z<=5.85&&Math.abs(walk.x)>2.9)return clamp((Math.abs(walk.x)-2.9)/4.32,0,1)*3.24;if(lvl===2&&walk.z>4.8)return -clamp((walk.z-4.8)/0.75,0,1)*1.3;return 0;}
 var SP1=[{x:2.5,z:4.3,r:1.6,label:'Walk up the stairs',fn:function(){autoWalk([{x:3.0,z:5.45},{x:6.7,z:5.45}],-Math.PI/2);}},{x:-2.5,z:4.3,r:1.6,label:'Walk up the stairs',fn:function(){autoWalk([{x:-3.0,z:5.45},{x:-6.7,z:5.45}],Math.PI/2);}}];
 var SP2=[
  {x:0,z:3.9,r:1.5,label:'Walk down the stairs',fn:function(){autoWalk([{x:0,z:5.6}],0);}},
@@ -1664,7 +1708,7 @@ function handlePick(o){
   if(!o)return;
   var k=o.userData.kind;
   if(k==='gio'){gio.play(Math.random()<0.5?'wave':'cheer');
-    say(chal.on?'Tap the numbered shelf where that book would live.':'Hi, I’m Gio. Tap a shelf and I’ll help you find a book.',4500);return;}
+    say(chal.on?'Tap the numbered shelf where that book would live.':'A curious mind is always welcome here. Pick a shelf and we’ll explore it together.',4500);return;}
   if(k==='npc'){npcTalk(o.userData.npc);return;}
   if(k==='spot'){o.userData.fn();return;}
   if(k==='photo'){openPhotos(o.userData.i);return;}
@@ -1820,6 +1864,7 @@ document.addEventListener('click',function(e){
   else if(a==='next')nextRound();
   else if(a==='tour')tour(parseInt(t.getAttribute('data-d'),10));
   else if(a==='opennear'){if(walk.near)openCase(walk.near);else if(walk.near2)walk.near2.fn();}
+  else if(a==='maze'){if(lvl===1)swapPlace(true,true);else toast('Go downstairs first.');}
   else if(a==='outside'){if(lvl===2){toast('Go downstairs first.');return;}swapPlace(true);}
   else if(a==='floor'){if(walk.sit)standUp();goFloor(lvl===1?2:1);}
   else if(a==='grab'){var gi=parseInt(t.getAttribute('data-i'),10);HELD=S.list[gi];BK={tab:'cover',back:false,sp:0,pred:{}};updateHeld();closeSheet();if(gio)gio.play('cheer');toast('Got it: '+HELD.t+'.');say('Great pick! Carry it up the stairs to the study hall and sit in any chair to examine it.',6500);}
@@ -1849,7 +1894,7 @@ var vrRig=null,vrTurned=false,vrHead=null,vrFwd=null,vrLoc={},vrMenu=null,vrHeld
 function inVR(){return !!(webgl&&renderer.xr.isPresenting);}
 function vrWalk(dt){
   var head=renderer.xr.getCamera(camera),modal=vrMenu&&vrMenu.mesh.visible;
-  var loc=GioVR.movement(renderer.xr.getSession(),vrLoc,dt,lvl===1&&walk.z>4.8&&Math.abs(walk.x)>2.6?.55:1);
+  var loc=GioVR.movement(renderer.xr.getSession(),vrLoc,dt,lvl===1&&walk.z>4.8&&walk.z<=5.85&&Math.abs(walk.x)>2.6?.55:1);
   if(modal||goBusy){vrLoc.speed=0;loc.speed=0;loc.snap=0;}
   if(loc.snap){vrHead.setFromMatrixPosition(head.matrixWorld);var ang=loc.snap,dx=walk.x-vrHead.x,dz=walk.z-vrHead.z,c=Math.cos(ang),n=Math.sin(ang),nx=vrHead.x+dx*c+dz*n,nz=vrHead.z-dx*n+dz*c;if(!blocked(nx,nz)){walk.x=nx;walk.z=nz;}walk.yaw+=ang;}
   if(loc.speed&&!goBusy){var e=head.matrixWorld.elements;vrFwd.set(-e[8],0,-e[10]);if(vrFwd.lengthSq()>.001){vrFwd.normalize();if(loc.snap)vrFwd.applyAxisAngle(new THREE.Vector3(0,1,0),loc.snap);move(vrFwd.x*loc.speed*dt,vrFwd.z*loc.speed*dt);}}
@@ -1865,11 +1910,28 @@ function vrTextMenu(){
   if(HELD&&vrHeldDismissed!==HELD){vrMenu.show('held:'+HELD.t,'You picked up a book',HELD.t,[{label:BOOKS[HELD.t]?'Read in Reading Realms':'Preview unavailable in VR',fn:function(){if(BOOKS[HELD.t])enterReadingRealm();}},{label:'Put book back',fn:function(){HELD=null;updateHeld();vrMenu.hide();}},{label:'Keep walking with book',fn:function(){vrHeldDismissed=HELD;vrMenu.hide();}}]);return;}
   vrMenu.hide();
 }
+function vrTarget(){
+  return ray.intersectObjects(pickables,false).find(function(hit){
+    if(hit.distance>12)return false;
+    for(let p=hit.object;p;p=p.parent)if(!p.visible)return false;
+    return true;
+  });
+}
+function aimLibrary(line){
+  line.visible=true;
+  const matrix=line.parent.matrixWorld;
+  ray.ray.origin.setFromMatrixPosition(matrix);
+  ray.ray.direction.set(0,0,-1).transformDirection(matrix);
+  const h=vrMenu.mesh.visible?ray.intersectObject(vrMenu.mesh)[0]:vrTarget();
+  line.scale.z=h?h.distance/7:1;
+  line.material.color.setHex(h?0xffd174:0x9eeecf);
+}
 function vrPick(ctrl){
   if(!inVR()||street.on)return;
   scene.updateMatrixWorld(true);var rot=new THREE.Matrix4().extractRotation(ctrl.matrixWorld);ray.ray.origin.setFromMatrixPosition(ctrl.matrixWorld);ray.ray.direction.set(0,0,-1).applyMatrix4(rot);
   if(vrMenu.hit(ray))return;
-  var h=ray.intersectObjects(pickables,false).find(function(n){return n.distance<12&&n.object.visible;});
+  if(vrMenu.mesh.visible)return;
+  var h=vrTarget();
   if(!h){if(HELD){vrHeldDismissed=null;vrTextMenu();}return;}
   var o=h.object,k=o.userData.kind;if(k==='case'){openCase(o.userData.def);vrTextMenu();return;}
   if(k==='spot'&&o.userData.fn){if(lvl===1&&Math.abs(o.position.x)>3&&o.position.z>5&&o.position.z<6){goFloor(2,{stairs:1});return;}if(lvl===2&&o.position.z>5.8&&Math.abs(o.position.x)<1){goFloor(1,{stairs:1});return;}}
@@ -1906,7 +1968,7 @@ function initVR(){
 /* ================= THE CUL-DE-SAC ================= */
 var street=null,sdrag=null,doorArmed=true,streetBusy=false;
 function enterReadingRealm(){var destination='realms/fireside/'+(HELD&&BOOKS[HELD.t]?'?book='+encodeURIComponent(HELD.t):'');var session=renderer.xr.getSession();if(session){session.end().then(function(){location.href=destination;}).catch(function(){toast('Exit VR first, then open Reading Realms.');});}else location.href=destination;}
-function swapPlace(out){
+function swapPlace(out,maze){
   if(!street||streetBusy)return;streetBusy=true;
   var fd=$('fade');fd.classList.add('on');
   setTimeout(function(){
@@ -1915,19 +1977,19 @@ function swapPlace(out){
     if(out){
       closeSheet();closeModal();if(chal.on)quitChallenge();hideBubble();if(walk.sit)standUp();setView('walk');walk.auto=null;if(walk.near)setNear(null);walk.near2=null;$('prompt').hidden=true;
       camera.clearViewOffset();camera.far=200;camera.fov=portrait()?70:58;camera.updateProjectionMatrix();
-      street.enter(turned);
+      street.enter(turned,maze);
     }else{
       street.leave();scene.add(vrRig);vrRig.position.set(0,0,0);vrRig.rotation.y=0;
-      lvl=1;walk.x=0;walk.z=7.25;walk.yaw=-turned;walk.pitch=-0.03;doorArmed=false;camera.far=60;
+      lvl=1;walk.x=0;walk.z=9.25;walk.yaw=-turned;walk.pitch=-0.03;doorArmed=false;camera.far=60;
       var t=viewTarget();cam.x=t.x;cam.y=t.y;cam.z=t.z;cam.yaw=t.yaw;cam.pitch=t.pitch;cam.fov=camera.fov=t.fov;resize();
     }
-    document.body.classList.toggle('outside',out);$('sBack').hidden=$('sJump').hidden=!out;$('sAsk').hidden=true;
+    document.body.classList.toggle('outside',out);$('sBack').hidden=$('sJump').hidden=!out;$('sAsk').hidden=true;$('sJump').hidden=!out||!!maze;
     fd.classList.remove('on');streetBusy=false;
   },380);
 }
 function atDoor(){
   if(lvl!==1||goBusy||walk.sit||chal.on||view!=='walk')return;
-  var d=walk.z>8.05&&Math.abs(walk.x)<1.1;
+  var d=walk.z>10.05&&Math.abs(walk.x)<1.1;
   if(!d)doorArmed=true;else if(doorArmed){doorArmed=false;swapPlace(true);}
 }
 function streetFrame(dt,time){
@@ -1946,7 +2008,7 @@ function initStreet(){
   if(!street)return;
   /* Reading realm sign: accessible using desktop clicks or a controller ray. */
   var rc=document.createElement('canvas');rc.width=768;rc.height=256;var rg=rc.getContext('2d');rg.fillStyle='#412d20';rg.fillRect(0,0,768,256);rg.strokeStyle='#d8b37b';rg.lineWidth=6;rg.strokeRect(15,15,738,226);rg.fillStyle='#f9e7bf';rg.textAlign='center';rg.font='bold 57px Georgia';rg.fillText('Reading Realms',384,112);rg.font='32px Georgia';rg.fillText('Choose your reading world',384,170);
-  var realmSign=new THREE.Mesh(new THREE.PlaneGeometry(2.6,.87),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(rc),side:THREE.DoubleSide}));realmSign.position.set(2.35,2.08,8.74);realmSign.rotation.y=Math.PI;realmSign.userData={kind:'spot',fn:enterReadingRealm};scene.add(realmSign);pickables.push(realmSign);
+  var realmSign=new THREE.Mesh(new THREE.PlaneGeometry(2.6,.87),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(rc),side:THREE.DoubleSide}));realmSign.position.set(2.85,2.08,10.85);realmSign.rotation.y=Math.PI;realmSign.userData={kind:'spot',fn:enterReadingRealm};scene.add(realmSign);pickables.push(realmSign);
   [0,1].forEach(function(i){var ctrl=renderer.xr.getController(i);
     var line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0),new THREE.Vector3(0,0,-7)]),new THREE.LineBasicMaterial({color:0x9eeecf,transparent:true,opacity:.65}));line.visible=false;ctrl.add(line);vrLines.push(line);
     var grip=new THREE.Mesh(new THREE.BoxGeometry(.07,.07,.14),new THREE.MeshStandardMaterial({color:0x38464b}));grip.position.z=.035;ctrl.add(grip);
@@ -1959,7 +2021,7 @@ function initStreet(){
   g.fillStyle='#fff';g.textAlign='center';g.font='800 54px Figtree,sans-serif';g.fillText('OUTSIDE',256,72);g.font='600 32px Figtree,sans-serif';g.fillText('Cul-de-Sac and playground',256,122,480);
   g.fillStyle='#e3b341';g.fillRect(222,370,14,70);g.fillRect(276,370,14,70);
   var door=new THREE.Mesh(new THREE.PlaneGeometry(2.2,2.75),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)}));
-  door.position.set(0,1.38,8.9);door.rotation.y=Math.PI;door.userData={kind:'spot',fn:function(){swapPlace(true);}};scene.add(door);pickables.push(door);
+  door.position.set(0,1.38,10.9);door.rotation.y=Math.PI;door.userData={kind:'spot',fn:function(){swapPlace(true);}};scene.add(door);pickables.push(door);
   $('sJump').onclick=function(){street.jump();};$('sAsk').onclick=function(){street.act();};$('sBack').onclick=function(){swapPlace(false);};
   window.addEventListener('keydown',function(e){if(street.on&&e.code==='Space'){e.preventDefault();street.jump();}if(street.on&&e.code==='KeyE')street.act();});
 }
@@ -1971,7 +2033,7 @@ function frame(now){
   if(!webgl)return;
   if(street&&street.on){if(vrMenu)vrMenu.hide();vrLines.forEach(function(l){l.visible=false;});vrBookMeshes.forEach(function(m){m.visible=false;});streetFrame(dt,now/1000);return;}
   if(street&&!streetBusy)atDoor();
-  if(inVR()){vrLines.forEach(function(l){l.visible=true;});vrCarry();vrTextMenu();vrWalk(dt);animateGio(dt,now/1000);updateNpcs(dt);}
+  if(inVR()){vrLines.forEach(aimLibrary);vrCarry();vrTextMenu();vrWalk(dt);animateGio(dt,now/1000);updateNpcs(dt);}
   else{updateWalk(dt);updateCamera(dt);animateGio(dt,now/1000);updateNpcs(dt);updatePeek(dt);placeBubble();placeNpcBubble();}
   renderer.render(scene,camera);
 }

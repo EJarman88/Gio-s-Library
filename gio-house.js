@@ -96,6 +96,19 @@ window.buildGioHouse=function(H,out,add,grp,box,cyl,ball,M,sign,tick){
   bx(.55,.04,.45,0xb9c6c4,2.15,1,2.5);bx(.67,.06,.47,0x333e41,3.18,1,2.5);
   table(2.6,.35,1.15,.8);seat(3.18,-.42,0x9a795a);plant(-3.5,-2.5);plant(3.5,1.3);
   bx(1.8,1.8,.18,0x93663f,-3.65,1.01,-1.6).rotation.y=Math.PI/2;for(var k=0;k<3;k++){for(var j=0;j<6;j++)bx(.09,.33,.21,[0xb7725d,0x66897e,0xc9a45c][j%3],-3.49,.42+k*.55,-2.14+j*.19);}
+  // Homework alcove under the rear window, clear of the central garden path.
+  table(-2.08,-2.55,1.52,.68);
+  bx(.65,.17,.57,0x38615b,-2.08,.45,-1.86);
+  bx(.65,.61,.09,0x38615b,-2.08,.7,-1.59);
+  [-.24,.24].forEach(x=>[-.22,.22].forEach(z=>bx(.06,.4,.06,0x65462c,-2.08+x,.2,-1.86+z)));
+  block(-2.08,-1.86,.65,.61);
+  bx(.55,.02,.37,0xfff3da,-2.13,.86,-2.52);
+  bx(.018,.012,.37,0x9c7443,-2.13,.876,-2.52);
+  bx(.22,.018,.018,0xdb9242,-1.79,.87,-2.39).rotation.y=.45;
+  bx(.21,.04,.21,0x936733,-2.62,.86,-2.63);
+  bx(.034,.42,.034,0x936733,-2.62,1.08,-2.63);
+  add(H,cyl(.09,.18,.18,12),0xffce83,-2.62,1.32,-2.63);
+  sign(H,'STUDY',1,-2.42,2.96,-2.89,0,'#214c44','#ffe1a2');
   // Soft furnishing details, picture frames, cabinet doors and a ceiling fixture.
   [-.77,0,.77].forEach(function(d){bx(.71,.15,.68,mat('fabric',0x72958b),-2.35+d,.67,.76);});
   [-1,1].forEach(function(d){var cushion=add(H,box(.42,.42,.13),d>0?0xe5be75:0xe8dccc,-2.35+d*.92,.94,1.08);cushion.rotation.z=d*.18;});
@@ -115,6 +128,14 @@ window.buildGioHouse=function(H,out,add,grp,box,cyl,ball,M,sign,tick){
   bx(2.4,.12,.55,0xa56b42,-3.1,.48,-8.7);bx(2.4,.38,.1,0xa56b42,-3.1,.82,-8.96);[-1,1].forEach(function(s){bx(.15,.45,.45,0x68503d,-3.1+s*.9,.24,-8.7);});block(-3.1,-8.7,2.4,.6);
   add(H,cyl(.2,.36,2.3),0x71503b,-3.9,1.15,-10.7);add(H,ball(1.65),0x4f8542,-3.9,2.8,-10.7);block(-3.9,-10.7,.65,.65);
   [-1,1].forEach(function(s){floor(1.5,2.5,0x75533a,s*3.5,-6.4);for(var i=0;i<5;i++)add(H,ball(.19),0x4b8b3c,s*3.5,.2,-5.45-i*.42);block(s*3.5,-6.4,1.5,2.5);});
+  // Warm, unlit fence lanterns share one material and the existing box batch.
+  const glow=new THREE.MeshBasicMaterial({color:0xffdd92});
+  for(let i=1;i<15;i+=3){
+    const x=-5.4+i*.77;
+    bx(.2,.29,.2,glow,x,1.42,-12.2);
+    bx(.29,.07,.29,0x49372b,x,1.6,-12.2);
+    bx(.27,.06,.27,0x49372b,x,1.26,-12.2);
+  }
   // Garden detailing: raised bed rims, timber bench seat, soft pool of shade and flowers.
   [-1,1].forEach(function(d){var x=d*3.5;[-1,1].forEach(function(t){bx(.10,.28,2.5,0x88694b,x+t*.75,.15,-6.4);bx(1.5,.28,.1,0x88694b,x,.15,-6.4+t*1.25);});});
   for(var i=0;i<11;i++){var x=-4.8+i*.92;add(H,ball(.19),0x6c8a49,x,.24,-11.78);add(H,ball(.105),[0xdfae78,0xf1e2a7,0xcd83a4][i%3],x,.39,-11.78);}
