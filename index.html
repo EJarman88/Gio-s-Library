@@ -200,7 +200,7 @@ body.walk .foot .cta{position:fixed;left:14px;bottom:calc(env(safe-area-inset-bo
     <div class="catalog-hud"><button class="pill catalog-primary" data-act="dashboard">Dashboard</button><button class="pill" data-act="expandedhome">Browse books</button><button class="pill" id="bagCount" data-act="openbag">Book bag 0/3</button></div>
   </div>
   <nav class="views" id="views" aria-label="Where to look">
-    <button data-act="shelves">All shelves</button><button id="wingbtn" data-act="wing">Black Authors Wing</button>
+    <button data-act="shelves">All shelves</button><button data-act="windowguide">Themed windows</button><button id="wingbtn" data-act="wing">Black Authors Wing</button>
     <button data-act="house">Gio’s house</button>
     <button data-act="maze">Hedge maze</button>
     <button data-act="outside">Go outside</button>
@@ -257,7 +257,7 @@ body.walk .foot .cta{position:fixed;left:14px;bottom:calc(env(safe-area-inset-bo
 <script src="books.js"></script><script src="gio-catalog.js"></script><script src="story-sound.js"></script>
 <script src="voices.js"></script>
 <script src="valley.js"></script>
-<script src="wing.js"></script>
+<script src="wing.js"></script><script src="theme-windows.js"></script>
 <script>
 (function(){
 'use strict';
@@ -442,7 +442,7 @@ function catalogSpines(parent,rows,width,levels,depth){
 }
 function populateGroundCatalog(){
   GioCatalog.list().then(rows=>{const assignments=GioCatalog.shelfAssignments(rows);for(const [genre,ids] of Object.entries(GioCatalog.sections)){for(const id of ids){const target=caseObjs[id];if(!target)continue;const titles=assignments[id]||[],def=target.hit.userData.def;
-    catalogSpines(target.g,titles,def.w,[.17,.69,1.21,1.73,2.25,2.77],.30);
+    catalogSpines(target.g,titles,def.w,GioThemeWindows.themes[id]?GioThemeWindows.rows.map(y=>y+.03):[.17,.69,1.21,1.73,2.25,2.77],.30);
     const map=canvasTex(768,136,(ctx,w,h)=>{ctx.fillStyle='#2b2338';ctx.fillRect(0,0,w,h);ctx.strokeStyle='#edc77d';ctx.lineWidth=7;ctx.strokeRect(5,5,w-10,h-10);ctx.textAlign='center';ctx.fillStyle='#ffe6b4';ctx.font='bold 39px Georgia';ctx.fillText(genre,w/2,53,w-20);ctx.font='bold 30px sans-serif';ctx.fillText(titles.length+' REAL TITLES · OPEN SHELF',w/2,106,w-24);});
     const plaque=new THREE.Mesh(new THREE.PlaneGeometry(def.w-.1,.27),new THREE.MeshBasicMaterial({map}));plaque.position.set(0,3.25,.39);plaque.userData={kind:'catalogShelf',genre};target.g.add(plaque);pickables.push(plaque);
   }}}).catch(()=>{});
@@ -472,7 +472,25 @@ function browsePortraits(){
     '<p class="q">Choose a poem or an author portrait.</p><div class="chipset">'+choices.join('')+'</div>');
 }
 function browseGenre(genre){expandedGenre=genre;expandedQuery='';expandedPage=0;openExpanded();}
-function openLibraryDashboard(){closeSheet();openModal(mhead('Library dashboard','Your reading adventure')+'<div class="chipset"><button class="btn good" data-act="openbag">My book bag '+bag.list().length+'/3</button><button class="btn alt" data-act="expandedhome">Browse all books</button><button class="btn alt" data-act="openbag">Reading mode</button><button class="btn alt" data-act="wing">Visit Black Authors Wing</button></div><h3>Library wings &amp; collections</h3><div class="chipset">'+Object.keys(GioCatalog.sections).map(g=>'<button class="chip" data-act="expandedgenre" data-id="'+esc(g)+'">'+esc(g)+'</button>').join('')+'</div><p class="q">Tap a spine or grip a book in VR to check it out automatically. Return books from your bag; releasing your grip only puts the book away.</p><button class="btn alt" data-act="shelves">Original numbered shelves</button>');}
+function openLibraryDashboard(){closeSheet();openModal(mhead('Library dashboard','Your reading adventure')+'<div class="chipset"><button class="btn good" data-act="openbag">My book bag '+bag.list().length+'/3</button><button class="btn alt" data-act="expandedhome">Browse all books</button><button class="btn alt" data-act="openbag">Reading mode</button><button class="btn alt" data-act="wing">Visit Black Authors Wing</button><button class="btn alt" data-act="windowguide">Visit themed windows</button></div><h3>Library wings &amp; collections</h3><div class="chipset">'+Object.keys(GioCatalog.sections).map(g=>'<button class="chip" data-act="expandedgenre" data-id="'+esc(g)+'">'+esc(g)+'</button>').join('')+'</div><p class="q">Tap a spine or grip a book in VR to check it out automatically. Return books from your bag; releasing your grip only puts the book away.</p><button class="btn alt" data-act="shelves">Original numbered shelves</button>');}
+function openWindowGuide(){
+  closeSheet();openModal(mhead('Windows into books','Choose a world to visit')+'<p class="q">Look through a real scenic window at each collection. Visit a window or walk there yourself.</p><div class="chipset"><button class="chip" data-act="windowvisit" data-id="voices">Black Authors Wing · Futuristic valley</button>'+Object.entries(GioThemeWindows.themes).map(([id,t])=>'<button class="chip" data-act="windowvisit" data-id="'+id+'">'+esc(t.name)+'</button>').join('')+'</div>');
+}
+function goThemeWindow(id){
+  if(!webgl||goBusy)return;
+  const def=CASES.find(c=>c.id===id),black=id==='voices';if(!black&&(!def||!GioThemeWindows.themes[id]))return;
+  if(walk.sit)standUp();closeSheet();closeModal();if(chal.on)quitChallenge();hideBubble();
+  if(black&&lvl===1){goFloor(2,{window:true});return;}
+  if(!black&&lvl===2){goFloor(1,{theme:id});return;}
+  // Explicit navigation, never a forced camera animation. Same canvas and XR session.
+  goBusy=true;const fade=$('fade');fade.classList.add('on');
+  setTimeout(()=>{setView('walk');walk.auto=null;walk.near2=null;if(walk.near)setNear(null);
+    const p=black?{x:0,z:-12.7,yaw:0}:stand(def);
+    walk.x=p.x;walk.z=p.z;walk.yaw=p.yaw;walk.pitch=-.03;
+    const t=viewTarget();cam.x=t.x;cam.y=t.y;cam.z=t.z;cam.yaw=t.yaw;cam.pitch=t.pitch;
+    setTimeout(()=>{fade.classList.remove('on');goBusy=false},60);
+  },380);
+}
 function goWing(){
   if(!webgl)return;
   if(walk.sit)standUp();
@@ -521,9 +539,9 @@ if(webgl){
   var floor=new THREE.Mesh(new THREE.PlaneGeometry(16,12),new THREE.MeshLambertMaterial({map:carpet}));
   floor.rotation.x=-Math.PI/2;scene.add(floor);
   var wallM=M(0xece5d4);
-  var back=new THREE.Mesh(new THREE.PlaneGeometry(16,4.4),wallM);back.position.set(0,2.2,-6);scene.add(back);
-  var lw=new THREE.Mesh(new THREE.PlaneGeometry(12,4.4),wallM);lw.position.set(-8,2.2,0);lw.rotation.y=Math.PI/2;scene.add(lw);
-  var rw=new THREE.Mesh(new THREE.PlaneGeometry(12,4.4),wallM);rw.position.set(8,2.2,0);rw.rotation.y=-Math.PI/2;scene.add(rw);
+  var back=GioThemeWindows.wall(THREE,scene,wallM,CASES,'back',16,0,-6,0);
+  var lw=GioThemeWindows.wall(THREE,scene,wallM,CASES,'left',12,-8,0,Math.PI/2);
+  var rw=GioThemeWindows.wall(THREE,scene,wallM,CASES,'right',12,8,0,-Math.PI/2);
   var fw=new THREE.Mesh(new THREE.PlaneGeometry(16,4.4),wallM);fw.position.set(0,2.2,11);fw.rotation.y=Math.PI;scene.add(fw);
   var ceil=new THREE.Mesh(new THREE.PlaneGeometry(16,12),M(0xefe6d4));ceil.position.y=4.4;ceil.rotation.x=Math.PI/2;scene.add(ceil);
   // Five metre entrance foyer, independent of the stairs and reading shelves.
@@ -575,11 +593,15 @@ if(webgl){
 
   function makeCase(def){
     var g=new THREE.Group();g.position.set(def.x,0,def.z);g.rotation.y=def.rot;
-    var W=def.w,H=3.24,D=0.38;
+    var W=def.w,H=3.24,D=0.38,hasWindow=!!GioThemeWindows.themes[def.id];
     function box(w,h,d,mat,x,y,z){var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);g.add(m);return m;}
     box(0.05,H,D,woodM,-W/2+0.025,H/2,0);box(0.05,H,D,woodM,W/2-0.025,H/2,0);
-    box(W,0.06,D,woodL,0,H,0);box(W,0.12,D,woodD,0,0.06,0.0);box(W,H,0.02,woodD,0,H/2,-D/2+0.01);
-    var ys=[0.14,0.66,1.18,1.70,2.22,2.74];
+    box(W,0.06,D,woodL,0,H,0);box(W,0.12,D,woodD,0,0.06,0.0);if(hasWindow){
+      const lo=GioThemeWindows.low,hi=GioThemeWindows.high;
+      box(W,lo,0.02,woodD,0,lo/2,-D/2+.01);
+      box(W,H-hi,0.02,woodD,0,(H+hi)/2,-D/2+.01);
+    }else box(W,H,0.02,woodD,0,H/2,-D/2+.01);
+    var ys=hasWindow?GioThemeWindows.rows:[0.14,0.66,1.18,1.70,2.22,2.74];
     ys.forEach(function(y){box(W-0.08,0.035,D-0.02,woodL,0,y,0.0);});
     g.updateMatrixWorld(true);
     ys.forEach(function(y){
@@ -616,18 +638,19 @@ if(webgl){
     sp.position.set(0,H+0.34,D/2+0.01);g.add(sp);
     /* hit box */
     var hm=new THREE.MeshBasicMaterial({color:0xffd27a,transparent:true,opacity:0,depthWrite:false});
-    var hit=new THREE.Mesh(new THREE.BoxGeometry(W+0.06,H+0.7,D+0.08),hm);hit.position.set(0,(H+0.7)/2-0.1,0.02);hit.userData={kind:'case',def:def};g.add(hit);
+    var hit=new THREE.Mesh(new THREE.BoxGeometry(W+0.06,hasWindow?GioThemeWindows.low:H+0.7,D+0.08),hm);hit.position.set(0,hasWindow?GioThemeWindows.low/2:(H+0.7)/2-0.1,0.02);hit.userData={kind:'case',def:def};g.add(hit);
+    if(hasWindow){const upperH=H+.7-GioThemeWindows.high;const upper=new THREE.Mesh(new THREE.BoxGeometry(W+.06,upperH,D+.08),hm);upper.position.set(0,GioThemeWindows.high+upperH/2,.02);upper.userData={kind:'case',def:def};g.add(upper);pickables.push(upper);GioThemeWindows.mount(THREE,g,def,canvasTex);}
     scene.add(g);pickables.push(hit);caseObjs[def.id]={g:g,hit:hit,mat:hm};
   }
   CASES.forEach(makeCase);
   populateGroundCatalog();
   // Face-out editions sit in front of the broad category targets.
   const originals=['The Missing Muffin','Case of the Silent Clock','The Lighthouse Letters'];
-  for(const id of ['c3','f2']){
+  for(const id of ['c3','f3']){
     originals.forEach((t,i)=>displayVolume(caseObjs[id].g,
       {t,a:'Gio original',age:7,lv:'Average',mins:BOOKS[t].mins,call:'FIC GIO',rd:true},(i-1)*.57,1.42,.29,0,.43));
   }
-  VOICES.slice(0,4).forEach((b,i)=>displayVolume(caseObjs.d8.g,b,(i%2-.5)*.52,i<2?1.42:1.94,.29,0,.43));
+  VOICES.slice(0,4).forEach((b,i)=>displayVolume(caseObjs.d8.g,b,(i%2-.5)*.52,i<2?.36:.80,.29,0,.35));
 
   bookMesh.count=bookN;bookMesh.instanceMatrix.needsUpdate=true;if(bookMesh.instanceColor)bookMesh.instanceColor.needsUpdate=true;
 
@@ -1433,6 +1456,7 @@ function goFloor(n,opt){
     walk.auto=null;walk.near2=null;if(walk.near)setNear(null);$('prompt').hidden=true;
     var st=opt&&opt.stairs;
     if(n===2){walk.x=0;walk.z=opt&&opt.window?-12.7:opt&&opt.wing?-7:st?4.3:3.4;walk.yaw=0;walk.pitch=-0.03;}
+    else if(opt&&opt.theme){const d=CASES.find(c=>c.id===opt.theme),p=stand(d);walk.x=p.x;walk.z=p.z;walk.yaw=p.yaw;walk.pitch=-.03;}
     else if(st){walk.x=6.2;walk.z=5.45;walk.yaw=Math.PI/2;walk.pitch=-0.12;}
     else{walk.x=0.7;walk.z=4.0;walk.yaw=0;walk.pitch=-0.03;}
     var t=viewTarget();cam.x=t.x;cam.y=t.y;cam.z=t.z;cam.yaw=t.yaw;cam.pitch=t.pitch;cam.fov=t.fov;
@@ -2093,6 +2117,8 @@ document.addEventListener('click',function(e){
   else if(a==='freebooks')openReadable();
   else if(a==='expandedbooks'||a==='expandedhome')discoverBooks();
   else if(a==='dashboard')openLibraryDashboard();
+  else if(a==='windowguide')openWindowGuide();
+  else if(a==='windowvisit')goThemeWindow(t.dataset.id);
   else if(a==='portraits')browsePortraits();
   else if(a==='openbag')openBag();
   else if(a==='expandedshuffle'){pickRound++;openExpanded();}
@@ -2181,6 +2207,7 @@ function vrTextMenu(){
     vrMenu.show('ask-gio:'+raiseAck,'Ask Gio',raiseAck?'Gio noticed your raised hand! Local practice only.':'Grip a book to carry and check it out automatically.',[
       ...(lvl===2&&walk.x<-2.2?[{label:'Practice raising your hand',fn:choose(()=>{raiseAck=false;raiseUntil=performance.now()/1000+10;libraryMotion.reset()})}]:[]),
       {label:'Library dashboard',fn:choose(openLibraryDashboard)},
+      {label:'Visit themed windows',fn:choose(openWindowGuide)},
       {label:'Black Authors Wing',fn:choose(goWing)},
       {label:'Browse all books',fn:choose(discoverBooks)},
       {label:'My book bag '+bag.list().length+'/3',fn:choose(openBag)},
