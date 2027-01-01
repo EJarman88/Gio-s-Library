@@ -72,5 +72,8 @@ const bag={
  add(item){const a=this.list();if(!item||typeof item.key!=='string'||! /^(pg:\d+|b:.+|story:.+)$/.test(item.key)||!item.title)return 'invalid';if(a.some(x=>x.key===item.key))return 'already';if(a.length>=3)return 'full';try{localStorage.setItem('gio_bookbag_v1_'+scope(),JSON.stringify([...a,{key:item.key,title:String(item.title),author:String(item.author||'')}]));return 'added'}catch{return 'error'}},
  remove(key){try{localStorage.setItem('gio_bookbag_v1_'+scope(),JSON.stringify(this.list().filter(x=>x.key!==key)));return true}catch{return false}}
 };
-window.GioCatalog={list,load,parse,scope,bookKey,bag,filter,pickInfo,themes};
+// Physical shelf assignments; each catalog record belongs to exactly one genre.
+const sections={'Children & family':['c2','f3'],'Black authors':['voices'],'Adventure & mystery':['f2'],'Fantasy & science fiction':['f1'],'Nature & science':['d5','d6'],'History & biographies':['d9'],'Poetry & plays':['d8'],'Classics & literature':['c1']};
+function shelfAssignments(rows){const result={};for(const [genre,ids] of Object.entries(sections)){const books=filter(rows,genre);ids.forEach((id,i)=>result[id]=books.slice(Math.floor(i*books.length/ids.length),Math.floor((i+1)*books.length/ids.length)));}return result;}
+window.GioCatalog={list,load,parse,scope,bookKey,bag,filter,pickInfo,themes,sections,shelfAssignments};
 })();
