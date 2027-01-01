@@ -1,0 +1,15 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const store=new Map(),session=new Map(),storage=m=>({getItem:k=>m.get(k)||null,setItem:(k,v)=>m.set(k,v)});
+const window={};const ctx={window,URL,atob,localStorage:storage(store),sessionStorage:storage(session),document:{currentScript:{src:'https://visitgio.win/gio-catalog.js'}}};
+vm.runInNewContext(fs.readFileSync('gio-catalog.js','utf8'),ctx);
+const C=window.GioCatalog,card=(n)=>session.set('gio_token',Buffer.from(JSON.stringify({uid:n})).toString('base64url')+'.sig');
+card(1);
+const b=(n)=>({key:'pg:'+n,title:'Book '+n,author:'Author'});
+assert.equal(C.bag.add(b(12)),'added');assert.equal(C.bag.add(b(12)),'already');assert.equal(C.bag.add(b(16)),'added');assert.equal(C.bag.add(b(113)),'added');assert.equal(C.bag.add(b(45)),'full');assert.equal(C.bag.list().length,3);
+card(2);assert.equal(C.bag.list().length,0);assert.equal(C.bag.add({key:'b:Local story',title:'Local story'}),'added');
+card(1);assert.equal(C.bag.list().length,3);assert.ok(C.bag.remove('pg:16'));assert.equal(C.bag.add(b(45)),'added');assert.equal(C.bag.has('pg:16'),false);assert.equal(C.bookKey({t:'Local story'}),'b:Local story');assert.equal(C.bookKey({pgId:12,t:'Book'}),'pg:12');
+const rows=[{id:12,title:'Through the Looking-Glass',author:'Carroll',genre:'Children & family'},{id:45,title:'Anne of Green Gables',author:'Montgomery',genre:'Children & family'},{id:408,title:'The Souls of Black Folk',author:'Du Bois',genre:'Black authors'}];
+assert.equal(C.filter(rows,'Magic & adventure').length,1);assert.equal(C.filter(rows,'All','garden').length,0);assert.equal(C.filter(rows,'All','Montgomery').length,1);assert.equal(C.filter(rows,'All')[0].id,45);
+const index=fs.readFileSync('index.html','utf8'),realm=fs.readFileSync('realms/fireside/realm.js','utf8'),story=fs.readFileSync('story/index.html','utf8');
+assert.ok(index.includes('id="bagCount"'));assert.ok(index.includes("if(!bag.has(GioCatalog.bookKey(bk)))"));assert.ok(index.includes("if(!bag.has(key)){openBag();return;}"));assert.ok(realm.includes('!GioCatalog.bag.has(bagKey)'));assert.ok(story.includes('!GioCatalog.bag.has(storyKey(b))'));
+console.log('Book bag capacity, duplicates, swapping, account separation, discovery filters and reader guards passed.');

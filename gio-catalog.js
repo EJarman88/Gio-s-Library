@@ -4,7 +4,7 @@
 const src=new URL('catalog-data.mjs',document.currentScript.src).href;
 let listing;
 function list(){return listing||(listing=import(src).then(m=>m.default))}
-function scope(){try{const t=sessionStorage.getItem('gio_token')||'';return t?'card-'+JSON.parse(atob(t.split('.')[0].replace(/-/g,'+').replace(/_/g,'/'))).uid:'guest'}catch{return 'session'}}
+function scope(){try{const t=window.GioAuth?.token||sessionStorage.getItem('gio_token')||'';const u=t?JSON.parse(atob(t.split('.')[0].replace(/-/g,'+').replace(/_/g,'/'))).uid:null;return u!=null?'card-'+u:'guest'}catch{return 'session'}}
 function parse(meta,text){
  const chapters=[];let current={t:'Opening',p:[]};let count=0;
  function flush(){if(current.p.length)chapters.push(current)}
@@ -30,5 +30,47 @@ async function load(id){if(window.GioAuth?.ready)await GioAuth.ready;
  const token=window.GioAuth?.token||sessionStorage.getItem('gio_token');if(!token)throw Error('Sign in to Gio’s Library first.');
  const base=(window.GIO_CONFIG?.api||'').replace(/\/$/,'');const r=await fetch(base+'/api/library/book/'+encodeURIComponent(id),{headers:{Authorization:'Bearer '+token}});const d=await r.json();if(!r.ok||!d.book||!d.text)throw Error(d.error||'This edition could not be loaded. Please retry.');return parse(d.book,d.text);
 }
-window.GioCatalog={list,load,parse,scope};
+const picks={
+  12:['Magic & adventure','Alice steps through a mirror into a world of riddles, strange creatures and living chess pieces.'],
+  16:['Magic & adventure','Fly to Neverland with Wendy, her brothers and a boy who refuses to grow up.'],
+  45:['Friendship & growing up','Imaginative Anne arrives at Green Gables and finds a place to belong.'],
+  54:['Magic & adventure','Travel through Oz with Tip and a remarkable group of companions.'],
+  57:['Magic & adventure','A young man discovers a mysterious lamp with extraordinary powers.'],
+  113:['Friendship & growing up','Mary discovers a locked, neglected garden and begins to change her own world.'],
+  120:['Magic & adventure','Jim Hawkins follows a treasure map into a dangerous pirate adventure.'],
+  136:['Short pieces & poems','A collection of poems about childhood, imagination and everyday discoveries.'],
+  146:['Friendship & growing up','Sara uses imagination and kindness to endure a difficult change in her fortunes.'],
+  271:['Animals & nature','A horse tells his own life story and encounters both kindness and cruelty.'],
+  289:['Animals & nature','Mole, Rat, Badger and Toad find friendship and adventure along the river.'],
+  500:['Magic & adventure','A wooden puppet learns lessons about choices and growing up.'],
+  503:['Short pieces & poems','A collection of traditional fairy tales to enjoy one at a time.'],
+  514:['Friendship & growing up','Four sisters grow up, pursue dreams and care for one another.'],
+  572:['Animals & nature','A collection of Beatrix Potter’s animal stories.'],
+  582:['Short pieces & poems','Stories about Beatrix Potter’s animals and their adventures.'],
+  1597:['Short pieces & poems','Classic fairy tales by Hans Christian Andersen. Some are sad or frightening.'],
+  2441:['Animals & nature','Meet woodland animals and learn about their habits through a story.'],
+  3074:['Animals & nature','Explore the world of birds through Peter Rabbit’s conversations.'],
+  4324:['Short pieces & poems','A collection of traditional fables, suitable for reading one at a time.'],
+  409:['Black voices','Poems by Phillis Wheatley, an important early American poet.'],
+  679:['Black voices','Poetry by Frances Ellen Watkins Harper, writer and abolitionist.'],
+  17884:['Black voices','Poems by James Weldon Johnson, including reflections on Black American history.'],
+  18338:['Black voices','A collection of poems by Paul Laurence Dunbar.'],
+  23:['Black voices','Frederick Douglass’s account of enslavement and his struggle for freedom. Older readers.'],
+  408:['Black voices','W. E. B. Du Bois examines race, history and life in America. Older readers.']
+};
+const themes=['Magic & adventure','Friendship & growing up','Animals & nature','Short pieces & poems','Black voices'];
+function pickInfo(id){return picks[id]||null}
+function filter(rows,genre,query='',sort='title'){
+ const q=query.toLowerCase().trim();
+ const matches=rows.filter(b=>(genre==='All'||genre===b.genre||picks[b.id]?.[0]===genre)&&(!q||(b.title+' '+b.author+' '+(picks[b.id]?.join(' ')||'')).toLowerCase().includes(q)));
+ return matches.sort((a,b)=>sort==='author'?a.author.localeCompare(b.author)||a.title.localeCompare(b.title):a.title.localeCompare(b.title));
+}
+function bookKey(b){return b.pgId?'pg:'+b.pgId:'b:'+b.t}
+const bag={
+ list(){try{const items=JSON.parse(localStorage.getItem('gio_bookbag_v1_'+scope())||'[]');return Array.isArray(items)?items.filter(x=>x&&typeof x.key==='string'&&typeof x.title==='string').slice(0,3):[]}catch{return []}},
+ has(key){return this.list().some(x=>x.key===key)},
+ add(item){const a=this.list();if(!item||typeof item.key!=='string'||! /^(pg:\d+|b:.+|story:.+)$/.test(item.key)||!item.title)return 'invalid';if(a.some(x=>x.key===item.key))return 'already';if(a.length>=3)return 'full';try{localStorage.setItem('gio_bookbag_v1_'+scope(),JSON.stringify([...a,{key:item.key,title:String(item.title),author:String(item.author||'')}]));return 'added'}catch{return 'error'}},
+ remove(key){try{localStorage.setItem('gio_bookbag_v1_'+scope(),JSON.stringify(this.list().filter(x=>x.key!==key)));return true}catch{return false}}
+};
+window.GioCatalog={list,load,parse,scope,bookKey,bag,filter,pickInfo,themes};
 })();
