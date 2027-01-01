@@ -1,5 +1,14 @@
 # Gio’s World development checkpoint
 
+## Young Authors, household ledger and immersive estate
+
+- Young Authors workshop in the upstairs study hall; three distinct administrator-approved reports in the selected genre, writing lessons, manuscript planning, editable private drafts, moderated household book shelf. Published books are paginated in a virtual reading view; immersive page manipulation remains pending.
+- Gio Bank has a walk-in lobby and in-world account menu; eight financial-literacy lessons, self-checks and budgeting exercise. One-time $5 checking welcome credit, separate cash due ledger, adult-approved chore earning, manual allowance and cash handover records. Practice ATM coins remain separate. No real transfers or financial account integration.
+- Bedroom private allowance menu and per-member account-scoped chore board; when in bedroom street presence disconnects to avoid sharing location with peers. Bedroom is a local personalized workspace, not six separately modeled rooms. Admin retains existing account controls and gains moderation/allowance operations.
+- Velvet Room scene fills the viewport with floating controls rather than a scrolling page; same-tab entry still exits WebXR due to separate renderer. Unified lounge renderer remains pending. Physical Quest and live visual verification pending.
+- New additive D1 migration: `worker/household.sql`. Run `npx wrangler d1 execute gio-library --remote --file=household.sql` from worker, then deploy the existing Worker through authenticated Wrangler. Frontend gracefully reports unavailable service until deployment. Node SQLite integration test `node tests/household.mjs` passed (permissions, report gates, moderation, idempotent credits, cash limits). No existing records altered.
+
+
 ## Velvet Room saloon and Gio complexion
 
 - New walkable 22×24 m saloon with walnut/parquet, brass, velvet, upholstered booths, long bar, elevated stage and lyrics screen, terrace, dedicated pool/ping-pong/darts/cup-pong areas, checkers and dominoes tables, and preserved family frames. Desktop movement, touch direction buttons and immersive headset-relative locomotion use shared collision bounds; station signs open the existing browser games or VR practice instructions. The exit/house link leaves the XR session before navigation (not a seamless annex yet).
