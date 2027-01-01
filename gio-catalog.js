@@ -2,8 +2,8 @@
 (function(){
 'use strict';
 const src=new URL('catalog-data.mjs',document.currentScript.src).href;
-let listing;
-function list(){return listing||(listing=import(src).then(m=>m.default))}
+let listing,attempt=0;
+function list(){return listing||(listing=import(attempt?src+'?retry='+attempt:src).then(m=>m.default).catch(e=>{listing=null;attempt++;throw e}))}
 function scope(){try{const t=window.GioAuth?.token||sessionStorage.getItem('gio_token')||'';const u=t?JSON.parse(atob(t.split('.')[0].replace(/-/g,'+').replace(/_/g,'/'))).uid:null;return u!=null?'card-'+u:'guest'}catch{return 'session'}}
 function parse(meta,text){
  const chapters=[];let current={t:'Opening',p:[]};let count=0;
@@ -60,10 +60,21 @@ const picks={
 };
 const themes=['Magic & adventure','Friendship & growing up','Animals & nature','Short pieces & poems','Black voices'];
 function pickInfo(id){return picks[id]||null}
-function filter(rows,genre,query='',sort='title'){
- const q=query.toLowerCase().trim();
- const matches=rows.filter(b=>(genre==='All'||genre===b.genre||picks[b.id]?.[0]===genre)&&(!q||(b.title+' '+b.author+' '+(picks[b.id]?.join(' ')||'')).toLowerCase().includes(q)));
+function normalize(s){return String(s||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()}
+function filter(rows,genre,query='',sort='title',initial=''){
+ const tokens=normalize(query).split(' ').filter(Boolean);
+ const matches=rows.filter(b=>{const label=sort==='author'?b.author:b.title;const text=normalize(b.title+' '+b.author+' '+b.genre+' '+(picks[b.id]?.join(' ')||''));return (genre==='All'||genre===b.genre||picks[b.id]?.[0]===genre)&&tokens.every(t=>text.includes(t))&&(!initial||initial.includes(normalize(label).charAt(0).toUpperCase()||'#'))});
  return matches.sort((a,b)=>sort==='author'?a.author.localeCompare(b.author)||a.title.localeCompare(b.title):a.title.localeCompare(b.title));
+}
+function genreForShelf(id){return Object.keys(sections).find(g=>sections[g].includes(id))}
+function chooseHit(hits,challenge=false,maxDistance=Infinity){
+ const visible=hits.filter(h=>h.distance<=maxDistance&&(!challenge||!['catalogVolume','catalogShelf'].includes(h.object.userData.kind))&&(()=>{for(let p=h.object;p;p=p.parent)if(p.visible===false)return false;return true})());
+ const first=visible[0];if(!first)return null;
+ if(first.object.userData.kind==='case'&&!challenge){
+ const spine=visible.find(h=>h.object.userData.kind==='catalogVolume'&&Number.isInteger(h.instanceId)&&h.object.parent===first.object.parent&&h.distance<=first.distance+.25);
+ if(spine)return spine;
+ }
+ return first;
 }
 function bookKey(b){return b.pgId?'pg:'+b.pgId:'b:'+b.t}
 const bag={
@@ -75,5 +86,5 @@ const bag={
 // Physical shelf assignments; each catalog record belongs to exactly one genre.
 const sections={'Children & family':['c2','f3'],'Black authors':['voices'],'Adventure & mystery':['f2'],'Fantasy & science fiction':['f1'],'Nature & science':['d5','d6'],'History & biographies':['d9'],'Poetry & plays':['d8'],'Classics & literature':['c1']};
 function shelfAssignments(rows){const result={};for(const [genre,ids] of Object.entries(sections)){const books=filter(rows,genre);ids.forEach((id,i)=>result[id]=books.slice(Math.floor(i*books.length/ids.length),Math.floor((i+1)*books.length/ids.length)));}return result;}
-window.GioCatalog={list,load,parse,scope,bookKey,bag,filter,pickInfo,themes,sections,shelfAssignments};
+window.GioCatalog={list,load,parse,scope,bookKey,bag,filter,pickInfo,themes,sections,shelfAssignments,genreForShelf,chooseHit};
 })();
