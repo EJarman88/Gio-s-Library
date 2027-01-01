@@ -278,13 +278,13 @@ function study(){
 function guide(){
   if(currentGuide===banker){
     options('Gio at the bank','A deposit moves coins from wallet to bank.',[
-      {label:'Motion gestures',fn:motionOptions},
+      {label:'VR turning controls',fn:turnOptions},{label:'Motion gestures',fn:motionOptions},
       {label:'Try the practice ATM',fn:()=>{closeRead();if(R3.xr.isPresenting)showATM();else toast('Tap Withdraw or Deposit on the ATM.')}}]);
     return;
   }
   if(currentGuide===og){
     options('Adventure Gio','I know the way out, naturally. Probably.',[
-      {label:'Motion gestures',fn:motionOptions},
+      {label:'VR turning controls',fn:turnOptions},{label:'Motion gestures',fn:motionOptions},
       {label:'Explore the hedge maze',fn:()=>{closeRead();ctx.onMaze()}},
       {label:'Visit the house',fn:()=>{closeRead();ctx.onHouse()}}
     ]);
@@ -293,7 +293,7 @@ function guide(){
   if(window.GioActor)GioActor.play('talk');
   options('Ask Gio','A curious mind is always welcome here.',[
     {label:'Find my way',fn:()=>options('From the front door','Left to study. Right to bed. Straight to the yard.',[])},
-    {label:'Motion gestures',fn:motionOptions},{label:'Household practice',fn:chores},{label:'Study and play',fn:study},
+    {label:'VR turning controls',fn:turnOptions},{label:'Motion gestures',fn:motionOptions},{label:'Household practice',fn:chores},{label:'Study and play',fn:study},
     {label:'Reading corner',fn:openRead},
     {label:'How does the ATM work?',fn:()=>options('Practice coins','Deposits move wallet coins into savings.',[
       {label:'What about withdrawals?',fn:()=>options('Withdrawals','Move coins back to your wallet. The total stays put.',[])}
@@ -401,7 +401,8 @@ for(const [parent,z,enter] of [[club,3.23,visitClub],[L,3.22,ctx.onLibrary],[H,3
   doorTarget.userData.enter=enter;doors.push(doorTarget);
 }
 function travel(){
-  options('Explore with Gio','Tilt either stick to move. Left is faster.',[
+  options('Explore with Gio','Left stick moves; right stick turns. Look up and down with your headset.',[
+    {label:'VR turning controls',fn:turnOptions},
     {label:'Enter the library',fn:ctx.onLibrary},
     {label:'Black Authors Wing',fn:ctx.onWing},
     {label:'Visit the house',fn:ctx.onHouse},
@@ -449,6 +450,9 @@ var room=null,others={},sent='',nextSend=0,SHIRTS=[0xe76f51,0x2a9d8f,0x6b3f86,0x
 function joinRoom(){var A=window.GioAuth;if(room||!A||A.mode!=='live'||!A.token)return;var me_=A.card||A.user;if(!me_||me_.role==='guest')return;room=A.connectRoom('street')}
 var motion=GioVR.motionGestures(R3,camera),motionOn=true,armedGreeting='',greetingUntil=0;
 try{motionOn=localStorage.getItem('gioMotionEmotes')!=='off'}catch(_){}
+function turnOptions(){options('Quest turning','Left stick moves. Right stick turns horizontally. Reduced motion uses snap turns.',[
+ ...[['smooth','Smooth turning'],['snap','30° snap turning'],['off','Head-only turning']].map(([id,label])=>({label:label+(GioVR.turnStyle()===id?' · Selected':''),fn:()=>{GioVR.turnStyle(id);turnOptions()}}))
+]);}
 function motionOptions(){options('Motion gestures','Wave, clap without contact, cheer or choose a greeting to perform.',[
  {label:'Motion gestures: '+(motionOn?'On':'Off'),fn:()=>{motionOn=!motionOn;motion.reset();try{localStorage.setItem('gioMotionEmotes',motionOn?'on':'off')}catch(_){}motionOptions()}},
  ...EMOTES.map(e=>({label:e[1],fn:()=>{closeRead();if(R3.xr.isPresenting&&motionOn&&['highfive','fistbump','handshake'].includes(e[0])){armedGreeting=e[0];greetingUntil=clockNow+8;motion.reset();toast({highfive:'Raise one hand forward',fistbump:'Reach one hand forward gently',handshake:'Reach forward and move gently up and down'}[e[0]])}else doEmote(e[0])}}))]);}
@@ -511,7 +515,7 @@ var api={on:false,scene:out,me:me,
   var p=!vr&&navigator.getGamepads&&navigator.getGamepads()[0];if(p){var A=p.buttons[0]&&p.buttons[0].pressed;if(A&&!gpA)act();gpA=A;var J=p.buttons[2]&&p.buttons[2].pressed;if(J&&!gpJ)jump();gpJ=J}
   if(vr){var ses=R3.xr.getSession(),loc=GioVR.movement(ses,controls,dt,1);f=loc.speed/2.6;s=0;turn=0;up=0;vrSpeed=loc.speed;vrSide=loc.side;me.yaw+=loc.snap;
    q.setFromRotationMatrix(R3.xr.getCamera(camera).matrixWorld);head=eu.setFromQuaternion(q).y+loc.snap;
-   if(atmOpen){me.yaw-=loc.snap;vrSpeed=vrSide=0;f=0;controls.speed=controls.side=0;}}
+   if(atmOpen||readBox){me.yaw-=loc.snap;vrSpeed=vrSide=0;f=0;controls.speed=controls.side=0;}}
   if(vr){if(armedGreeting&&time>greetingUntil){armedGreeting='';motion.reset();toast('Greeting cancelled')}var gesture=motion.update(time,!motionOn||inMaze||!!mode||!!h||atmOpen||!!readBox||home.holding()||!!bankHand||Math.hypot(vrSpeed,vrSide)>.12,armedGreeting);if(gesture){armedGreeting='';doEmote(gesture)}}else{motion.reset();armedGreeting='';}
   if(readBox){turn=up=0;}
   me.yaw-=turn*2*dt;if(!vr)head=me.yaw;if(mode&&mode.type==='top')mode.side=s;me.pitch=Math.max(-.6,Math.min(.6,me.pitch+up*1.2*dt));
