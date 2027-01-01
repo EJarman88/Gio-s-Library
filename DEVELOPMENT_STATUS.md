@@ -1,5 +1,11 @@
 # Gio’s World development checkpoint
 
+## Windows into the collections
+
+- Seven new themed, eye-height windows are mounted within the existing ground-floor collection cases, with real apertures, 3D foreground scenery and distant existing realm panoramas. Black Authors Wing’s original valley is unchanged. The themed worlds are original miniature landscape views, not copies of franchise environments.
+- Themes: storybook forest, expedition mountains, orbital fantasy, ocean reef, historic harbor, poet’s garden and old literary quarter. Window directory is accessible in desktop/mobile and Quest via Dashboard / Themed windows. Explicit visits reposition the user in the existing library scene without starting another browser page or XR session.
+- All 1,000 catalogue records retain their original shelf assignments; window cases use four rows around the view, and existing broad shelf targets remain. No new paid services, accounts, credentials, or Worker APIs. Thematic windows are in existing collection alcoves, not separate annex rooms. Physical headset testing remains pending.
+
 ## Catalogue shelf integration and controls dashboard
 
 - Every one of the 1,000 existing Gutenberg catalogue records is assigned exactly once to a themed physical shelf: Black Authors Wing (57), children/family (450 across two cases), adventure/mystery (120), fantasy/science fiction (80), nature/science (85 across two), history/biographies (80), poetry/plays (65), classics/literature (63). Instanced selectable spines and section plaques use the existing ground-floor cases and upper Black Authors extension; no new separate architectural rooms. Complete editions still load on demand from the existing Worker. The whole collection has not been individually age-screened or downloaded.
