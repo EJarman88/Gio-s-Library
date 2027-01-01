@@ -1,5 +1,12 @@
 # Gio’s World development checkpoint
 
+## Catalogue shelf integration and controls dashboard
+
+- Every one of the 1,000 existing Gutenberg catalogue records is assigned exactly once to a themed physical shelf: Black Authors Wing (57), children/family (450 across two cases), adventure/mystery (120), fantasy/science fiction (80), nature/science (85 across two), history/biographies (80), poetry/plays (65), classics/literature (63). Instanced selectable spines and section plaques use the existing ground-floor cases and upper Black Authors extension; no new separate architectural rooms. Complete editions still load on demand from the existing Worker. The whole collection has not been individually age-screened or downloaded.
+- Selecting a readable physical book now checks it out immediately; the account-scoped three-book bag prevents duplicate entries and refuses a fourth. Book previews without full text are not checkoutable. Dashboard, bag, returns, and reading mode are available in the library and Quest menu. Releasing/stowing a carried book does not return it.
+- Continuous Velvet Room: compact collapsible desktop/mobile controls dashboard, in-world ray-selectable Quest guide, per-game instructions and improved aim-assisted grip (maximum two meters). Existing browser games and family/adult enforcement preserved. Checkers and dominoes remain browser games.
+- Verified syntax of changed scripts and catalogue assignment/checkout/duplicate/full/return logic with local JS checks; physical headset and multiplayer verification pending. No Worker changes or paid services.
+
 ## Continuous estate experience
 
 - The library, street, house, bank, maze and Velvet Room share one canvas and WebXR session. The lounge scene is lazy-loaded, permission-checked before entry, and explicitly disposed when leaving or switching family/adult session. Exiting stops microphone capture and disconnects voice. The house-annex doorway returns to the house entrance; it is a scene portal, not a modeled continuous corridor.
