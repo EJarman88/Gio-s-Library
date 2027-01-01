@@ -23,7 +23,12 @@ const libraryScenes={
  fire:{name:'Fireside Library',file:'fireside-panorama.jpg',mood:'Golden evening'},
  rain:{name:'Rainy Cottage',file:'rain-panorama.jpg',mood:'Soft rain'},
  beach:{name:'Golden Beach',file:'beach-panorama.jpg',mood:'Ocean sunset'},
- garden:{name:'Secret Garden',file:'garden-panorama.jpg',mood:'Garden daylight'}
+ garden:{name:'Secret Garden',file:'garden-panorama.jpg',mood:'Garden daylight'},
+ space:{name:'Space Observatory',file:'space-panorama.jpg',mood:'Starlight'},
+ mountain:{name:'Mountain Retreat',file:'mountain-panorama.jpg',mood:'Alpine dawn'},
+ underwater:{name:'Underwater Observatory',file:'underwater-panorama.jpg',mood:'Reef light'},
+ forest:{name:'Enchanted Forest',file:'forest-panorama.jpg',mood:'Firefly dusk'},
+ treehouse:{name:'Cozy Treehouse',file:'treehouse-panorama.jpg',mood:'Autumn glow'}
 };
 const prefs={scene:'fire',viewStyle:'depth',page:0,vol:25,light:86,font:20,mood:'gold',motion:true,pageSound:true,bookmark:-1};
 try{Object.assign(prefs,JSON.parse(localStorage.getItem(saveKey)||'{}'));}catch(_){}
@@ -86,7 +91,18 @@ function init(){
  book.visible=false;drawVRBook();
  const ray=new THREE.Raycaster(),rot=new THREE.Matrix4(),lineMat=new THREE.LineBasicMaterial({color:0xf9d38a});
  for(let i=0;i<2;i++){let c=renderer.xr.getController(i);rig.add(c);let line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0),new THREE.Vector3(0,0,-3)]),lineMat);c.add(line);c.addEventListener('select',()=>{if(!vrMode)return;rot.identity().extractRotation(c.matrixWorld);ray.ray.origin.setFromMatrixPosition(c.matrixWorld);ray.ray.direction.set(0,0,-1).applyMatrix4(rot);const hits=ray.intersectObject(bookSurface);if(hits.length){const x=hits[0].uv.x,y=1-hits[0].uv.y;if(y>.82){if(x<.23)turn(-1);else if(x>.74)turn(1);else if(x>.41&&x<.59)toggleSound();}else if(y<.13&&x>.81){renderer.xr.getSession()?.end();}else if(y<.09&&x<.43){cycleScene();}}});}
- clock=new THREE.Clock();renderer.setAnimationLoop(()=>{const dt=Math.min(.05,clock.getDelta());if(!vrMode){camera.rotation.order='YXZ';camera.rotation.set(viewPitch,viewYaw,0);camera.position.x+=(lean-camera.position.x)*.12;camera.fov=fov;camera.updateProjectionMatrix()}if(vrTurn&&turnLeaf)animateVRPage(performance.now());if(embers){embers.visible=prefs.motion&&textureReady&&loadedId==='fire'&&prefs.viewStyle!=='model';if(prefs.motion){const a=embers.geometry.attributes.position.array;for(let i=0;i<36;i++){a[i*3+1]+=sizes[i]*dt;a[i*3]+=Math.sin(i+performance.now()*.001)*dt*.015;if(a[i*3+1]>.95){a[i*3+1]=.14;a[i*3]=(Math.random()-.5)*.43}}embers.geometry.attributes.position.needsUpdate=true;}}if(spatialRoom&&spatialRoom.group.visible)spatialRoom.update(performance.now(),prefs.motion);if(ambientSwell&&audioCtx){ambientSwell.gain.setTargetAtTime(loadedId==='beach'?.65+.3*Math.sin(performance.now()*.00085):1,audioCtx.currentTime,.12)}fireLight.intensity=(moodMap[prefs.mood]||moodMap.gold).intensity*(prefs.motion?1+.07*Math.sin(performance.now()*.007):1);renderer.render(scene,camera)});
+ // A single draw for suspended motes, outside the reading plane.
+ const dots=[];
+ for(let i=0;i<90;i++)dots.push(Math.sin(i*4)*5,Math.random()*4,Math.cos(i*4)*5);
+ const drift=new THREE.Points(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(dots,3)),new THREE.PointsMaterial({size:.022,transparent:true,opacity:.62,depthWrite:false}));
+ world.add(drift);
+ clock=new THREE.Clock();renderer.setAnimationLoop(()=>{const dt=Math.min(.05,clock.getDelta());if(!vrMode){camera.rotation.order='YXZ';camera.rotation.set(viewPitch,viewYaw,0);camera.position.x+=(lean-camera.position.x)*.12;camera.fov=fov;camera.updateProjectionMatrix()}if(vrTurn&&turnLeaf)animateVRPage(performance.now());drift.visible=prefs.motion&&['forest','treehouse','space','underwater','mountain'].includes(loadedId);
+ if(drift.visible){
+   drift.material.color.setHex(['forest','treehouse'].includes(loadedId)?0xffda75:0xc6edff);
+   drift.position.y=.24*Math.sin(performance.now()*.0006);
+   drift.rotation.y+=dt*.012;
+ }
+ if(embers){embers.visible=prefs.motion&&textureReady&&loadedId==='fire'&&prefs.viewStyle!=='model';if(prefs.motion){const a=embers.geometry.attributes.position.array;for(let i=0;i<36;i++){a[i*3+1]+=sizes[i]*dt;a[i*3]+=Math.sin(i+performance.now()*.001)*dt*.015;if(a[i*3+1]>.95){a[i*3+1]=.14;a[i*3]=(Math.random()-.5)*.43}}embers.geometry.attributes.position.needsUpdate=true;}}if(spatialRoom&&spatialRoom.group.visible)spatialRoom.update(performance.now(),prefs.motion);if(ambientSwell&&audioCtx){ambientSwell.gain.setTargetAtTime(loadedId==='beach'?.65+.3*Math.sin(performance.now()*.00085):1,audioCtx.currentTime,.12)}fireLight.intensity=(moodMap[prefs.mood]||moodMap.gold).intensity*(prefs.motion?1+.07*Math.sin(performance.now()*.007):1);renderer.render(scene,camera)});
  addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
  if(navigator.xr&&isSecureContext){navigator.xr.isSessionSupported('immersive-vr').then(ok=>{$('vr').hidden=!ok}).catch(()=>{})}
 }
@@ -153,7 +169,7 @@ function anchorEnvironment(x,y,z,a){
  if(sky){sky.position.set(x,y,z);sky.rotation.y=-Math.PI/2+a}
 }
 function applyMood(){const m=moodMap[prefs.mood]||moodMap.gold;$('mood').textContent=prefs.mood==='gold'?libraryScenes[prefs.scene].mood:m.label;document.querySelectorAll('[data-mood]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.mood===prefs.mood)));if(sky)sky.material.color.setHex(m.color);if(depthRoom)depthRoom.setMood(m.color);if(fireLight)fireLight.color.setHex(m.light);save()}
-function updateSoundProfile(){if(!ambientFilter)return;ambientFilter.type=(loadedId||prefs.scene)==='rain'?'highpass':'lowpass';ambientFilter.frequency.setTargetAtTime(({fire:720,rain:650,beach:480,garden:900})[loadedId||prefs.scene]||720,audioCtx.currentTime,.2)}
+function updateSoundProfile(){if(!ambientFilter)return;ambientFilter.type=(loadedId||prefs.scene)==='rain'?'highpass':'lowpass';ambientFilter.frequency.setTargetAtTime(({fire:720,rain:650,beach:480,garden:900,treehouse:760,forest:850,underwater:310,mountain:540,space:230})[loadedId||prefs.scene]||720,audioCtx.currentTime,.2)}
 function applySettings(){$('ambience').value=prefs.vol;$('illumination').value=prefs.light;$('font').value=prefs.font;$('motion').checked=prefs.motion;$('pageSound').checked=prefs.pageSound;$('vout').textContent=prefs.vol+'%';$('lout').textContent=prefs.light+'%';$('fout').textContent=prefs.font+' px';$('reader').style.setProperty('--book-font',prefs.font+'px');const b=prefs.light/100;$('reader').style.setProperty('--paper',`rgb(${Math.round(245*(.72+b*.28))},${Math.round(231*(.72+b*.28))},${Math.round(204*(.72+b*.28))})`);if(gain)gain.gain.setTargetAtTime(sounding?prefs.vol/100*.27:0,audioCtx.currentTime,.2);drawVRBook();save()}
 function startSound(){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;if(!audioCtx){audioCtx=new AC();gain=audioCtx.createGain();gain.gain.value=0;gain.connect(audioCtx.destination);const buf=audioCtx.createBuffer(1,audioCtx.sampleRate*4,audioCtx.sampleRate),a=buf.getChannelData(0);let last=0;for(let i=0;i<a.length;i++){last=(last+.06*(Math.random()*2-1))/1.06;a[i]=last*3;}noise=audioCtx.createBufferSource();noise.buffer=buf;noise.loop=true;ambientFilter=audioCtx.createBiquadFilter();ambientSwell=audioCtx.createGain();ambientSwell.gain.value=1;updateSoundProfile();noise.connect(ambientFilter);ambientFilter.connect(ambientSwell);ambientSwell.connect(gain);noise.start();crackleTimer=setInterval(()=>{if(!sounding||audioCtx.state!=='running'||(loadedId||prefs.scene)!=='fire')return;const len=Math.floor(audioCtx.sampleRate*(.018+Math.random()*.035)),b=audioCtx.createBuffer(1,len,audioCtx.sampleRate),v=b.getChannelData(0);for(let j=0;j<len;j++)v[j]=(Math.random()*2-1)*Math.pow(1-j/len,3)*(.15+Math.random()*.5);let src=audioCtx.createBufferSource(),f=audioCtx.createBiquadFilter();src.buffer=b;f.type='bandpass';f.frequency.value=1200+Math.random()*1800;src.connect(f);f.connect(gain);src.start();src.onended=()=>{src.disconnect();f.disconnect()};},170)}audioCtx.resume().catch(()=>{})}
 function toggleSound(){sounding=!sounding;try{if(sounding)startSound()}catch(e){sounding=false;status('Audio is not available on this device.')} $('sound').setAttribute('aria-pressed',String(sounding));$('sound').innerHTML='♫ <span>Sound '+(sounding?'on':'off')+'</span>';$('sound').setAttribute('aria-label','Sound '+(sounding?'on':'off'));applySettings()}
