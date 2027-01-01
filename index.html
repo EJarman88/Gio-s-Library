@@ -251,7 +251,7 @@ body.walk .foot .cta{position:fixed;left:14px;bottom:calc(env(safe-area-inset-bo
 <script src="estate.js"></script>
 <script src="culdesac.js"></script>
 <script src="gio-words.js"></script>
-<script src="books.js"></script>
+<script src="books.js"></script><script src="black-books.js"></script>
 <script src="voices.js"></script>
 <script src="valley.js"></script>
 <script src="wing.js"></script>
@@ -437,8 +437,11 @@ function takeVolume(book,index,grip){
 }
 function browseVoices(){
   const choices=VOICES.map((b,i)=>'<button class="chip" data-act="voice" data-i="'+i+'">'+esc(b.author)+' · '+esc(b.t)+'</button>');
-  openModal(mhead('Black Authors Wing','Meet the writers')+
-    '<p class="q">Choose a poem or an author portrait.</p><div class="chipset">'+choices.join('')+'</div>');
+  const full=VOICES.slice(8).map((b,i)=>'<div class="book"><div><h3>'+esc(b.t)+'</h3><div class="by">'+esc(b.author)+' · Ages '+b.age+'+</div><p>'+esc(BOOKS[b.t].blurb)+'</p><p>'+esc(b.note||'')+'</p><button class="btn good" data-act="voice" data-i="'+(i+8)+'">Open '+esc(BOOKS[b.t].kind.toLowerCase())+'</button></div></div>');
+  openModal(mhead('Black Authors Wing','Read the writers')+
+    '<h3>Complete public-domain readings</h3><p>Suggested ages are reading guidance. Historical language and themes may need adult discussion.</p><div class="books">'+full.join('')+'</div>'+
+    '<h3>Poetry and author portraits</h3><div class="chipset">'+choices.slice(0,8).join('')+'</div>'+
+    '<h3>Future licensed books: Toni and Slade Morrison</h3><p>Please, Louise · Peeny Butter Fudge · Little Cloud and Lady Wind · The Big Box. These titles are recommendations, not hosted texts.</p>');
 }
 function goWing(){
   if(!webgl)return;
@@ -1903,8 +1906,8 @@ function openQuiz(){
 }
 function openReadable(){
   var titles=Object.keys(BOOKS).filter(function(t){return BOOKS[t].source;});
-  var h=mhead('Library catalogue','Free full-text books')+'<p>Complete, original public-domain text. Historical stories may contain unfamiliar language. '+titles.length+' editions ready to read.</p><div class="books">';
-  titles.forEach(function(t,i){var bk=BOOKS[t];h+='<div class="book"><div class="cover" style="background:hsl('+hue(t)+' 42% 36%)">'+esc(t.charAt(0))+'</div><div><h3>'+esc(t)+'</h3><div class="by">'+esc(bk.author)+' · '+bk.year+'</div><p>'+esc(bk.blurb)+'</p><div class="meta"><span class="chip rdy">Readable now</span><span>~'+bk.mins+' min</span></div><button class="btn good" data-act="freebook" data-i="'+i+'">Open book</button> <a href="'+esc(bk.source)+'" target="_blank" rel="noopener noreferrer">Edition source</a></div></div>';});
+  var h=mhead('Library catalogue','Free full-text books')+'<p>Complete public-domain books, stories and poems. Historical stories may contain unfamiliar language. '+titles.length+' readings ready to read.</p><div class="books">';
+  titles.forEach(function(t,i){var bk=BOOKS[t];h+='<div class="book"><div class="cover" style="background:hsl('+hue(t)+' 42% 36%)">'+esc(t.charAt(0))+'</div><div><h3>'+esc(t)+'</h3><div class="by">'+esc(bk.author)+' · '+bk.year+'</div><p>'+esc(bk.blurb)+'</p>'+(bk.age?'<p>'+esc(bk.kind)+' · Suggested ages '+bk.age+'+. '+esc(bk.note||'')+'</p>':'')+'<div class="meta"><span class="chip rdy">Readable now</span><span>~'+bk.mins+' min</span></div><button class="btn good" data-act="freebook" data-i="'+i+'">Open book</button> <a href="'+esc(bk.source)+'" target="_blank" rel="noopener noreferrer">Edition source</a></div></div>';});
   openModal(h+'</div>');
 }
 function openShelves(){

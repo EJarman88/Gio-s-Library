@@ -46,3 +46,6 @@ window.VOICES=[
    quiz:[{q,o,a:o.indexOf(right),c:[0,i===5?2:1]}]};
  return {t,a,author,call:'Black Authors • '+(i+1),mins:2,age:8,lv:'Average',rd:true,src:source};
 });
+
+// Complete texts follow the original eight exhibit entries.
+window.VOICES.push(...(window.GIO_BLACK_BOOKS || []));

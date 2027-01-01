@@ -11,7 +11,7 @@ const files = [
   ...['forest','mountain','space','treehouse','underwater'].flatMap(name=>
     ['thumb','panorama'].map(kind=>'realms/fireside/assets/'+name+'-'+kind+'.jpg')),
   'lounge/index.html','lounge/lounge.js','lounge/live.js','lounge/games.js','lounge/bar.js',
-  'index.html','gio-vr.js','gio-house.js','config.js','books.js','culdesac.js','gio-auth.js','gio-scenes.js','gio-words.js',
+  'index.html','gio-vr.js','gio-house.js','config.js','books.js','black-books.js','culdesac.js','gio-auth.js','gio-scenes.js','gio-words.js',
   'admin/index.html','rooms/index.html','story/index.html',
   'realms/fireside/index.html','realms/fireside/realm.js','realms/fireside/spatial.js',
   'realms/fireside/depth.js','realms/fireside/assets/rain-panorama.jpg','realms/fireside/assets/beach-panorama.jpg','realms/fireside/assets/garden-panorama.jpg','realms/fireside/styles.css','realms/fireside/assets/fireside-panorama.jpg',
