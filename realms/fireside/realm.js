@@ -35,7 +35,7 @@ try{Object.assign(prefs,JSON.parse(localStorage.getItem(saveKey)||'{}'));}catch(
 if(!libraryScenes[prefs.scene])prefs.scene='fire';if(!['depth','panorama','model'].includes(prefs.viewStyle))prefs.viewStyle='depth';
 prefs.page=Math.min(pages.length-1,Math.max(0,Number(prefs.page)||0));
 const save=()=>{try{localStorage.setItem(saveKey,JSON.stringify(prefs))}catch(_){}};
-let depthRoom,world,spatialRoom,outdoor,ambientFilter,ambientSwell,activeTex,loadSeq=0,loadedId='',anchorYaw=0,lean=0,renderer,scene,camera,rig,sky,book,bookTex,bookCanvas,bookContext,bookSurface,turnLeaf,turnLeafCanvas,turnLeafTex,vrTurn,embers,clock,fireLight,table,vrMode=false,audioCtx,gain,noise,crackleTimer,sounding=false,viewYaw=0,viewPitch=0,fov=82,drag=null,textureReady=false;
+let seatedUpdate,depthRoom,world,spatialRoom,outdoor,ambientFilter,ambientSwell,activeTex,loadSeq=0,loadedId='',anchorYaw=0,lean=0,renderer,scene,camera,rig,sky,book,bookTex,bookCanvas,bookContext,bookSurface,turnLeaf,turnLeafCanvas,turnLeafTex,vrTurn,embers,clock,fireLight,table,vrMode=false,audioCtx,gain,noise,crackleTimer,sounding=false,viewYaw=0,viewPitch=0,fov=82,drag=null,textureReady=false;
 const moodMap={gold:{label:'Golden evening',color:0xffffff,light:0xffb46a,intensity:1.45},soft:{label:'Soft daylight',color:0xe4e7eb,light:0xffd9a3,intensity:1},night:{label:'Quiet night',color:0x827d9e,light:0xffb062,intensity:.6}};
 function status(s){$('status').textContent=s;clearTimeout(status.t);status.t=setTimeout(()=>{$('status').textContent=''},5000)}
 function mesh(geo,mat,p,x,y,z){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);p.add(m);return m}
@@ -97,7 +97,13 @@ function init(){
  for(let i=0;i<90;i++)dots.push(Math.sin(i*4)*5,Math.random()*4,Math.cos(i*4)*5);
  const drift=new THREE.Points(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(dots,3)),new THREE.PointsMaterial({size:.022,transparent:true,opacity:.62,depthWrite:false}));
  world.add(drift);
- clock=new THREE.Clock();renderer.setAnimationLoop(()=>{if(vrMode)pollHands();const dt=Math.min(.05,clock.getDelta());if(!vrMode){camera.rotation.order='YXZ';camera.rotation.set(viewPitch,viewYaw,0);camera.position.x+=(lean-camera.position.x)*.12;camera.fov=fov;camera.updateProjectionMatrix()}if(vrTurn&&turnLeaf)animateVRPage(performance.now());drift.visible=prefs.motion&&['forest','treehouse','space','underwater','mountain'].includes(loadedId);
+ clock=new THREE.Clock();renderer.setAnimationLoop((time,frame)=>{
+ const dt=Math.min(.05,clock.getDelta());
+ if(vrMode&&seatedUpdate){
+   seatedUpdate(frame,renderer.xr.getReferenceSpace(),dt);
+   pollHands();
+ }
+ if(!vrMode){camera.rotation.order='YXZ';camera.rotation.set(viewPitch,viewYaw,0);camera.position.x+=(lean-camera.position.x)*.12;camera.fov=fov;camera.updateProjectionMatrix()}if(vrTurn&&turnLeaf)animateVRPage(performance.now());drift.visible=prefs.motion&&['forest','treehouse','space','underwater','mountain'].includes(loadedId);
  if(drift.visible){
    drift.material.color.setHex(['forest','treehouse'].includes(loadedId)?0xffda75:0xc6edff);
    drift.position.y=.24*Math.sin(performance.now()*.0006);
@@ -105,7 +111,7 @@ function init(){
  }
  if(embers){embers.visible=prefs.motion&&textureReady&&loadedId==='fire'&&prefs.viewStyle!=='model';if(prefs.motion){const a=embers.geometry.attributes.position.array;for(let i=0;i<36;i++){a[i*3+1]+=sizes[i]*dt;a[i*3]+=Math.sin(i+performance.now()*.001)*dt*.015;if(a[i*3+1]>.95){a[i*3+1]=.14;a[i*3]=(Math.random()-.5)*.43}}embers.geometry.attributes.position.needsUpdate=true;}}if(spatialRoom&&spatialRoom.group.visible)spatialRoom.update(performance.now(),prefs.motion);if(ambientSwell&&audioCtx){ambientSwell.gain.setTargetAtTime(loadedId==='beach'?.65+.3*Math.sin(performance.now()*.00085):1,audioCtx.currentTime,.12)}fireLight.intensity=(moodMap[prefs.mood]||moodMap.gold).intensity*(prefs.motion?1+.07*Math.sin(performance.now()*.007):1);renderer.render(scene,camera)});
  addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
- if(navigator.xr&&isSecureContext){navigator.xr.isSessionSupported('immersive-vr').then(ok=>{$('vr').hidden=!ok}).catch(()=>{})}
+ if(navigator.xr&&isSecureContext){navigator.xr.isSessionSupported('immersive-vr').then(ok=>{$('vr').hidden=!ok;if(ok)$('hint').textContent='Right stick in VR · Turn, adjust distance or click to center'}).catch(()=>{})}
 }
 function wrap(ctx,text,x,y,max,line){const words=text.split(' ');let row='';for(const word of words){const candidate=row?row+' '+word:word;if(ctx.measureText(candidate).width>max&&row){ctx.fillText(row,x,y);y+=line;row=word}else row=candidate;}if(row){ctx.fillText(row,x,y);y+=line}return y}
 function pagePaper(g,x,W,H,b,side){
@@ -192,7 +198,30 @@ $('ambience').oninput=e=>{prefs.vol=+e.target.value;applySettings()};$('illumina
 const v=$('viewport');v.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};v.setPointerCapture(e.pointerId)});v.addEventListener('pointermove',e=>{if(!drag)return;viewYaw+=(e.clientX-drag.x)*.004;viewPitch=Math.max(-1.1,Math.min(1.1,viewPitch+(e.clientY-drag.y)*.004));drag={x:e.clientX,y:e.clientY}});for(const event of ['pointerup','pointercancel','lostpointercapture'])v.addEventListener(event,()=>{drag=null});v.addEventListener('wheel',e=>{e.preventDefault();fov=Math.min(95,Math.max(45,fov+e.deltaY*.04))},{passive:false});
 addEventListener('keydown',e=>{if(/INPUT|BUTTON/.test(document.activeElement?.tagName))return;if(e.key==='ArrowRight')turn(1);if(e.key==='ArrowLeft')turn(-1);if(e.key.toLowerCase()==='a')lean=-.43;if(e.key.toLowerCase()==='d')lean=.43;if(e.key==='Escape'){setDrawer(false);setScenes(false)}});
 addEventListener('keyup',e=>{if(['a','d'].includes(e.key.toLowerCase()))lean=0});
-$('vr').onclick=async()=>{try{const session=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});vrMode=true;document.body.classList.add('in-xr');rig.position.set(0,0,0);camera.position.set(0,0,0);camera.rotation.set(0,0,0);book.visible=true;session.addEventListener('end',()=>{vrMode=false;book.visible=false;rig.position.y=1.25;camera.position.set(0,0,0);anchorEnvironment(0,1.25,0,0);document.body.classList.remove('in-xr')});await renderer.xr.setSession(session);/* position book relative to current head on first tracked frame */session.requestAnimationFrame((time,frame)=>{const rs=renderer.xr.getReferenceSpace();if(!rs)return;const pose=frame.getViewerPose(rs);if(!pose)return;const p=pose.transform.position,o=pose.transform.orientation,q=new THREE.Quaternion(o.x,o.y,o.z,o.w),forward=new THREE.Vector3(0,0,-1).applyQuaternion(q);forward.y=0;forward.normalize();const target=new THREE.Vector3(p.x,p.y-.12,p.z);book.position.copy(target).addScaledVector(forward,1.25);book.lookAt(target.x,target.y,target.z);anchorEnvironment(p.x,p.y,p.z,Math.atan2(-forward.x,-forward.z));drawVRBook()});}catch(e){vrMode=false;document.body.classList.remove('in-xr');if(book)book.visible=false;if(rig)rig.position.y=1.25;status('VR could not start. Open this prototype in a secure Quest browser.')}};
+function exitReaderVR(){
+ vrMode=false;seatedUpdate=null;
+ if(book)book.visible=false;
+ if(rig)rig.position.set(0,1.25,0);
+ if(camera)camera.position.set(0,0,0);
+ anchorEnvironment(0,1.25,0,0);
+ document.body.classList.remove('in-xr');
+}
+$('vr').onclick=async()=>{
+ let session;
+ try{
+   session=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});
+   session.addEventListener('end',exitReaderVR,{once:true});
+   vrMode=true;document.body.classList.add('in-xr');
+   rig.position.set(0,0,0);camera.position.set(0,0,0);camera.rotation.set(0,0,0);
+   book.visible=false;
+   seatedUpdate=seatedReader(book,anchorEnvironment);
+   drawVRBook();
+   await renderer.xr.setSession(session);
+ }catch(e){
+   if(session)await session.end().catch(()=>{});
+   exitReaderVR();status('VR could not start. Open this page in Quest Browser.');
+ }
+};
 addEventListener('pagehide',()=>{if(crackleTimer)clearInterval(crackleTimer);if(audioCtx)audioCtx.close().catch(()=>{})});
 applySettings();applyMood();renderPage();init();applySpatial();
 })();
