@@ -37,7 +37,7 @@ input,textarea{width:100%;box-sizing:border-box;padding:12px;border-radius:12px;
 <div id="tabs"></div><div id="view">Loading&hellip;</div>
 <script src="../config.js"></script>
 <script src="../gio-auth.js"></script>
-<script src="../books.js"></script>
+<script src="../books.js"></script><script src="../gio-catalog.js"></script><script src="../story-sound.js"></script>
 <script src="../gio-words.js"></script>
 <script src="../gio-scenes.js"></script>
 <script>
@@ -71,7 +71,7 @@ function paginate(b){
   b.p.forEach(function(t,i){if(n&&n+t.length>max){out.push([]);n=0}out[out.length-1].push(i);n+=t.length});
   return out;
 }
-function mark(k,v){try{if(v===undefined)return +localStorage.getItem('gio_page_'+k)||0;localStorage.setItem('gio_page_'+k,v)}catch(e){return 0}}
+function mark(k,v){if(k.startsWith('pg:'))k=GioCatalog.scope()+':'+k;try{if(v===undefined)return +localStorage.getItem('gio_page_'+k)||0;localStorage.setItem('gio_page_'+k,v)}catch(e){return 0}}
 function openBook(b){
   stop();open=b;recOn=false;picking=false;focus=false;scene=yard?'meadow':GioScenes.match(b);try{scene=localStorage.getItem('gio_scene_'+b.id)||scene}catch(e){}GioScenes.wake();pages=paginate(b);pg=Math.min(mark(b.id),pages.length-1);cur=pages[pg][0];
   if(overlay)overlay.remove();
@@ -87,7 +87,7 @@ function page(dir){
     GioScenes.list.forEach(function(sc){btn(sc[1],function(){scene=sc[0];try{localStorage.setItem('gio_scene_'+b.id,scene)}catch(e){}GioScenes.wake();GioScenes.start(canvas,scene);page(0)},scene===sc[0]?'on':'q',pk)});
     btn(GioScenes.sound()?'\ud83d\udd09 Sounds on':'\ud83d\udd07 Sounds off',function(){GioScenes.sound(!GioScenes.sound());GioScenes.wake();page(0)},'q',pk);
     btn('\ud83d\udd12 Focus',function(){focus=true;picking=false;page(0);try{document.documentElement.requestFullscreen().catch(function(){})}catch(e){}},'',pk);
-    if(D.grown)btn(recOn?'Done recording':'\ud83c\udf99 Record',function(){stop();recOn=!recOn;picking=false;page(0)},recOn?'on':'q',pk)}
+    if(D.grown&&!b.remote)btn(recOn?'Done recording':'\ud83c\udf99 Record',function(){stop();recOn=!recOn;picking=false;page(0)},recOn?'on':'q',pk)}
   var sh=el('div');sh.id='sheetp';if(dir)sh.className='turn'+dir;overlay.appendChild(sh);
   pages[pg].forEach(function(i){var p=el('p',b.p[i]);p.setAttribute('data-words','');p.setAttribute('data-i',i);sh.appendChild(p);
     if(recOn){var rb=btn(has(b.id,i)?'Record again':'Record this part',function(){record(b,i,rb)},'rec',sh)}});
@@ -126,7 +126,7 @@ function speak(){
     cur=i+1;if(pages[pg].indexOf(cur)<0){go(pg+1,1);GioScenes.turn()}else label();speak();
   };
   var device=function(){try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(b.p[i]);u.rate=.85;u.onend=function(){if(mine===run)done()};speechSynthesis.speak(u)}catch(e){say('This device has no voice.');playing=false;label()}};
-  W.player.onended=null;label();GioScenes.cue(b.p[i]);
+  W.player.onended=null;label();GioScenes.cue(b.p[i]);if(b.remote){device();return;}
   var q='?story='+encodeURIComponent(b.id)+'&para='+i;
   var own=has(b.id,i);
   if(!own&&!D.clone){if(D.grown)say('Cloned voice is not set up, so this is the device voice.');device();return}
@@ -176,6 +176,6 @@ function grownUps(){
 }
 W.opening=function(){if(!open)return;if(playing){playing=false;paused=true;run++;W.player.pause();try{speechSynthesis.cancel()}catch(e){}label()}stale=true};
 W.changed=function(){W.load().then(function(d){D=d;if(!open&&!rec&&tab!=='grown')draw()})};
-A.ready.then(function(){return W.load()}).then(function(d){D=d;if(d._status&&d._status!==200){V.textContent=d.error||'Could not open Story Time.';return}draw();var want=decodeURIComponent(location.hash.slice(1));books().forEach(function(b){if(want&&b.title===want)openBook(b)})}).catch(function(){V.textContent='Could not reach the library. Try again.'});
+A.ready.then(function(){return W.load()}).then(function(d){D=d;if(d._status&&d._status!==200){V.textContent=d.error||'Could not open Story Time.';return}draw();var pgId=new URLSearchParams(location.search).get('pg');if(pgId){V.textContent='Opening complete book…';return GioCatalog.load(pgId).then(function(b){draw();openBook({id:'pg:'+b.pgId,title:b.t,p:b.ch.flatMap(c=>c.p),remote:true})}).catch(function(e){V.textContent=e.message})}var want=decodeURIComponent(location.hash.slice(1));books().forEach(function(b){if(want&&b.title===want)openBook(b)})}).catch(function(){V.textContent='Could not reach the library. Try again.'});
 })();
 </script></body></html>
