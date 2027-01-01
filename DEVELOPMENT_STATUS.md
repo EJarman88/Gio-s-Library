@@ -1,5 +1,8 @@
 # Gio’s World development checkpoint
 
+## Seated Reading Realms update
+
+Implementation bd0292e changes realms/fireside/index.html and realm.js and adds seated.js and tests/seated.cjs. All nine rooms use the right stick for 30-degree turns, forward to move the book away, back to bring it closer and stick click to recenter. The library and street keep their movement controls. Seated simulation, controller tests and reader smoke passed. First Pages deploy failed during artifact lookup. This checkpoint push retries publication. Verify seated.js on the live route and test comfort on Quest.
 ## Current private release
 
 Latest implementation e527ee3 (city), 04b176d (Black Authors Wing and shelf interaction), 84ad6d3 (controllers). Phases 2–5 in private testing. House and character release 53dbba2 / 0cccf26 remains in place.
