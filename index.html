@@ -246,6 +246,7 @@ body.walk .foot .cta{position:fixed;left:14px;bottom:calc(env(safe-area-inset-bo
 <script src="gio-auth.js"></script>
 <script src="realms/fireside/vendor/three.min.js"></script>
 <script src="gio-vr.js"></script>
+<script src="family-gallery.js"></script>
 <script src="gio-house.js"></script>
 <script src="realms/fireside/vendor/GLTFLoader.js"></script>
 <script src="estate.js"></script>
@@ -789,24 +790,30 @@ if(webgl){
     /* family photo frames (easter eggs) */
     function drawFrame(ctx,w,h,st){
       ctx.fillStyle='#f3e9d2';ctx.fillRect(0,0,w,h);
-      var px=22,py=22,pw=w-44,ph=h-118;
-      if(st.img){var iw=st.img.width,ih=st.img.height,s=Math.max(pw/iw,ph/ih),sw=pw/s,sh=ph/s;ctx.save();ctx.beginPath();ctx.rect(px,py,pw,ph);ctx.clip();ctx.drawImage(st.img,(iw-sw)/2,(ih-sh)/2,sw,sh,px,py,pw,ph);ctx.restore();}
-      else{var g=ctx.createLinearGradient(0,py,0,py+ph);g.addColorStop(0,'#cdb68c');g.addColorStop(1,'#a98a5a');ctx.fillStyle=g;ctx.fillRect(px,py,pw,ph);ctx.fillStyle='rgba(60,40,20,.35)';ctx.beginPath();ctx.arc(w/2,py+ph*0.38,ph*0.16,0,7);ctx.fill();ctx.beginPath();ctx.ellipse(w/2,py+ph*0.9,ph*0.3,ph*0.28,0,Math.PI,0);ctx.fill();ctx.fillStyle='rgba(255,255,255,.9)';ctx.font='700 30px Figtree, sans-serif';ctx.textAlign='center';ctx.fillText('Tap to add a photo',w/2,py+ph-16);}
+      var px=18,py=18,pw=w-36,ph=h-88;
+      if(st.img){var iw=st.img.naturalWidth||st.img.width,ih=st.img.naturalHeight||st.img.height,scale=Math.min(pw/iw,ph/ih),sw=iw*scale,sh=ih*scale;ctx.fillStyle='#e7d9c2';ctx.fillRect(px,py,pw,ph);ctx.drawImage(st.img,px+(pw-sw)/2,py+(ph-sh)/2,sw,sh);}
+      else{var g=ctx.createLinearGradient(0,py,0,py+ph);g.addColorStop(0,'#cdb68c');g.addColorStop(1,'#a98a5a');ctx.fillStyle=g;ctx.fillRect(px,py,pw,ph);ctx.fillStyle='rgba(60,40,20,.35)';ctx.beginPath();ctx.arc(w/2,py+ph*0.38,ph*0.16,0,7);ctx.fill();ctx.beginPath();ctx.ellipse(w/2,py+ph*0.9,ph*0.3,ph*0.28,0,Math.PI,0);ctx.fill();ctx.fillStyle='rgba(255,255,255,.9)';ctx.font='700 30px Figtree, sans-serif';ctx.textAlign='center';ctx.fillText('Photograph pending',w/2,py+ph-16);}
       ctx.strokeStyle='rgba(90,60,30,.5)';ctx.lineWidth=3;ctx.strokeRect(px,py,pw,ph);
       ctx.fillStyle='#3a2a1a';ctx.textAlign='center';ctx.textBaseline='alphabetic';var fs=40;ctx.font='700 '+fs+'px "Bricolage Grotesque", Trebuchet MS, sans-serif';var cap=st.name||'Family photo';
       while(ctx.measureText(cap).width>w-50&&fs>20){fs-=2;ctx.font='700 '+fs+'px "Bricolage Grotesque", Trebuchet MS, sans-serif';}
-      ctx.fillText(cap,w/2,h-52);ctx.fillStyle='#6a5a44';ctx.font='600 22px Figtree, sans-serif';ctx.fillText(st.vis==='house'?'Household only':'Visible to library passes',w/2,h-20);
+      ctx.fillText(cap,w/2,h-37);
     }
-    [[-1,2.2],[-1,3.6],[-1,5.0],[1,2.2],[1,3.6],[1,5.0]].forEach(function(p,i){
-      var st={name:'',img:null,vis:'house'};
-      var tex=canvasTex(320,420,function(ctx,w,h){drawFrame(ctx,w,h,st);});fonts.push(tex);
-      var g=new THREE.Group();g.position.set(p[0]*2.03,1.65,p[1]);g.rotation.y=p[0]<0?Math.PI/2:-Math.PI/2;f2.add(g);
-      bx(0.86,1.12,0.06,wdD,0,0,0,g);
-      var m=pl(0.76,0.996,new THREE.MeshBasicMaterial({map:tex}),0,0,0.035,0,g);
-      var glow=pl(0.9,1.16,new THREE.MeshBasicMaterial({color:0xffd27a,transparent:true,opacity:0,depthWrite:false}),0,0,0.045,0,g);
+    // Sixteen flush-mounted family photographs, two rows on each hallway wall.
+    const sharedPhotos=window.GIO_FAMILY_GALLERY||[];
+    sharedPhotos.forEach(function(photo,i){
+      var side=i<8?-1:1, slot=i%8, z=1.48+(slot%4)*1.20, y=slot<4?1.12:2.37;
+      var st={name:photo.caption,img:null,vis:'pass',shared:photo};
+      var tex=canvasTex(512,512,function(ctx,w,h){drawFrame(ctx,w,h,st);});fonts.push(tex);
+      var g=new THREE.Group();g.position.set(side*2.04,y,z);g.rotation.y=side<0?Math.PI/2:-Math.PI/2;f2.add(g);
+      bx(1.03,1.03,.065,wdD,0,0,0,g);
+      bx(.99,.99,.025,M(0xb08243),0,0,.038,g);
+      var m=pl(.94,.94,new THREE.MeshBasicMaterial({map:tex}),0,0,.056,0,g);
+      var glow=pl(1.03,1.03,new THREE.MeshBasicMaterial({color:0xffd27a,transparent:true,opacity:0,depthWrite:false}),0,0,.06,0,g);
       m.userData={kind:'photo',i:i,glow:glow};pickables.push(m);
       F2.frames.push({st:st,tex:tex});
+      var img=new Image();img.onload=function(){if(!st.img){st.img=img;redraw(tex);}};if(photo.src)img.src=photo.src;
     });
+    [-1,1].forEach(function(side){pl(3.4,.38,tm(sign(3.4,.38,'Our Family, Our Story','','#5b3a1e')),side*2.085,3.30,3.27,side<0?Math.PI/2:-Math.PI/2);});
 
     /* chalkboard at the end of the hallway */
     var chalkTex=canvasTex(1024,512,function(ctx,w,h){
@@ -1419,16 +1426,22 @@ function mhead(eyebrow,title){return '<div class="sh-head"><div><div class="eyeb
 /* photos */
 var PH={sel:0};
 function openPhotos(i){
+  var photos=window.GIO_FAMILY_GALLERY||[];
+  if(!photos.length){openModal(mhead('Family Heritage','Family photos')+'<p>No photographs available.</p>');return;}
   if(i!=null)PH.sel=i;
-  var fr=F2.frames[PH.sel].st;
-  var h=mhead('Easter eggs','Family photos');
-  h+='<div class="eyebrow" style="margin-top:6px">Hallway frames</div><div class="chipset">'+F2.frames.map(function(f,k){return '<button class="chip'+(k===PH.sel?' on':'')+'" data-act="pframe" data-i="'+k+'">'+(k+1)+(f.st.img?' ✓':'')+'</button>';}).join('')+'</div>';
-  h+='<label class="lbl">Caption</label><input id="pname" class="fld" maxlength="30" placeholder="e.g. Grandma, age 1" value="'+esc(fr.name)+'">';
-  h+='<label class="lbl">Who can see this frame</label><select id="pvis" class="fld"><option value="house"'+(fr.vis==='house'?' selected':'')+'>Household only</option><option value="pass"'+(fr.vis==='pass'?' selected':'')+'>Everyone with a library pass</option></select>';
-  h+='<label class="lbl">Photo</label><input id="pfile" class="fld" type="file" accept="image/*"><button class="btn good" style="margin-top:10px" data-act="psave">Save to frame '+(PH.sel+1)+'</button>';
-  h+='<div class="eyebrow" style="margin-top:20px">Put a face on a visitor</div><div class="chipset"><select id="pwho" class="fld">'+npcs.map(function(n,k){return '<option value="'+k+'">Visitor '+(k+1)+(n.f2?' (upstairs)':' (downstairs)')+'</option>';}).join('')+'</select></div>';
-  h+='<input id="pfile2" class="fld" type="file" accept="image/*"><div style="display:flex;gap:8px;margin-top:10px"><button class="btn good" data-act="pface">Use this face</button><button class="btn alt" data-act="pfaceoff">Remove face</button></div>';
-  h+='<p class="note">In this preview, photos stay on this device and disappear on refresh. In the full app they are stored privately, and each frame shows only to the people you choose.</p>';
+  PH.sel=Math.max(0,Math.min(photos.length-1,PH.sel));
+  var frame=F2.frames[PH.sel], photo=photos[PH.sel],fr=frame?frame.st:{name:photo.caption,vis:'pass',img:null};
+  var h=mhead('Family Heritage','Our Family, Our Story');
+  h+='<div style="background:#e7d9c2;padding:12px;border:1px solid #b89b72;border-radius:8px;text-align:center">'+(fr.img||photo.src?'<img alt="'+esc(fr.name)+'" src="'+esc(fr.img?fr.img.src:photo.src)+'" style="display:block;width:100%;max-height:52vh;object-fit:contain">':'<p>Photograph pending</p>')+'<h3 style="margin:8px 0 0">'+esc(fr.name)+'</h3></div>';
+  h+='<p class="note">Photograph '+(PH.sel+1)+' of '+photos.length+' · Gallery intended for every library visitor</p>';
+  h+='<div class="chipset">'+photos.map(function(f,k){return '<button class="chip'+(k===PH.sel?' on':'')+'" data-act="pframe" data-i="'+k+'">'+(k+1)+'</button>';}).join('')+'</div>';
+  h+='<div class="row"><button class="btn alt" data-act="pframe" data-i="'+((PH.sel+photos.length-1)%photos.length)+'">Previous photo</button><button class="btn good" data-act="pframe" data-i="'+((PH.sel+1)%photos.length)+'">Next photo</button></div>';
+  if(frame){
+    h+='<details><summary>Personalize this device’s preview</summary><label class="lbl">Caption</label><input id="pname" class="fld" maxlength="30" value="'+esc(fr.name)+'">';
+    h+='<input id="pvis" type="hidden" value="pass"><label class="lbl">Replace locally</label><input id="pfile" class="fld" type="file" accept="image/*"><button class="btn good" data-act="psave">Apply local preview</button>';
+    h+='<div class="eyebrow" style="margin-top:20px">Put a face on a visitor (local preview)</div><select id="pwho" class="fld">'+npcs.map(function(n,k){return '<option value="'+k+'">Visitor '+(k+1)+(n.f2?' (upstairs)':' (downstairs)')+'</option>';}).join('')+'</select>';
+    h+='<input id="pfile2" class="fld" type="file" accept="image/*"><button class="btn good" data-act="pface">Use this face</button><button class="btn alt" data-act="pfaceoff">Remove face</button><p class="note">Personalized previews are not uploaded; refresh restores the published gallery.</p></details>';
+  }
   openModal(h);
 }
 /* study hall */
