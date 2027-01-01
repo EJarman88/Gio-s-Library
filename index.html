@@ -896,6 +896,7 @@ if(webgl){
       var scr=pl(0.92,0.54,new THREE.MeshBasicMaterial({map:st}),0,1.25,-0.022,0,g);scr.userData={kind:'spot',fn:fn};pickables.push(scr);
     }
     desk2(-5.6,-4.3,0,'Homework Helper','Snap it · Hints first','#2f5f8a','cam',function(){openHomework();});
+    desk2(5.6,3.9,Math.PI,'Young Authors','Read · Write · Publish','#235b4e','book',function(){openAuthors();});
     desk2(-5.6,3.9,Math.PI,'Book Helper','Tools for any book','#b2425b','book',function(){openBookHelper();});
     function table(x,z){
       bx(2.8,0.07,0.9,M(0xb88a58),x,0.76,z);[[-1.3,-0.38],[1.3,-0.38],[-1.3,0.38],[1.3,0.38]].forEach(function(p){bx(0.07,0.74,0.07,wdD,x+p[0],0.37,z+p[1]);});
@@ -1713,7 +1714,7 @@ function reportHtml(bk){
   var data=getReport(),h='<div class="rd-top"><button class="rdb" data-act="rdreportback" aria-label="Back to book">‹</button><div class="rdt"><b>'+esc(bk.t)+'</b><small>My book report</small></div></div><div class="rd-body"><p>Tell Gio what you understood in your own words. You can look back at the book.</p>';
   var fields=[['summary','What happened?','Summarize the beginning, middle and end.'],['characters','Characters and setting','Who matters most? Where and when does it happen?'],['theme','Theme or lesson','What does the book teach you?'],['evidence','Evidence from the book','Describe a scene or quote a short passage and explain why it matters.'],['opinion','Your opinion','What did you like, and would you recommend this book?']];
   fields.forEach(function(f){h+='<label class="lbl" for="report-'+f[0]+'">'+esc(f[1])+'</label><textarea id="report-'+f[0]+'" class="fld report-field" data-field="'+f[0]+'" rows="3" maxlength="3000" placeholder="'+esc(f[2])+'">'+esc(data[f[0]]||'')+'</textarea>';});
-  h+='<p id="reportSaved" role="status" class="note">'+(reportKey()?'Drafts save on this browser under your library card. They are not submitted to a parent or graded.':'Draft remains in this session only.')+'</p><button class="btn good" data-act="rdreportsave">Save report</button> <button class="btn alt" data-act="rdreportback">Back to book</button> <button class="btn good" data-act="rdquiz">Open-book quiz</button></div>';
+  h+='<p id="reportSaved" role="status" class="note">'+(reportKey()?'Drafts save on this browser under your library card. They are not submitted to a parent or graded.':'Draft remains in this session only.')+'</p><button class="btn good" data-act="rdreportsave">Save report</button> <button class="btn good" data-act="rdauthors">Submit to Young Authors</button> <button class="btn alt" data-act="rdreportback">Back to book</button> <button class="btn good" data-act="rdquiz">Open-book quiz</button></div>';
   return h;
 }
 function saveReport(){
@@ -1772,6 +1773,7 @@ function readerAct(a,t){
   else if(a==='rdquiz')startQuiz();
   else if(a==='rdreport'){R.mode='report';renderReader();}
   else if(a==='rdreportsave')saveReport();
+  else if(a==='rdauthors'){saveReport();openAuthors(R.bk.t,R.bk.a||R.bk.author||'');}
   else if(a==='rdreportback'){saveReport();R.mode='read';renderReader();}
   else if(a==='rdopt'){var q=R.bk.quiz[R.qi];R.pick=parseInt(t.getAttribute('data-i'),10);R.ans[R.qi]=(R.pick===q.a);renderReader();}
   else if(a==='rdnext'){R.qi++;R.pick=null;if(R.qi>=R.bk.quiz.length)finishQuiz();else renderReader();}
@@ -2209,6 +2211,7 @@ function initVR(){
 
 /* ================= THE CUL-DE-SAC ================= */
 var street=null,sdrag=null,doorArmed=true,streetBusy=false;
+function openAuthors(title,author){var destination='authors/'+(title?'?title='+encodeURIComponent(title)+'&author='+encodeURIComponent(author||''):'');var session=renderer.xr.getSession();if(session)session.end().then(function(){location.href=destination;});else location.href=destination;}
 function enterReadingRealm(){var destination='realms/fireside/'+(HELD&&BOOKS[HELD.t]?'?book='+encodeURIComponent(HELD.t):'');var session=renderer.xr.getSession();if(session){session.end().then(function(){location.href=destination;}).catch(function(){toast('Exit VR first, then open Reading Realms.');});}else location.href=destination;}
 function swapPlace(out,maze,house,wing){
   if(!street||streetBusy)return;streetBusy=true;
