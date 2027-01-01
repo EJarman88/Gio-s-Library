@@ -922,7 +922,7 @@ if(webgl){
   /* ---------- Gio ---------- */
   gio=(function buildGio(){
     var root=new THREE.Group();root.position.set(0,0,-2.5);
-    var skin=MS(0x9b6a46,0.65),hairM=MS(0x24160f,0.9),coat=MS(0x262b34,0.8),vest=MS(0x1f6b68,0.7,{side:THREE.DoubleSide}),shirt=MS(0xf6f1e6,0.8),amber=MS(0xe6a23c,0.5),gold=MS(0xd1a34a,0.35,{metalness:0.6}),dark=MS(0x1c1c22,0.9);
+    var skin=MS(0xb98156,0.65),hairM=MS(0x24160f,0.9),coat=MS(0x262b34,0.8),vest=MS(0x1f6b68,0.7,{side:THREE.DoubleSide}),shirt=MS(0xf6f1e6,0.8),amber=MS(0xe6a23c,0.5),gold=MS(0xd1a34a,0.35,{metalness:0.6}),dark=MS(0x1c1c22,0.9);
     function add(p,geo,mat,x,y,z){var m=new THREE.Mesh(geo,mat);m.position.set(x||0,y||0,z||0);p.add(m);return m;}
     add(root,new THREE.CylinderGeometry(0.095,0.09,0.86,12),dark,-0.1,0.43,0);add(root,new THREE.CylinderGeometry(0.095,0.09,0.86,12),dark,0.1,0.43,0);
     var torso=new THREE.Group();torso.position.y=0.85;root.add(torso);
