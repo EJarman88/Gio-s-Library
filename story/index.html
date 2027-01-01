@@ -57,14 +57,24 @@ function has(id,i){return (D.recordings||[]).some(function(r){return r.story_id=
 function count(id){return (D.recordings||[]).filter(function(r){return r.story_id===id}).length}
 function stop(){GioScenes.duck(false);run++;playing=false;paused=false;W.player.onended=null;W.player.pause();try{speechSynthesis.cancel()}catch(e){}if(rec){try{rec.cancel=true;rec.m.stop()}catch(e){}rec=null}}
 function refresh(){return W.load().then(function(d){D=d;draw()})}
+function storyKey(b){return b.remote?'pg:'+b.id.slice(3):b.id.startsWith('b:')?b.id:'story:'+b.id}
+function storyAdd(b){var result=GioCatalog.bag.add({key:storyKey(b),title:b.title,author:b.author||'Gio’s Library'});if(result==='full'){V.prepend(el('p','Your book bag is full. Return a book before adding another.'));return;}if(result==='error'){V.prepend(el('p','Could not save the bag.'));return;}draw()}
+function storyRemote(id){if(!GioCatalog.bag.has('pg:'+id)){location.href='../?start=library&pg='+encodeURIComponent(id);return;}V.textContent='Opening complete book…';GioCatalog.load(id).then(function(b){draw();openBook({id:'pg:'+b.pgId,title:b.t,p:b.ch.flatMap(c=>c.p),remote:true})}).catch(function(e){V.textContent=e.message;btn('Back to book bag',function(){location.href='../?start=library&bag=1'},'q',V)})}
 function draw(){
   T.innerHTML='';V.innerHTML='';
   [['books','Books'],['words','My words']].concat(D.grown?[['grown','Grown-ups']]:[]).forEach(function(t){btn(t[1],function(){stop();tab=t[0];draw()},tab===t[0]?'on':'q',T)});
   if(tab==='words')return myWords();
   if(tab==='grown')return grownUps();
+  V.appendChild(el('h2','My book bag · '+GioCatalog.bag.list().length+'/3'));
+  btn('Manage book bag',function(){location.href='../?start=library&bag=1'},'q',V);
+  btn('Browse 1,000 books',function(){location.href='../?start=library&catalog=1'},'q',V);
+  GioCatalog.bag.list().filter(x=>x.key.startsWith('pg:')).forEach(function(b){var c=el('div','','card');c.appendChild(el('h2',b.title));btn('Read aloud',function(){storyRemote(b.key.slice(3))},'',c);V.appendChild(c)});
+  V.appendChild(el('h2','Story Time shelf'));
   books().forEach(function(b){var c=el('div','','card');c.appendChild(el('h2',b.title));var n=count(b.id);
     if(n)c.appendChild(el('div','\ud83c\udf99 '+n+' of '+b.p.length+' parts recorded by a grown-up','s'));
-    btn('Open book',function(){openBook(b)},'',c);if(!b.added)btn('Read in 3D',function(){location.href='../realms/fireside/?book='+encodeURIComponent(b.title)},'q',c);V.appendChild(c)});
+    if(GioCatalog.bag.has(storyKey(b))){btn('Open book',function(){openBook(b)},'',c);if(!b.added)btn('Read in 3D',function(){location.href='../realms/fireside/?book='+encodeURIComponent(b.title)},'q',c);}
+    else btn('Add to book bag',function(){storyAdd(b)},'',c);
+    V.appendChild(c)});
 }
 function paginate(b){
   var max=innerHeight<720?170:240,out=[[]],n=0;
@@ -73,6 +83,7 @@ function paginate(b){
 }
 function mark(k,v){if(k.startsWith('pg:'))k=GioCatalog.scope()+':'+k;try{if(v===undefined)return +localStorage.getItem('gio_page_'+k)||0;localStorage.setItem('gio_page_'+k,v)}catch(e){return 0}}
 function openBook(b){
+  if(!GioCatalog.bag.has(storyKey(b))){draw();V.prepend(el('p','Add this book to your bag first.'));return;}
   stop();open=b;recOn=false;picking=false;focus=false;scene=yard?'meadow':GioScenes.match(b);try{scene=localStorage.getItem('gio_scene_'+b.id)||scene}catch(e){}GioScenes.wake();pages=paginate(b);pg=Math.min(mark(b.id),pages.length-1);cur=pages[pg][0];
   if(overlay)overlay.remove();
   overlay=el('div');overlay.id='book';document.body.appendChild(overlay);canvas=el('canvas');GioScenes.start(canvas,scene);page(0);
@@ -107,7 +118,7 @@ function page(dir){
 function label(){GioScenes.duck(playing);var p=document.getElementById('play');if(p)p.textContent=playing?'\u23f8 Pause':paused?'\u25b6 Keep reading':'\u25b6 Read to me';
   document.querySelectorAll('#sheetp p').forEach(function(e){e.classList.toggle('now',(playing||paused)&&+e.getAttribute('data-i')===cur)})}
 function go(n,dir){pg=n;mark(open.id,n);page(dir)}
-function turn(d){var n=pg+d;if(n<0||n>=pages.length||rec)return;var was=playing;stop();go(n,d);cur=pages[n][0];GioScenes.turn();if(!was)GioScenes.cue(pages[n].map(function(i){return open.p[i]}).join(' '));if(was){W.unlock();playing=true;speak()}}
+function turn(d){if(open&&!GioCatalog.bag.has(storyKey(open))){closeBook();return;}var n=pg+d;if(n<0||n>=pages.length||rec)return;var was=playing;stop();go(n,d);cur=pages[n][0];GioScenes.turn();if(!was)GioScenes.cue(pages[n].map(function(i){return open.p[i]}).join(' '));if(was){W.unlock();playing=true;speak()}}
 function toggle(){
   if(rec)return;GioScenes.wake();
   if(playing){playing=false;paused=true;run++;W.player.pause();try{speechSynthesis.cancel()}catch(e){}label();return}
@@ -118,6 +129,7 @@ function toggle(){
   W.unlock();speak();
 }
 function speak(){
+  if(open&&!GioCatalog.bag.has(storyKey(open))){closeBook();return;}
   stale=false;var b=open,i=cur,mine=++run;
   var alive=function(){return playing&&open===b&&cur===i};
   var done=function(){
@@ -174,8 +186,9 @@ function grownUps(){
   var msg=el('p');btn('Add book',function(){A.api('/api/story/book',{body:{title:t.value,body:x.value,rights:ck.checked}}).then(function(d){if(d.ok){tab='books';refresh()}else msg.textContent=d.error||'Could not add it.'})});V.appendChild(msg);
   if((D.stories||[]).length){V.appendChild(el('h2','Added books'));D.stories.forEach(function(s){btn('Remove '+s.title,function(){if(!confirm('Remove this book and its recordings?'))return;W.raw('/api/story/book?id='+s.id,{method:'DELETE'}).then(refresh)},'q')})}
 }
+addEventListener('storage',function(){if(open&&!GioCatalog.bag.has(storyKey(open)))closeBook();});
 W.opening=function(){if(!open)return;if(playing){playing=false;paused=true;run++;W.player.pause();try{speechSynthesis.cancel()}catch(e){}label()}stale=true};
 W.changed=function(){W.load().then(function(d){D=d;if(!open&&!rec&&tab!=='grown')draw()})};
-A.ready.then(function(){return W.load()}).then(function(d){D=d;if(d._status&&d._status!==200){V.textContent=d.error||'Could not open Story Time.';return}draw();var pgId=new URLSearchParams(location.search).get('pg');if(pgId){V.textContent='Opening complete book…';return GioCatalog.load(pgId).then(function(b){draw();openBook({id:'pg:'+b.pgId,title:b.t,p:b.ch.flatMap(c=>c.p),remote:true})}).catch(function(e){V.textContent=e.message})}var want=decodeURIComponent(location.hash.slice(1));books().forEach(function(b){if(want&&b.title===want)openBook(b)})}).catch(function(){V.textContent='Could not reach the library. Try again.'});
+A.ready.then(function(){return W.load()}).then(function(d){D=d;if(d._status&&d._status!==200){V.textContent=d.error||'Could not open Story Time.';return}draw();var p=new URLSearchParams(location.search),pgId=p.get('pg'),bagStory=p.get('bagstory');if(pgId){storyRemote(pgId);return;}if(bagStory){const b=books().find(x=>String(x.id)===bagStory);if(b)openBook(b);return;}var want=decodeURIComponent(location.hash.slice(1));books().forEach(function(b){if(want&&b.title===want)openBook(b)})}).catch(function(){V.textContent='Could not reach the library. Try again.'});
 })();
 </script></body></html>
