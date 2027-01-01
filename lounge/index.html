@@ -5,17 +5,17 @@
 <meta name="referrer" content="no-referrer">
 <title>The Velvet Room • Gio’s World</title>
 <style>
-*{box-sizing:border-box}body{margin:auto;max-width:990px;padding:24px 4vw 60px;color:#fff1d9;background:radial-gradient(ellipse at 50% 0,#502332,transparent 65%),#150f19;min-height:100vh;font:16px/1.55 system-ui}
+*{box-sizing:border-box}body{margin:auto;max-width:1260px;padding:24px 4vw 60px;color:#fff1d9;background:radial-gradient(ellipse at 50% 0,#502332,transparent 65%),#150f19;min-height:100vh;font:16px/1.55 system-ui}
 header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 header{font-size:12px;letter-spacing:.18em;color:#edc88f}a{color:#ffdb9f}
-h1,h2{font:normal clamp(38px,7vw,76px)/1.1 Georgia;text-align:center;margin:.55em auto;color:#ffe0aa}
+h1,h2{font:normal clamp(38px,7vw,68px)/1.1 Georgia;text-align:center;margin:.55em auto;color:#ffe0aa}
 h2{font-size:32px}nav{margin:18px auto}button,input,textarea,.join{font:inherit;border:1px solid #c29464;background:#281927;color:inherit;padding:10px 14px;border-radius:8px;max-width:100%}
 button,.join{cursor:pointer;text-decoration:none}nav button{flex:1;white-space:nowrap}button:hover,[aria-pressed=true],.join{background:#ebc38d;color:#251520}
 section{border:1px solid #906748;border-radius:18px;padding:clamp(12px,3vw,28px);background:#130f18ad;box-shadow:0 12px 48px #09070a66}
 canvas{width:100%;display:block;touch-action:none;cursor:crosshair;border-radius:12px;margin:14px auto}
 output,summary{color:#ffda9a}summary{cursor:pointer}label,audio,textarea{display:block;width:100%;margin:16px auto}textarea{background:#110f19;text-align:center;font:22px/1.6 Georgia}input{display:block;width:100%;margin-top:6px}#gate{text-align:center}
 @media(max-width:540px){nav button{flex:1 0 44%}body{padding:16px 3vw}}
-[hidden]{display:none!important}button:disabled{opacity:.45;cursor:default}#counter{position:relative}#counter canvas{touch-action:pan-y;cursor:default}#orders button{flex:1}
+[hidden]{display:none!important}button:disabled{opacity:.45;cursor:default}#counter{position:relative}#counter canvas{touch-action:none;cursor:grab;max-height:65vh;object-fit:contain;background:#160f14} #walk-controls{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:8px 0} #walk-controls button{min-width:45px} #motion input,#comfort input{display:inline;width:auto;margin:0 8px 0 0} #effects{border:1px solid #906748;padding:8px 14px;border-radius:8px;margin-top:14px} #effects label{margin:9px 0} #effects button{margin:6px 0}#orders button{flex:1}
 </style>
 <header><a href="/">← CUL-DE-SAC</a> GIO’S WORLD &nbsp; ◆ &nbsp; <span id="mode">FAMILY</span></header>
 <h1>The Velvet Room</h1>
@@ -25,14 +25,21 @@ output,summary{color:#ffda9a}summary{cursor:pointer}label,audio,textarea{display
 <div class="row"><output id="presence">Connecting…</output><button id="sound" hidden>Listen</button><button id="mic" disabled>Turn mic on</button><button id="leave" hidden>Leave audio</button></div>
 <small id="notice">Mic off. Live audio uses direct connections that can reveal your network address to other participants.</small>
 </section>
-<nav><button>Bar</button><button>Pool</button><button>Ping pong</button><button>Darts</button><button>Karaoke</button></nav>
+<nav><button>Bar</button><button>Pool</button><button>Ping pong</button><button>Darts</button><button>Karaoke</button><button id="cup-tab">Cup pong</button><button>Checkers</button><button>Dominoes</button></nav>
 <section id="bar">
 <div class="row"><strong id="menu">Gio’s juice bar</strong><button id="switch" hidden></button></div>
+<div class="row"><button id="explore">Counter close-up</button><button id="enter-vr" hidden>Enter immersive VR</button><button id="recenter">Return to foyer</button><button id="game-help">Game controls</button></div>
 <div id="counter"></div>
+<div id="walk-controls"><small>WASD / arrows · Drag to look · Shift moves faster · Select a game sign to play · In VR, grip nearby equipment</small><button data-move="forward" aria-label="Walk forward">↑</button><button data-move="left" aria-label="Walk left">←</button><button data-move="back" aria-label="Walk backward">↓</button><button data-move="right" aria-label="Walk right">→</button></div>
 <div class="row" id="orders"></div>
 <p id="message" role="status">Gio · What can I pour for you?</p>
 <div class="row" id="actions"><button id="lift">Pick up</button><button id="sip">Sip</button><button id="sink">Toss in sink</button></div>
-<label id="motion" hidden><input type="checkbox" style="display:inline;width:auto"> Brief tipsy effect after cocktails</label>
+<div id="effects" hidden>
+<label id="motion"><input type="checkbox" checked> Play brief decorative cocktail effect (optional; choose before your first sip)</label>
+<label id="comfort"><input type="checkbox"> VR comfort override — always disable effects</label>
+<button id="effect-reset">Stop effect / emergency reset</button>
+<small id="effect-status" role="status">Effects are enabled by default. Never moves the headset or controls.</small>
+</div>
 </section>
 <section id="table" hidden>
 <div class="row"><output id="score"></output><button id="reset">New game</button></div>
@@ -63,7 +70,9 @@ output,summary{color:#ffda9a}summary{cursor:pointer}label,audio,textarea{display
 <script src="/realms/fireside/vendor/three.min.js"></script>
 <script src="/realms/fireside/vendor/GLTFLoader.js"></script>
 <script src="/estate.js"></script>
+<script src="/gio-vr.js"></script>
 <script src="/family-gallery.js"></script>
 <script src="/family-frames.js"></script>
 <script src="/config.js"></script><script type="module" src="lounge.js"></script>
 </html>
+
