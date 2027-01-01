@@ -1,0 +1,24 @@
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
+import {household} from '../worker/src/household.js';
+const sql=new DatabaseSync(':memory:');
+sql.exec("CREATE TABLE users(id TEXT PRIMARY KEY,nickname TEXT,role TEXT,status TEXT,locked INTEGER); INSERT INTO users VALUES('a','A','kid','active',0),('b','B','kid','active',0),('g','Guest','guest','active',0),('x','Locked','kid','active',1)");
+sql.exec(readFileSync(new URL('../worker/household.sql',import.meta.url),'utf8'));
+const DB={prepare:s=>({bind:(...a)=>({all:async()=>({results:sql.prepare(s).all(...a)}),first:async()=>sql.prepare(s).get(...a),run:async()=>({meta:{changes:Number(sql.prepare(s).run(...a).changes)}})})}),batch:async cmds=>{sql.exec('BEGIN');try{const result=[];for(const c of cmds)result.push(await c.run());sql.exec('COMMIT');return result}catch(e){sql.exec('ROLLBACK');throw e}}};
+const call=async(uid,path,body)=>{let url=new URL('https://test/api/household/'+path);let req=new Request(url,{method:body?'POST':'GET',body:body&&JSON.stringify(body)});let r=await household(req,{DB},url,{uid,role:uid==='admin'?'admin':'kid'},{json:(e,r,d,s)=>new Response(JSON.stringify(d),{status:s})});return {status:r.status,...await r.json()}};
+assert.equal((await call('g','bank')).status,403);assert.equal((await call('x','bank')).status,403);assert.equal((await call('a','admin/dashboard')).status,403);
+await call('admin','admin/assign',{user:'a',title:'Sweep',cents:200});
+let c=(await call('a','bank')).chores[0];assert.equal((await call('b','chore/submit',{id:c.id})).status,409);
+await call('a','chore/submit',{id:c.id});await call('admin','admin/chore',{id:c.id,approve:true});await call('admin','admin/chore',{id:c.id,approve:true});
+await call('a','open',{});await call('a','open',{});
+let a=await call('a','bank');assert.deepEqual(Object.fromEntries(a.balances.map(x=>[x.bucket,x.cents])),{cash:200,checking:500});assert.equal((await call('b','bank')).ledger.length,0);
+assert.equal((await call('admin','admin/money',{user:'a',cents:300,kind:'cash-paid',ref:'bad'})).status,409);
+await call('admin','admin/money',{user:'a',cents:100,kind:'cash-paid',ref:'once'});await call('admin','admin/money',{user:'a',cents:100,kind:'cash-paid',ref:'once'});assert.equal((await call('a','bank')).balances.find(x=>x.bucket==='cash').cents,100);
+const draft={genre:'Mystery',title:'A tale',pen:'Star',body:'A mystery story with a detective and a missing book. The end.',outline:'Beginning, middle, end',submit:true};
+assert.equal((await call('a','book',draft)).status,403);
+for(let i=0;i<3;i++){let report={genre:'Mystery',title:'Book '+i,author:'Author',summary:'summary',characters:'people',theme:'ideas',evidence:'example',opinion:'great'};assert.equal((await call('a','report',report)).status,200);assert.equal((await call('a','report',report)).status,409);let d=await call('admin','admin/dashboard');await call('admin','admin/review',{type:'report',id:d.reports[0].id,approve:true})}
+assert.equal((await call('a','book',{...draft,genre:'Adventure'})).status,403);
+let book=await call('a','book',draft);assert.equal(book.status,200);assert.equal((await call('b','authors')).shelf.length,0);assert.equal((await call('b','book',{...draft,id:book.id})).status,403);
+await call('admin','admin/review',{type:'book',id:book.id,approve:true});assert.equal((await call('b','authors')).shelf.length,1);assert.equal((await call('b','authors')).books.length,0);
+console.log('Household authorization, genre gates, shelf moderation, idempotent credit, cash limits passed.');
