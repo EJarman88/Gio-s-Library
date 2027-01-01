@@ -24,3 +24,26 @@ assert.equal(g.sample(.3,{left:pose(-.1),right:pose(.1)}),null);
 g=make();g.sample(0,{left:pose(-.24),right:pose(.24)});g.sample(.15,{left:pose(-.23),right:pose(.23)});
 assert.equal(g.sample(.9,{left:pose(-.1),right:pose(.1)}),null,'tracking interruption clears clap');
 console.log('Motion gesture tests passed');
+
+const invite=ctx.window.GioVR.invitationDetector;
+let a=invite();assert.equal(a.sample(0,{right:pose(.2,-.2,-.2)},'highfive'),null);
+assert.equal(a.sample(.2,{right:pose(.2,.05,-.4)},'highfive'),'highfive');
+a=invite();a.sample(0,{right:pose(.2,-.25,-.2)},'fistbump');
+assert.equal(a.sample(.2,{right:pose(.2,-.25,-.45)},'fistbump'),'fistbump');
+a=invite();a.sample(0,{right:pose(.2,-.3,-.4)},'handshake');
+assert.equal(a.sample(.2,{right:pose(.2,-.12,-.4)},'handshake'),'handshake');
+assert.equal(ctx.window.GioVR.pageSwipe([.4,0,0],[-.2,0,0]),1);
+assert.equal(ctx.window.GioVR.pageSwipe([-.4,0,0],[.2,0,0]),-1);
+assert.equal(ctx.window.GioVR.pageSwipe([0,0,0],[.1,.5,0]),0);
+console.log('Invitation motion and page swipe tests passed');
+
+g=make();e=[];
+for(let i=0;i<80;i++)e.push(g.sample(i*.12,{right:pose(i%2?.36:.18)},false));
+assert.equal(e.filter(x=>x==='wave').length,1,'continuous waving must not restart an action');
+for(let i=80;i<90;i++)g.sample(i*.12,{right:pose(.18)},false);
+e=[];for(let i=90;i<100;i++)e.push(g.sample(i*.12,{right:pose(i%2?.36:.18)},false));
+assert(e.includes('wave'),'a pause rearms wave');
+g=make();e=[];
+for(let i=0;i<80;i++)e.push(g.sample(i*.12,{left:pose(-.25,.2),right:pose(.25,.2)}));
+assert.equal(e.filter(x=>x==='cheer').length,1,'held cheer cannot loop');
+console.log('Three-second gesture cooldown and rearm tests passed');
