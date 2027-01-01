@@ -116,7 +116,7 @@ window.attachGioRig=function(slot,gltf){
     const next=mixer.clipAction(clips.get(name));
     if(active!==next)active.fadeOut(.18);
     next.reset().fadeIn(.18);
-    if(next!==idle){next.setLoop(THREE.LoopOnce,1);next.clampWhenFinished=true}
+    if(next!==idle){next.setLoop(THREE.LoopOnce,1);next.clampWhenFinished=true;if(['wave','cheer','clap','dance'].includes(name))next.setDuration(Math.min(3,clips.get(name).duration));}
     active=next.play();
   }
   mixer.addEventListener('finished',()=>play('idle'));
