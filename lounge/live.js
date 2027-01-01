@@ -1,7 +1,7 @@
-export function live(api,token,query){
-  const $=id=>document.getElementById(id);
+export function live(api,token,query,controls=null){
+  const $=id=>controls?controls[id]:document.getElementById(id);
   const people=new Map(),mic=$('mic'),leave=$('leave'),sound=$('sound'),notice=$('notice');
-  let socket,track,active=false;
+  let socket,track,active=false,disposed=false;
   function status(){
     const names=Array.from(people.values(),p=>p.nick+(p.pc.connectionState==='failed'?' (audio failed)':''));
     $('presence').textContent=names.length?'Here with '+names.join(', '):'Live · You’re first here';
@@ -78,6 +78,7 @@ export function live(api,token,query){
     }
   }
   function join(){
+    if(disposed)return;
     active=true;
     leave.hidden=true;
     $('presence').textContent='Connecting…';
@@ -108,4 +109,5 @@ export function live(api,token,query){
   };
   window.addEventListener('pagehide',end);
   join();
+  return {dispose(){disposed=true;end();window.removeEventListener('pagehide',end)}};
 }
