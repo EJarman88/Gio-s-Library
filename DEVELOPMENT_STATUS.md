@@ -1,5 +1,13 @@
 # Gio’s World development checkpoint
 
+## Velvet Room saloon and Gio complexion
+
+- New walkable 22×24 m saloon with walnut/parquet, brass, velvet, upholstered booths, long bar, elevated stage and lyrics screen, terrace, dedicated pool/ping-pong/darts/cup-pong areas, checkers and dominoes tables, and preserved family frames. Desktop movement, touch direction buttons and immersive headset-relative locomotion use shared collision bounds; station signs open the existing browser games or VR practice instructions. The exit/house link leaves the XR session before navigation (not a seamless annex yet).
+- Local controller practice: grip cue and contact/trigger a pool shot, paddle/serve/rally, dart and cup toss with release motion and optional assisted trigger aim, microphone prop, drink pickup, raise-to-sip and release. Practice scoring is local and simplified; not eight-ball rules, full ping-pong rules, multiplayer physics, or synchronized karaoke. Desktop retains original games and adds cup toss, two-player local checkers and draw dominoes against Gio. Adult beer-pong naming is restricted to the authorized adult view; family uses cup pong, no consumption or penalty in either game.
+- Adult cocktail effects default on, opt out before first sip, comfort override/emergency reset and reduced-motion handling; decorative light only, never headset movement. Existing server-side family/adult access and microphone opt-in are unchanged; no Worker code or settings changed. New room modules added to Worker static staging allowlist.
+- Gio’s shared GLB receives a warmer lighter brown vertex-color skin palette, with hair/beard/eyes/outfits unchanged; procedural fallback skin lightened. The original GLB and family photographs remain unmodified.
+- Node tests passed for geometry/route collision, physical cue/paddle/dart/cup/mic grips, scoring, six desktop games, skin palette and effect choice/reset. Browser visual verification could not run because the local Chromium executable is missing; physical Quest, live multiplayer and deployment verification pending.
+
 ## Motion practice and three-second gestures
 
 - Social reactions now expire after three seconds locally and on remote avatars even when presence is stale. Continuous motion must settle before rearming; the Adventure Gio fallback waves once on approach rather than indefinitely. Gio’s loaded social animation clips are capped at three seconds. Added opt-in motion invitations for high-five, fist bump and handshake (not physical mutual contact).
