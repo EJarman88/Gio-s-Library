@@ -14,7 +14,7 @@ with sync_playwright() as pw:
         p.add_init_script("sessionStorage.setItem('gio_token','"+token+"')")
         p.goto(url+'/lounge/')
         p.wait_for_selector('#orders button',timeout=30000)
-        assert p.locator('#orders button').count()==3
+        assert p.locator('#orders button').count()==5
         print(p.locator('#presence').inner_text(),errors)
         return p
     p=page(990)
@@ -41,7 +41,7 @@ with sync_playwright() as pw:
     p.click('nav button:nth-child(5)')
     q.click('nav button:first-child')
     q.click('#switch')
-    q.wait_for_selector('#orders button:nth-child(5)')
+    q.wait_for_selector('#orders button:nth-child(8)')
     assert q.locator('#mode').inner_text()=='ADULTS'
     p.wait_for_function("document.querySelector('#presence').textContent.includes('first')")
     print('isolation, drink, serve, sip, toss passed')
