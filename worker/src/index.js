@@ -1,3 +1,4 @@
+import { library } from './library.js';
 import { eligible, connect } from './lounge.js';
 import { story } from './story.js';
 import { household } from './household.js';
@@ -162,6 +163,7 @@ export default {
       if (!me && path.startsWith('/api/room/')) me = await readToken(env, url.searchParams.get('token')); // browsers cannot set headers on a WebSocket
       if (!me) return err(env, req, 'Please log in.', 401);
 
+      if (path.startsWith('/api/library/')) return await library(req, env, url, me, { json, err });
       if (path.startsWith('/api/household/')) return await household(req, env, url, me, { json });
       if (path.startsWith('/api/story/')) return await story(req, env, url, me, { json, err, cors, audit });
 

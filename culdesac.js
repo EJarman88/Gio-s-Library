@@ -454,9 +454,15 @@ function motionOptions(){options('Motion gestures','Wave, clap without contact, 
  ...EMOTES.map(e=>({label:e[1],fn:()=>{closeRead();if(R3.xr.isPresenting&&motionOn&&['highfive','fistbump','handshake'].includes(e[0])){armedGreeting=e[0];greetingUntil=clockNow+8;motion.reset();toast({highfive:'Raise one hand forward',fistbump:'Reach one hand forward gently',handshake:'Reach forward and move gently up and down'}[e[0]])}else doEmote(e[0])}}))]);}
 var emote='',emoteEnd=0,emoteN=0,bar_=null,bWas=false,used={},EMOTES=[['wave','\ud83d\udc4b Wave'],['clap','\ud83d\udc4f Clap'],['cheer','\ud83c\udf89 Cheer'],['dance','\ud83d\udc83 Dance'],['highfive','High-five invitation'],['fistbump','Fist-bump invitation'],['handshake','Handshake invitation']];
 function doEmote(k){if(emote&&clockNow<emoteEnd)return;emote=k;emoteEnd=clockNow+3;emoteN++;nextSend=0;toast({wave:'You waved',clap:'You clapped',cheer:'You cheered',dance:'You are dancing',highfive:'You offered a high-five',fistbump:'You offered a fist bump',handshake:'You offered a handshake'}[k])}
-function emoteButtons(show){if(show&&!bar_){bar_=document.createElement('div');bar_.id='sEmotes';bar_.style.cssText='position:fixed;left:12px;top:calc(env(safe-area-inset-top) + 70px);z-index:60;display:flex;flex-direction:column;gap:8px';
- EMOTES.forEach(function(e){var b=document.createElement('button');b.textContent=e[1];b.style.cssText='border:0;border-radius:999px;padding:10px 14px;min-height:44px;background:#ffd54a;color:#2a1d52;font:800 14px Figtree,system-ui,sans-serif;text-align:left';b.onclick=function(){doEmote(e[0])};bar_.appendChild(b)});document.body.appendChild(bar_)}
- if(bar_)bar_.style.display=show?'flex':'none'}
+function emoteButtons(show){if(show&&!bar_){
+ bar_=document.createElement('div');bar_.id='sEmotes';bar_.style.cssText='position:fixed;left:10px;top:calc(env(safe-area-inset-top) + 70px);z-index:60;display:flex;flex-direction:column;align-items:flex-start;gap:4px;max-width:calc(100vw - 20px)';
+ var toggle=document.createElement('button'),panel=document.createElement('div');panel.id='sEmoteOptions';panel.hidden=true;panel.style.cssText='background:#231946ee;border:1px solid #ffd54a66;border-radius:12px;padding:5px;max-height:min(42vh,260px);overflow:auto;overscroll-behavior:contain;max-width:calc(100vw - 20px)';
+ toggle.textContent='👋 Emotes ▾';toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-controls',panel.id);toggle.style.cssText='border:0;border-radius:999px;padding:6px 11px;min-height:44px;background:#ffd54a;color:#2a1d52;font:800 13px system-ui,sans-serif';
+ function set(open){panel.hidden=!open;toggle.setAttribute('aria-expanded',String(open));toggle.textContent=open?'👋 Emotes ▴':'👋 Emotes ▾'}
+ toggle.onclick=function(){set(panel.hidden)};bar_.appendChild(toggle);
+ EMOTES.forEach(function(e){var b=document.createElement('button');b.textContent=e[1];b.style.cssText='display:block;width:100%;border:0;border-radius:8px;padding:6px 10px;min-height:44px;background:transparent;color:#fff2c9;font:700 13px system-ui,sans-serif;text-align:left';b.onclick=function(){doEmote(e[0]);set(false)};panel.appendChild(b)});
+ bar_.appendChild(panel);bar_._collapse=function(){set(false)};document.body.appendChild(bar_)}
+ if(bar_){if(!show)bar_._collapse();bar_.style.display=show?'flex':'none'}}
 /* a friend on a swing moves the real seat; the neighbour kid makes room */
 function freeSwing(i){var u=used[i];if(u){if(u.had&&lent!==swings[i].kid)swings[i].kid.visible=true;delete used[i]}}
 function leaveRoom(){Object.keys(used).forEach(freeSwing);emoteButtons(false);emote='';if(room){room.close();room=null}sent='';Object.keys(others).forEach(function(k){out.remove(others[k].g);delete others[k]})}

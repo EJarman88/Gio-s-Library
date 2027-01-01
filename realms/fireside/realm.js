@@ -1,5 +1,5 @@
 /* Gio Reading Realms v0.3 — photographic depth, movable atmosphere, Three.js r128. */
-(() => {
+(async () => {
 'use strict';
 const $=id=>document.getElementById(id);
 const pages=[
@@ -9,15 +9,17 @@ const pages=[
  {chapter:'Chapter four · Tomorrow',text:['As the fire settled into glowing embers, Amara slipped a bookmark between the pages. There were still more questions to ask and more places to discover.','She smiled. Tomorrow, the adventure would be waiting for her.']}
 ];
 const requested=new URLSearchParams(location.search).get('book');
-const selected=requested&&window.BOOKS&&Object.prototype.hasOwnProperty.call(window.BOOKS,requested)?window.BOOKS[requested]:null;
+const pgId=new URLSearchParams(location.search).get('pg');
+let selected=requested&&window.BOOKS&&Object.prototype.hasOwnProperty.call(window.BOOKS,requested)?window.BOOKS[requested]:null;
+if(pgId){$('reader').hidden=true;$('status').textContent='Loading the complete book…';try{selected=await GioCatalog.load(pgId);$('reader').hidden=false;$('status').textContent='';}catch(e){$('status').textContent=e.message+' Return to the library to retry.';return;}}
 const bookTitle=selected?selected.t:'The Lantern in the Library';
-if(selected){const review=$('realmReview');if(review){review.href='../../?start=library&review='+encodeURIComponent(selected.t);review.hidden=false;}}
+if(selected){const review=$('realmReview');if(review){review.href=selected.pgId?'../../?start=library&pg='+selected.pgId+'&review=1':'../../?start=library&review='+encodeURIComponent(selected.t);review.hidden=false;}}
 if(selected){pages.length=0;selected.ch.forEach((chapter,i)=>{
  const leaves=[];let leaf='';
  chapter.p.forEach(paragraph=>{paragraph.split(/\s+/).forEach(word=>{if(leaf.length+word.length>185&&leaf){leaves.push(leaf);leaf=''}leaf+=(leaf?' ':'')+word});if(leaf){leaves.push(leaf);leaf=''}});
  for(let j=0;j<leaves.length;j+=2)pages.push({chapter:'Chapter '+(i+1)+' · '+(j===0?chapter.t:''),text:[leaves[j],leaves[j+1]||'']});
 });}
-const saveKey=selected?'gio_fireside_book_'+bookTitle:'gio_fireside_demo_v1';
+const saveKey=selected?'gio_fireside_book_'+(selected.pgId?GioCatalog.scope()+'_'+selected.pgId:bookTitle):'gio_fireside_demo_v1';
 document.querySelector('.running-head').textContent=bookTitle.toUpperCase();
 document.querySelector('#resume strong').textContent=bookTitle;
 const libraryScenes={
@@ -31,10 +33,14 @@ const libraryScenes={
  forest:{name:'Enchanted Forest',file:'forest-panorama.jpg',mood:'Firefly dusk'},
  treehouse:{name:'Cozy Treehouse',file:'treehouse-panorama.jpg',mood:'Autumn glow'}
 };
-const prefs={scene:'fire',viewStyle:'depth',page:0,vol:25,light:86,font:20,mood:'gold',motion:true,pageSound:true,bookmark:-1};
+const prefs={scene:'fire',viewStyle:'depth',page:0,vol:25,light:86,font:20,mood:'gold',motion:true,pageSound:true,storySound:false,storyVolume:25,bookmark:-1};
 try{Object.assign(prefs,JSON.parse(localStorage.getItem(saveKey)||'{}'));}catch(_){}
 if(!libraryScenes[prefs.scene])prefs.scene='fire';if(!['depth','panorama','model'].includes(prefs.viewStyle))prefs.viewStyle='depth';
 prefs.page=Math.min(pages.length-1,Math.max(0,Number(prefs.page)||0));
+const sfx=window.GioStorySound?.create();let lastFx=-1;
+function storyCue(){if(!prefs.storySound||lastFx===prefs.page)return;lastFx=prefs.page;sfx?.play(pages[prefs.page].text.join(' '),prefs.storyVolume/100)}
+function toggleStory(){prefs.storySound=!prefs.storySound;lastFx=-1;if(prefs.storySound)storyCue();else sfx?.stop();$('storySound').textContent='Story sounds '+(prefs.storySound?'on':'off');$('storySound').setAttribute('aria-pressed',String(prefs.storySound));drawVRBook();save()}
+function readSpread(){if(!window.speechSynthesis){status('Read aloud is unavailable on this device.');return}if(speechSynthesis.speaking){speechSynthesis.cancel();return}sfx?.stop();const u=new SpeechSynthesisUtterance(pages[prefs.page].text.join(' '));u.rate=.85;speechSynthesis.speak(u)}
 const save=()=>{try{localStorage.setItem(saveKey,JSON.stringify(prefs))}catch(_){}};
 let seatedUpdate,depthRoom,world,spatialRoom,outdoor,ambientFilter,ambientSwell,activeTex,loadSeq=0,loadedId='',anchorYaw=0,lean=0,renderer,scene,camera,rig,sky,book,bookTex,bookCanvas,bookContext,bookSurface,turnLeaf,turnLeafCanvas,turnLeafTex,vrTurn,embers,clock,fireLight,table,vrMode=false,audioCtx,gain,noise,crackleTimer,sounding=false,viewYaw=0,viewPitch=0,fov=82,drag=null,textureReady=false;
 const moodMap={gold:{label:'Golden evening',color:0xffffff,light:0xffb46a,intensity:1.45},soft:{label:'Soft daylight',color:0xe4e7eb,light:0xffd9a3,intensity:1},night:{label:'Quiet night',color:0x827d9e,light:0xffb062,intensity:.6}};
@@ -92,7 +98,7 @@ function init(){
  book.visible=false;drawVRBook();
  const ray=new THREE.Raycaster(),rot=new THREE.Matrix4(),lineMat=new THREE.LineBasicMaterial({color:0xf9d38a});
  const pollHands=GioVR.controllers(renderer);
- for(let i=0;i<2;i++){let c=renderer.xr.getController(i);rig.add(c);let line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0),new THREE.Vector3(0,0,-3)]),lineMat);c.add(line);GioVR.listen(c,'selectstart',()=>{if(!vrMode)return;rot.identity().extractRotation(c.matrixWorld);ray.ray.origin.setFromMatrixPosition(c.matrixWorld);ray.ray.direction.set(0,0,-1).applyMatrix4(rot);const hits=ray.intersectObject(bookSurface);if(hits.length){const x=hits[0].uv.x,y=1-hits[0].uv.y;if(realmWord){if(x<.45&&y>.58&&y<.74)GioBookWords.say(realmWord);else{realmWord=null;drawVRBook()}return}if(vrTurn)return;if(y>.82){if(x<.23)turn(-1);else if(x>.74)turn(1);else if(x>.41&&x<.59)toggleSound();}else if(y<.13&&x>.81){renderer.xr.getSession()?.end();}else if(y<.09&&x<.43){cycleScene();}else if(window.GioBookWords){const hit=wordHits.find(h=>x*1536>=h.x&&x*1536<=h.x+h.w&&y*1024>=h.y&&y*1024<=h.y+h.h);if(hit){realmWord=GioBookWords.norm(hit.word);drawVRBook()}}}});}
+ for(let i=0;i<2;i++){let c=renderer.xr.getController(i);rig.add(c);let line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0),new THREE.Vector3(0,0,-3)]),lineMat);c.add(line);GioVR.listen(c,'selectstart',()=>{if(!vrMode)return;rot.identity().extractRotation(c.matrixWorld);ray.ray.origin.setFromMatrixPosition(c.matrixWorld);ray.ray.direction.set(0,0,-1).applyMatrix4(rot);const hits=ray.intersectObject(bookSurface);if(hits.length){const x=hits[0].uv.x,y=1-hits[0].uv.y;if(realmWord){if(x<.45&&y>.58&&y<.74)GioBookWords.say(realmWord);else{realmWord=null;drawVRBook()}return}if(vrTurn)return;if(y>.82){if(x<.23)turn(-1);else if(x>.74)turn(1);else if(x>.23&&x<=.41)toggleStory();else if(x>.41&&x<.59)toggleSound();else if(x>=.59&&x<=.74)readSpread();}else if(y<.13&&x>.81){renderer.xr.getSession()?.end();}else if(y<.09&&x<.43){cycleScene();}else if(window.GioBookWords){const hit=wordHits.find(h=>x*1536>=h.x&&x*1536<=h.x+h.w&&y*1024>=h.y&&y*1024<=h.y+h.h);if(hit){realmWord=GioBookWords.norm(hit.word);drawVRBook()}}}});}
  // A single draw for suspended motes, outside the reading plane.
  const dots=[];
  for(let i=0;i<90;i++)dots.push(Math.sin(i*4)*5,Math.random()*4,Math.cos(i*4)*5);
@@ -124,7 +130,7 @@ function drawVRBook(){if(!bookContext)return;wordHits.length=0;const g=bookConte
  g.textAlign='center';g.fillStyle='#8e7450';g.font='24px Georgia';g.fillText(bookTitle.toUpperCase(),384,66,620);g.fillText('GIO’S LIBRARY',1152,66);g.strokeStyle='#b8a083';g.beginPath();g.moveTo(65,90);g.lineTo(703,90);g.moveTo(833,90);g.lineTo(1471,90);g.stroke();
  g.font='italic 28px Georgia';g.fillText(title[0],384,155);g.font='bold 48px Georgia';g.fillStyle='#38291b';g.fillText(title[1]||'',384,213,620);g.font=`${Math.min(48,prefs.font*2)}px Georgia`;g.textAlign='left';wrap(g,p.text[0],72,305,620,61,true);wrap(g,p.text[1],837,205,620,61,true);
  g.font='40px Georgia';g.fillStyle='#a58a5e';g.textAlign='center';g.fillText('❧',1152,725);g.font='25px Georgia';g.fillText(String(2*prefs.page+1),384,933);g.fillText(String(2*prefs.page+2),1152,933);
- g.font='bold 38px Georgia';g.textAlign='left';g.fillStyle='#775930';g.fillText('‹',72,941);g.textAlign='right';g.fillText('›',1464,941);g.font='24px sans-serif';g.fillText('Exit VR ×',1466,38);g.textAlign='left';g.fillText('✦ '+libraryScenes[prefs.scene].name+'  ›',72,38,600);g.textAlign='center';g.font='22px sans-serif';g.fillText(sounding?'Sound on':'Sound off',768,994);if(realmWord&&window.GioBookWords){
+ g.font='bold 38px Georgia';g.textAlign='left';g.fillStyle='#775930';g.fillText('‹',72,941);g.textAlign='right';g.fillText('›',1464,941);g.font='24px sans-serif';g.fillText('Exit VR ×',1466,38);g.textAlign='left';g.fillText('✦ '+libraryScenes[prefs.scene].name+'  ›',72,38,600);g.textAlign='center';g.font='22px sans-serif';g.fillText(prefs.storySound?'Story FX on':'Story FX off',480,994);g.fillText(sounding?'Sound on':'Sound off',768,994);g.fillText('Read / stop',1030,994);if(realmWord&&window.GioBookWords){
    g.fillStyle='#243a32';g.fillRect(170,285,1196,465);g.strokeStyle='#d7b77a';g.lineWidth=5;g.strokeRect(180,295,1176,445);
    const def=GioBookWords.find(realmWord);g.textAlign='left';g.fillStyle='#fff1d4';g.font='bold 46px Georgia';g.fillText(realmWord,220,360,1080);g.font='38px Georgia';wrap(g,def?def.meaning:'No definition yet. You can hear this word or ask a grown-up.',220,435,1080,50);
    g.font='bold 30px sans-serif';g.fillText('Hear word',240,698);g.fillText('Close word help',1000,698);
@@ -135,12 +141,12 @@ function animateVRPage(now){
  let a=turnLeaf.geometry.attributes.position;for(let j=0;j<a.count;j++){const x=a.getX(j);a.setZ(j,Math.sin(Math.PI*x/.525)*Math.sin(Math.PI*t)*.065)}a.needsUpdate=true;
  if(t>=1){turnLeaf.visible=false;vrTurn=null;}
 }
-function renderPage(){realmWord=null;const p=pages[prefs.page],title=p.chapter.split(' · ');$('chapter').textContent=title[0];$('chapterTitle').textContent=title[1]||'';for(const [id,t] of [['passage',p.text[0]],['passageRight',p.text[1]]]){const e=document.createElement('p');e.textContent=t;$(id).replaceChildren(e)}$('page').textContent=(2*prefs.page+1)+'–'+(2*prefs.page+2)+' / '+(2*pages.length);$('leftNum').textContent=String(2*prefs.page+1);$('rightNum').textContent=String(2*prefs.page+2);$('prev').disabled=prefs.page===0;$('next').disabled=prefs.page===pages.length-1;const bookmarked=prefs.bookmark===prefs.page;$('bookmark').setAttribute('aria-pressed',String(bookmarked));$('bookmark').textContent=bookmarked?'◆ Bookmarked':'◇ Bookmark';$('ribbon').classList.toggle('active',bookmarked);drawVRBook();save()}
+function renderPage(){realmWord=null;const p=pages[prefs.page],title=p.chapter.split(' · ');$('chapter').textContent=title[0];$('chapterTitle').textContent=title[1]||'';for(const [id,t] of [['passage',p.text[0]],['passageRight',p.text[1]]]){const e=document.createElement('p');e.textContent=t;$(id).replaceChildren(e)}$('page').textContent=(2*prefs.page+1)+'–'+(2*prefs.page+2)+' / '+(2*pages.length);$('leftNum').textContent=String(2*prefs.page+1);$('rightNum').textContent=String(2*prefs.page+2);$('prev').disabled=prefs.page===0;$('next').disabled=prefs.page===pages.length-1;const bookmarked=prefs.bookmark===prefs.page;$('bookmark').setAttribute('aria-pressed',String(bookmarked));$('bookmark').textContent=bookmarked?'◆ Bookmarked':'◇ Bookmark';$('ribbon').classList.toggle('active',bookmarked);drawVRBook();save();storyCue()}
 let flipping=false;
 function cloneLeaf(id){const leaf=$(id).cloneNode(true);leaf.removeAttribute('id');leaf.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));leaf.querySelectorAll('button').forEach(el=>{el.disabled=true;el.tabIndex=-1});return leaf}
 function paperSound(){if(!prefs.pageSound)return;try{startSound();if(!audioCtx)return;const dur=.45,n=Math.floor(audioCtx.sampleRate*dur),buf=audioCtx.createBuffer(1,n,audioCtx.sampleRate),a=buf.getChannelData(0);let prev=0;for(let i=0;i<n;i++){const t=i/n,env=Math.sin(Math.PI*t)**.8*(.5+.5*Math.sin(t*23)**2);prev=(prev+.26*(Math.random()*2-1))/1.26;a[i]=prev*env;}const src=audioCtx.createBufferSource(),filter=audioCtx.createBiquadFilter(),vol=audioCtx.createGain();src.buffer=buf;filter.type='bandpass';filter.frequency.value=2200;filter.Q.value=.7;vol.gain.value=.34;src.connect(filter);filter.connect(vol);vol.connect(audioCtx.destination);src.start();src.onended=()=>{src.disconnect();filter.disconnect();vol.disconnect()}}catch(_){}}
 function turn(n){const target=Math.min(pages.length-1,Math.max(0,prefs.page+n));if(target===prefs.page||flipping||vrTurn)return;
- paperSound();
+ window.speechSynthesis?.cancel();paperSound();
  if(vrMode&&turnLeaf&&prefs.motion){const g=turnLeafCanvas.getContext('2d');g.clearRect(0,0,768,1024);g.drawImage(bookCanvas,n>0?768:0,0,768,1024,0,0,768,1024);turnLeafTex.needsUpdate=true;turnLeaf.rotation.y=n>0?0:Math.PI;turnLeaf.visible=true;vrTurn={start:performance.now(),dir:n};prefs.page=target;renderPage();return}
  if(!prefs.motion||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){prefs.page=target;renderPage();return}
  flipping=true;const overlay=$('flipSheet'),front=cloneLeaf(n>0?'rightLeaf':'leftLeaf');$('flipFront').replaceChildren(front);overlay.hidden=false;overlay.className='flip-sheet '+(n>0?'forward':'backward');prefs.page=target;renderPage();$('flipBack').replaceChildren(cloneLeaf(n>0?'leftLeaf':'rightLeaf'));
@@ -195,11 +201,11 @@ $('closeScenes').onclick=()=>setScenes(false);
 document.querySelectorAll('[data-scene]').forEach(e=>e.onclick=()=>{loadScene(e.dataset.scene);setScenes(false)});
 
 $('settings').onclick=()=>setDrawer($('drawer').hidden);$('closeSettings').onclick=()=>setDrawer(false);
-$('sound').onclick=toggleSound;$('prev').onclick=()=>turn(-1);$('next').onclick=()=>turn(1);
+$('storySound').onclick=toggleStory;$('storySound').textContent='Story sounds '+(prefs.storySound?'on':'off');$('storySound').setAttribute('aria-pressed',String(prefs.storySound));$('readSpread').onclick=readSpread;$('storyVolume').value=prefs.storyVolume;$('storyVolume').oninput=e=>{prefs.storyVolume=+e.target.value;save();};$('sound').onclick=toggleSound;$('prev').onclick=()=>turn(-1);$('next').onclick=()=>turn(1);
 $('bookmark').onclick=()=>{prefs.bookmark=prefs.bookmark===prefs.page?-1:prefs.page;renderPage();status(prefs.bookmark<0?'Bookmark removed':'Bookmark placed')};
 $('pageSound').onchange=e=>{prefs.pageSound=e.target.checked;save()};
 let pageDrag=null;$('spread').addEventListener('pointerdown',e=>{pageDrag={x:e.clientX,y:e.clientY}},{passive:true});$('spread').addEventListener('pointerup',e=>{if(!pageDrag)return;const dx=e.clientX-pageDrag.x,dy=e.clientY-pageDrag.y;pageDrag=null;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.5)turn(dx<0?1:-1)},{passive:true});$('spread').addEventListener('pointercancel',()=>{pageDrag=null});
-$('minimize').onclick=()=>{$('reader').hidden=true;$('resume').hidden=false};$('resume').onclick=()=>{$('reader').hidden=false;$('resume').hidden=true};$('reset').onclick=resetView;
+$('minimize').onclick=()=>{sfx?.stop();window.speechSynthesis?.cancel();$('reader').hidden=true;$('resume').hidden=false};$('resume').onclick=()=>{$('reader').hidden=false;$('resume').hidden=true};$('reset').onclick=resetView;
 $('ambience').oninput=e=>{prefs.vol=+e.target.value;applySettings()};$('illumination').oninput=e=>{prefs.light=+e.target.value;applySettings()};$('font').oninput=e=>{prefs.font=+e.target.value;applySettings()};$('motion').onchange=e=>{prefs.motion=e.target.checked;applySettings()};document.querySelectorAll('[data-mood]').forEach(e=>e.onclick=()=>{prefs.mood=e.dataset.mood;applyMood()});
 const v=$('viewport');v.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};v.setPointerCapture(e.pointerId)});v.addEventListener('pointermove',e=>{if(!drag)return;viewYaw+=(e.clientX-drag.x)*.004;viewPitch=Math.max(-1.1,Math.min(1.1,viewPitch+(e.clientY-drag.y)*.004));drag={x:e.clientX,y:e.clientY}});for(const event of ['pointerup','pointercancel','lostpointercapture'])v.addEventListener(event,()=>{drag=null});v.addEventListener('wheel',e=>{e.preventDefault();fov=Math.min(95,Math.max(45,fov+e.deltaY*.04))},{passive:false});
 addEventListener('keydown',e=>{if(/INPUT|BUTTON/.test(document.activeElement?.tagName))return;if(e.key==='ArrowRight')turn(1);if(e.key==='ArrowLeft')turn(-1);if(e.key.toLowerCase()==='a')lean=-.43;if(e.key.toLowerCase()==='d')lean=.43;if(e.key==='Escape'){setDrawer(false);setScenes(false)}});
@@ -228,6 +234,6 @@ $('vr').onclick=async()=>{
    exitReaderVR();status('VR could not start. Open this page in Quest Browser.');
  }
 };
-addEventListener('pagehide',()=>{if(crackleTimer)clearInterval(crackleTimer);if(audioCtx)audioCtx.close().catch(()=>{})});
+addEventListener('pagehide',()=>{sfx?.stop();window.speechSynthesis?.cancel();if(crackleTimer)clearInterval(crackleTimer);if(audioCtx)audioCtx.close().catch(()=>{})});
 applySettings();applyMood();renderPage();init();applySpatial();
 })();
