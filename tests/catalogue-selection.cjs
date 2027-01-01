@@ -1,0 +1,30 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+(async()=>{
+ const {default:rows}=await import('../catalog-data.mjs');
+ const storage=new Map(),window={},ctx={window,URL,atob,localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},sessionStorage:{getItem:()=>null},document:{currentScript:{src:'https://visitgio.win/gio-catalog.js'}}};
+ vm.createContext(ctx);vm.runInContext(fs.readFileSync('gio-catalog.js','utf8'),ctx);const C=window.GioCatalog;
+ const assigned=C.shelfAssignments(rows);assert.equal(Object.values(assigned).flat().length,1000);assert.equal(new Set(Object.values(assigned).flat().map(b=>b.id)).size,1000);
+ assert.equal(assigned.voices.length,57);assert.equal(C.filter(rows,'All','Frederick Douglass').some(b=>b.id===23),true);assert.equal(C.filter(rows,'All','DU BOIS').some(b=>b.id===408),true);assert.equal(C.filter(rows,'All','','author','ABCDE').every(b=>/^[A-E]/i.test(b.author)),true);
+ const parent={visible:true},target={distance:1,object:{parent,userData:{kind:'case'}}},spine={distance:1.08,instanceId:0,object:{parent,userData:{kind:'catalogVolume',catalogBooks:[rows[0]]}}};
+ assert.equal(C.chooseHit([target,spine]),spine);assert.equal(C.chooseHit([target,spine],true),target);assert.equal(C.chooseHit([target,spine],false,.5),null);
+ assert.equal(C.chooseHit([target,{...spine,object:{...spine.object,parent:{visible:false}}}]),target);
+ const html=fs.readFileSync('index.html','utf8'),modal={hidden:true,innerHTML:'',addEventListener:()=>{}};
+ let selected=null,loaded=null;
+ Object.assign(ctx,{GioCatalog:C,addEventListener:()=>{},hue:()=>42,esc:s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),closeSheet:()=>{},closeReader:()=>{},inVR:()=>false,toast:()=>{},$:(id)=>id==='modal'?modal:id==='reader'?{hidden:true,addEventListener:()=>{}}:{addEventListener:()=>{},classList:{contains:()=>false}},mhead:(a,b)=>'<h2>'+b+'</h2>',openModal:s=>{modal.innerHTML=s;modal.hidden=false},caseById:id=>({id,title:id}),BOOKS:{},chal:{on:false},guideMenu:false,vrPages:null,returnHeld:key=>C.bag.remove(key),renderer:null,document:{...ctx.document,addEventListener:(name,fn)=>{if(name==='click')ctx.click=fn}}});
+ C.list=async()=>rows;C.load=async(id)=>{loaded=String(id);return {t:'Loaded '+id,pgId:Number(id),author:'Author',ch:[{t:'Chapter',p:['Complete text.']}],quiz:[]}};
+ vm.runInContext(html.slice(html.indexOf('var expandedList='),html.indexOf('function openReadable(')),ctx);
+ vm.runInContext(html.slice(html.indexOf('function browseGenre('),html.indexOf('function openLibraryDashboard(')),ctx);
+ vm.runInContext(html.slice(html.indexOf('function handlePick('),html.indexOf('/* ================= SHEET FLOW')),ctx);
+ vm.runInContext(html.slice(html.indexOf('document.addEventListener(\'click\',function(e)'),html.indexOf('/* =================',html.indexOf('document.addEventListener(\'click\',function(e)'))),ctx);
+ vm.runInContext('readExisting=(f)=>{globalRead=f;};',ctx);
+ function act(a,dataset={}){ctx.click({target:{closest:()=>({dataset,getAttribute:n=>n==='data-act'?a:null})}})}
+ await vm.runInContext('browseShelf("voices")',ctx);await new Promise(r=>setImmediate(r));assert.match(modal.innerHTML,/57 titles/);assert.match(modal.innerHTML,/data-act="catdetail"/);
+ const b=assigned.voices[0],item={key:'pg:'+b.id,title:b.title,author:b.author};
+ act('catdetail',{id:String(b.id)});assert.match(modal.innerHTML,/Take &amp; read now|Take & read now/);assert.equal(C.bag.list().length,0);
+ act('cattake',item);assert.ok(C.bag.has(item.key));assert.match(modal.innerHTML,/Read book here/);
+ act('bagread',{key:item.key});await new Promise(r=>setImmediate(r));assert.equal(loaded,String(b.id));assert.equal(ctx.globalRead.pgId,b.id);
+ act('bagremove',{key:item.key});assert.equal(C.bag.has(item.key),false);
+ vm.runInContext('handlePick({userData:{kind:"catalogVolume",catalogBooks:[expandedList[0]],shelfId:"voices"}},0)',ctx);assert.match(modal.innerHTML,/Take book/);
+ assert.equal(C.bag.list().length,0);
+ console.log('Catalogue selection: all 1000 assigned, Black Authors 57, normalized search, broad shelf hit priority, exact spine, detail → checkout → complete edition → return passed.');
+})().catch(e=>{console.error(e);process.exitCode=1});
