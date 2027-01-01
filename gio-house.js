@@ -23,6 +23,18 @@ window.buildGioHouse=function(H,out,add,grp,box,cyl,ball,M,sign,tick){
       speck(3400,['rgba(61,56,48,.09)','rgba(255,255,255,.18)'],3);
     }else if(kind==='grass'){
       speck(15000,['#78964f','#658749','#698840','#8ba35a','#546f37','#93ac61'],3);
+    }else if(kind==='rug'){
+      q.fillStyle='#693135';q.fillRect(0,0,256,256);
+      for(const [pad,color,width] of [[5,'#bf925d',3],[10,'#164845',5],[17,'#e9be77',2],[23,'#b17343',1]]){
+        q.strokeStyle=color;q.lineWidth=width;q.strokeRect(pad,pad,256-2*pad,256-2*pad);
+      }
+      for(let j=0;j<7;j++)for(let i=0;i<7;i++){
+        const x=41+i*29,y=41+j*29;
+        q.fillStyle=(i+j)%2?'#234843':'#b57349';
+        q.beginPath();q.moveTo(x,y-13);q.lineTo(x+10,y);q.lineTo(x,y+13);q.lineTo(x-10,y);q.fill();
+        q.fillStyle='#e3be84';q.fillRect(x-2,y-2,4,4);
+      }
+      speck(5000,['#fff9d414','#24100921'],2);
     }else if(kind==='fabric'){
       for(var i=0;i<256;i+=3){q.fillStyle='rgba(255,255,255,.11)';q.fillRect(i,0,1,256);q.fillRect(0,i,256,1);}speck(1900,['rgba(0,0,0,.09)','rgba(255,255,255,.1)'],2);
     }else speck(3000,['rgba(80,65,40,.04)','rgba(255,255,255,.10)'],2);
@@ -34,7 +46,7 @@ window.buildGioHouse=function(H,out,add,grp,box,cyl,ball,M,sign,tick){
   if(typeof document!=='undefined'){
     palette.wood=material('wood','#b98c5d',2,2);palette.siding=material('siding','#eee3cd',1,1);palette.roof=material('roof','#5f5650',3,2);
     palette.stone=material('stone','#8e8577',2,2);palette.grass=material('grass','#78964f',8,6);
-    palette.fabric=material('fabric','#698e82',2,2);palette.rug=material('fabric','#927d65',2,2);
+    palette.fabric=material('fabric','#698e82',2,2);palette.rug=material('rug','#693135',1,1);
     palette.plaster=material('plaster','#f4ead9',2,2);
   }
   function mat(name,fallback){return palette[name]||fallback;}
@@ -48,7 +60,111 @@ window.buildGioHouse=function(H,out,add,grp,box,cyl,ball,M,sign,tick){
   function seat(x,z,c){bx(.78,.37,.8,c,x,.42,z);bx(.78,.7,.17,c,x,.76,z-.39);block(x,z,.78,.8);}
   floor(8,6,mat("wood",0xc99b6c),0,0);
   // Actual window apertures, with jambs, sills, glazing and exterior trim.
-  wall(-4,0,.18,6);wall(4,0,.18,6);
+    // The central passage continues through to the yard. Both cross halls are two metres wide.
+  const oak=0x71412b, ivory=0xffefd4, green=0x24554e, brass=0xb08243;
+  const light=new THREE.MeshBasicMaterial({color:0xffe6ae});
+  function opening(x,label,side){
+    for(const d of [-1,1]){
+      wall(x,d*2,.18,2);
+      bx(.26,2.52,.11,green,x,1.26,d*1.01);
+    }
+    bx(.18,.85,2,mat('plaster',ivory),x,2.925,0);
+    bx(.28,.14,2.14,green,x,2.52,0);
+    sign(H,label,1.94,x-side*.11,2.94,0,-side*Math.PI/2,green,'#fce2b0');
+  }
+  function pendant(x,z){
+    bx(.038,.7,.038,brass,x,3,z);
+    add(H,cyl(.18,.32,.23,16),light,x,2.63,z);
+    bx(.19,.05,.19,brass,x,2.77,z);
+  }
+  function windowBay(x,d){
+    const z=d*3;
+    block(x,z,4,.18);
+    for(const s of [-1,1]){
+      bx(.83,3.35,.18,mat('plaster',ivory),x+s*1.585,1.675,z);
+      bx(.12,1.78,.29,green,x+s*1.17,1.95,z);
+      bx(2.5,.11,.31,green,x,1.95+s*.86,z);
+      bx(.06,1.65,.1,ivory,x+s*.41,1.95,z);
+    }
+    bx(2.34,1.1,.18,mat('siding',ivory),x,.55,z);
+    bx(2.34,.55,.18,mat('siding',ivory),x,3.075,z);
+    bx(2.38,.055,.1,ivory,x,1.98,z);
+    bx(2.33,1.68,.02,new THREE.MeshStandardMaterial({color:0xc5ebef,opacity:x===10?.88:.18,transparent:true,depthWrite:false}),x,1.95,z);
+    bx(2.7,.12,.44,ivory,x,1.05,z);
+  }
+  for(const s of [-1,1]){
+    opening(4*s,s<0?'FAMILY ROOM':'BEDROOM',s);
+    opening(8*s,s<0?'STUDY & PLAY':'BATH',s);
+    wall(12*s,0,.18,6);
+    floor(8,6,mat('wood',oak),8*s,0);
+    bx(8,.16,6.22,ivory,8*s,3.43,0);
+    for(const d of [-1,1]){
+      windowBay(6*s,d);windowBay(10*s,d);
+      bx(8.2,.16,3.72,mat('roof',green),8.1*s,4.17,1.68*d).rotation.x=d*.36;
+      bx(8.34,.19,.18,ivory,8.1*s,3.5,3.37*d);
+    }
+    bx(8.32,.16,.19,oak,8.1*s,4.86,0);
+    const gable=new THREE.Shape();
+    gable.moveTo(-3.36,0);gable.lineTo(3.36,0);gable.lineTo(0,1.29);gable.closePath();
+    const face=add(H,new THREE.ShapeGeometry(gable),new THREE.MeshLambertMaterial({color:ivory,side:THREE.DoubleSide}),12*s,3.5,0);
+    face.rotation.y=Math.PI/2;
+    for(const x of [6*s,10*s]){
+      pendant(x,0);
+      bx(3.68,.024,3.73,mat('rug',green),x,.086,0);
+      for(const d of [-1,1])bx(3.77,.15,.07,oak,x,.145,d*2.87);
+    }
+  }
+  // Timber panelling and a picture rail face both sides of each arch.
+  for(const x of [-8,-4,4,8])for(const d of [-1,1]){
+    bx(.215,.86,1.8,green,x,.53,2*d);
+    bx(.26,.072,1.9,brass,x,.96,2*d);
+    bx(.265,.14,1.9,oak,x,.14,2*d);
+    if(d===1)bx(.27,.16,6,oak,x,3.26,0);
+    for(const t of [-.72,0,.72])bx(.23,.7,.055,oak,x,.56,2*d+t);
+  }
+  if(typeof Image!=='undefined'){
+    for(const [x,z,file] of [[-4,1.94,'mountain'],[-8,-1.97,'forest'],[4,-1.96,'treehouse']]){
+      const art=new THREE.TextureLoader().load('realms/fireside/assets/'+file+'-thumb.jpg');
+      bx(.26,.96,1.72,oak,x,1.91,z);
+      bx(.276,.86,1.62,brass,x,1.91,z);
+      bx(.29,.76,1.52,new THREE.MeshBasicMaterial({map:art}),x,1.91,z);
+    }
+  }
+  // East suite. Leave a straight, furniture-free route to the washroom.
+  bx(1.96,.38,1.74,oak,6,.29,-1.9);block(6,-1.9,1.96,1.74);
+  bx(2,.92,.13,green,6,.54,-2.72);
+  bx(1.94,.25,1.68,ivory,6,.59,-1.9);
+  bx(1.98,.14,1.16,mat('fabric',green),6,.76,-1.64);
+  bx(2,.055,.28,brass,6,.85,-1.39);
+  for(const s of [-1,1]){
+    bx(.81,.16,.4,ivory,6+s*.45,.8,-2.47);
+    bx(.5,.62,.5,oak,6+s*1.38,.39,-2.44);
+    block(6+s*1.38,-2.44,.5,.5);
+    bx(.4,.22,.41,light,6+s*1.38,.86,-2.44);
+  }
+  bx(2.46,.93,.63,oak,6,.54,2.46);block(6,2.46,2.46,.63);
+  for(let i=0;i<6;i++){
+    const x=5.23+.77*(i%3),y=.35+Math.floor(i/3)*.39;
+    bx(.73,.35,.06,green,x,y,2.13);bx(.15,.04,.07,brass,x,y,2.07);
+  }
+  // Enamel tub, tiled splash wall, basin, mirror and toilet.
+
+  bx(3.75,.05,5.76,mat('stone',ivory),10,.102,0);
+  block(10,-2.06,2.63,1.18);
+  bx(2.63,.52,1.18,ivory,10,.4,-2.06);
+  bx(2.38,.03,.94,0x8ec6c1,10,.67,-2.06);
+  for(let i=0;i<10;i++)bx(.024,3.2,.56,i%2?0x40716b:0x497e76,11.89,1.7,-2.53+i*.56);
+  bx(.08,.52,.08,brass,11.28,.75,-2.06);bx(.32,.08,.08,brass,11.16,1,-2.06);
+  bx(.65,.87,1.45,green,11.46,.56,.35);block(11.46,.35,.65,1.45);
+  bx(.75,.08,1.56,ivory,11.43,1.02,.35);
+  add(H,cyl(.34,.24,.15,20),ivory,11.4,1.11,.35);
+  bx(.09,1.26,1.12,brass,11.81,1.96,.35);bx(.1,1.15,1.01,0xaacacc,11.79,1.96,.35);
+  bx(.63,.88,.27,ivory,9.12,.56,2.53);
+  add(H,cyl(.34,.21,.48,16),ivory,9.12,.37,2.09).scale.z=1.26;
+  add(H,cyl(.35,.35,.07,16),0xfdfaf4,9.12,.63,2.09).scale.z=1.26;
+  block(9.12,2.19,.75,1.1);
+  // Kitchen banquette, family sofa and study use the former cottage furniture.
+
   [-1,1].forEach(function(side){
     var z=side*3;
     [-1,1].forEach(function(dir){
@@ -73,7 +189,6 @@ window.buildGioHouse=function(H,out,add,grp,box,cyl,ball,M,sign,tick){
     [-1,1].forEach(function(t){bx(.12,2.73,.3,0x456251,t*1.06,1.365,z);});
     bx(2.22,.13,.30,0x456251,0,2.69,z);bx(2.1,.055,.45,mat('stone',0xb6aa96),0,.073,z);
   });
-  [-1,1].forEach(function(t){bx(.025,3.3,6.0,mat('siding',0xe7dbc4),t*4.10,1.66,0);});
   bx(8.35,.18,6.35,0xf5e4ca,0,3.43,0);
   // Gabled timber roof: two inclined planes and filled triangular end walls.
   var rise=1.65,half=3.35,slope=Math.atan2(rise,half),length=Math.hypot(rise,half);
@@ -89,29 +204,50 @@ window.buildGioHouse=function(H,out,add,grp,box,cyl,ball,M,sign,tick){
   // Window boxes and potted flowers.
   [-2.55,2.55].forEach(function(x){bx(1.75,.22,.38,0x544e40,x,1.17,3.31);for(var k=0;k<6;k++){var px=x-.67+k*.27;add(H,ball(.16),0x64834b,px,1.36,3.33);add(H,ball(.095),[0xe9cf70,0xd98e86,0xf5e4c6][k%3],px,1.5,3.36);}});
   // Living room, dining kitchen, reading/bedroom corner.
-  bx(2.6,.45,.85,mat("fabric",0x72958b),-2.35,.38,.85);bx(2.6,.65,.2,mat("fabric",0x72958b),-2.35,.78,1.25);[-1,1].forEach(function(s){bx(.18,.55,.86,mat("fabric",0x72958b),-2.35+s*1.23,.65,.85);});block(-2.35,.85,2.6,.85);
-  bx(2.8,.025,1.9,mat("rug",0x846c50),-2.35,.085,-.1);table(-2.4,-.65,1.15,.58);
-  bx(1.9,.2,1.3,0x9b6d48,2.5,.28,-1.8);bx(1.8,.24,1.25,0xe6dec8,2.5,.49,-1.8);bx(1.84,.12,.85,0x7193a2,2.5,.67,-1.5);bx(.85,.16,.32,0xffffff,2.5,.68,-2.25);block(2.5,-1.8,1.9,1.3);
+  bx(2.6,.45,.85,mat("fabric",0x72958b),-6,.38,1.92);bx(2.6,.65,.2,mat("fabric",0x72958b),-6,.78,2.32);[-1,1].forEach(function(s){bx(.18,.55,.86,mat("fabric",0x72958b),-6+s*1.23,.65,1.92);});block(-6,1.92,2.6,.85);
+  table(-6,-1.85,1.65,.74);
+  plant(-7.46,-2.36);plant(-4.6,2.31);
+  table(2.42,-1.92,1.43,.83);seat(2.42,-2.48,green);
+  table(-2.55,2.16,1.86,.71);plant(-3.51,-2.43);
+  sign(H,'HOUSEHOLD',1.7,-2.46,2.97,2.88,Math.PI,'#24554e','#fff0c9');
+  for(let j=0;j<3;j++){
+    bx(.42,.025,.5,[0xffedb5,0xc2dcc9,0xefb88e][j],-3.12+j*.55,.859,2.15);
+    bx(.2,.018,.06,brass,-3.12+j*.55,.88,2.32);
+  }
+  table(-10,2.12,2.47,.99);
+  for(let i=0;i<36;i++)bx(.24,.025,.14,(i+Math.floor(i/6))%2?green:ivory,-10.6+.24*(i%6),.856,1.77+.14*Math.floor(i/6));
+  sign(H,'NUMBER CLUB',1.86,-10,2.97,2.88,Math.PI,'#24554e','#fff0c9');
+  for(let i=0;i<4;i++){
+    bx(.44,.08,4.5,oak,-11.62,.33+i*.54,0);
+    for(let j=0;j<22;j++)bx(.32,.29+(j%4)*.04,.15,[brass,green,0x883831,0x355170][(j+i)%4],-11.61,.55+i*.54,-2+j*.19);
+  }
+  block(-11.62,0,.5,4.5);
+
   bx(1.9,.9,.6,0xc9b69a,2.7,.45,2.5);bx(1.94,.08,.65,0x846c50,2.7,.95,2.5);block(2.7,2.5,1.9,.6);
   bx(.55,.04,.45,0xb9c6c4,2.15,1,2.5);bx(.67,.06,.47,0x333e41,3.18,1,2.5);
-  table(2.6,.35,1.15,.8);seat(3.18,-.42,0x9a795a);plant(-3.5,-2.5);plant(3.5,1.3);
-  bx(1.8,1.8,.18,0x93663f,-3.65,1.01,-1.6).rotation.y=Math.PI/2;for(var k=0;k<3;k++){for(var j=0;j<6;j++)bx(.09,.33,.21,[0xb7725d,0x66897e,0xc9a45c][j%3],-3.49,.42+k*.55,-2.14+j*.19);}
   // Homework alcove under the rear window, clear of the central garden path.
-  table(-2.08,-2.55,1.52,.68);
-  bx(.65,.17,.57,0x38615b,-2.08,.45,-1.86);
-  bx(.65,.61,.09,0x38615b,-2.08,.7,-1.59);
-  [-.24,.24].forEach(x=>[-.22,.22].forEach(z=>bx(.06,.4,.06,0x65462c,-2.08+x,.2,-1.86+z)));
-  block(-2.08,-1.86,.65,.61);
-  bx(.55,.02,.37,0xfff3da,-2.13,.86,-2.52);
-  bx(.018,.012,.37,0x9c7443,-2.13,.876,-2.52);
-  bx(.22,.018,.018,0xdb9242,-1.79,.87,-2.39).rotation.y=.45;
-  bx(.21,.04,.21,0x936733,-2.62,.86,-2.63);
-  bx(.034,.42,.034,0x936733,-2.62,1.08,-2.63);
-  add(H,cyl(.09,.18,.18,12),0xffce83,-2.62,1.32,-2.63);
-  sign(H,'STUDY',1,-2.42,2.96,-2.89,0,'#214c44','#ffe1a2');
+  table(-10.0,-2.55,1.52,.68);
+  bx(.65,.17,.57,0x38615b,-10.0,.45,-1.86);
+  bx(.65,.61,.09,0x38615b,-10.0,.7,-1.59);
+  [-.24,.24].forEach(x=>[-.22,.22].forEach(z=>bx(.06,.4,.06,0x65462c,-10.0+x,.2,-1.86+z)));
+  block(-10.0,-1.86,.65,.61);
+  bx(.55,.02,.37,0xfff3da,-10.05,.86,-2.52);
+  bx(.018,.012,.37,0x9c7443,-10.05,.876,-2.52);
+  bx(.22,.018,.018,0xdb9242,-9.71,.87,-2.39).rotation.y=.45;
+  bx(.21,.04,.21,0x936733,-10.54,.86,-2.63);
+  bx(.034,.42,.034,0x936733,-10.54,1.08,-2.63);
+  add(H,cyl(.09,.18,.18,12),0xffce83,-10.54,1.32,-2.63);
+  sign(H,'STUDY',1,-10.34,2.96,-2.89,0,'#214c44','#ffe1a2');
+  // Dishes, faucet and stovetop, kept clear of the cross hall.
+  for(const side of [-1,1]){
+    add(H,cyl(.17,.15,.027,16),ivory,2.42+side*.43,.86,-1.94);
+    bx(.025,.015,.28,brass,2.42+side*.66,.86,-1.94);
+    add(H,cyl(.105,.105,.018,12),0x65615e,3.18+side*.145,1.04,2.5);
+  }
+  bx(.048,.32,.048,brass,2.15,1.16,2.74);bx(.048,.05,.21,brass,2.15,1.3,2.65);
   // Soft furnishing details, picture frames, cabinet doors and a ceiling fixture.
-  [-.77,0,.77].forEach(function(d){bx(.71,.15,.68,mat('fabric',0x72958b),-2.35+d,.67,.76);});
-  [-1,1].forEach(function(d){var cushion=add(H,box(.42,.42,.13),d>0?0xe5be75:0xe8dccc,-2.35+d*.92,.94,1.08);cushion.rotation.z=d*.18;});
+  [-.77,0,.77].forEach(function(d){bx(.71,.15,.68,mat('fabric',0x72958b),-6+d,.67,1.83);});
+  [-1,1].forEach(function(d){var cushion=add(H,box(.42,.42,.13),d>0?0xe5be75:0xe8dccc,-6+d*.92,.94,2.15);cushion.rotation.z=d*.18;});
   for(var k=0;k<3;k++){bx(.56,.7,.06,0xe7d9be,2.1+k*.58,.48,2.17);bx(.19,.035,.07,0x8d734a,2.1+k*.58,.67,2.12);}
   bx(1.9,.17,.16,0xa48361,2.7,2.16,2.89);
   var fixture=add(H,cyl(.38,.5,.13,24),new THREE.MeshBasicMaterial({color:0xffe4b5}),0,3.30,0);

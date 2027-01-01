@@ -21,8 +21,8 @@ street.scene.traverse(o=>{
 });
 function point(hand,item,y=0,event='selectstart'){
  street.scene.updateMatrixWorld(true);
- hand.position.copy(item.localToWorld(new THREE.Vector3(0,y,1)));
- hand.quaternion.copy(item.getWorldQuaternion(new THREE.Quaternion()));
+ hand.position.copy(rig.worldToLocal(item.localToWorld(new THREE.Vector3(0,y,1))));
+ hand.quaternion.copy(rig.getWorldQuaternion(new THREE.Quaternion()).invert()).multiply(item.getWorldQuaternion(new THREE.Quaternion()));
  hand.updateMatrixWorld();
  hand.dispatchEvent({type:event});
 }
@@ -55,3 +55,37 @@ for(let i=0;i<90;i++)street.update(1/60,i/60,{f:1,s:0,turn:0,up:0});
 assert(street.me.x>start+4&&!GioEstate.blocked(street.me.x,street.me.z));
 street.leave();
 console.log('Rear gate proximity and maze spawn movement passed');
+// Traverse the two continuous halls via public movement, including both new wings.
+street.enter(0,false,true);
+const move=(f,s,frames)=>{
+ for(let i=0;i<frames;i++)street.update(1/60,i/60,{f,s,turn:0,up:0});
+};
+move(1,0,54);
+assert(Math.abs(street.me.z+25.2)<.1);
+move(0,-1,100);
+assert(Math.abs(street.me.x+10)<.1);
+move(1,0,6);assert.equal(street.label(),'Study with Gio');
+move(-1,0,12);assert.equal(street.label(),'Play Number Club');
+move(1,0,6);move(0,1,200);
+assert(Math.abs(street.me.x-10)<.1);
+move(1,0,30);
+assert(street.me.z>-26.6,'tub collision');
+street.me.z=-25.2;
+move(0,-1,100);move(1,0,60);
+assert(Math.abs(street.me.z+31.2)<.1);
+street.leave();
+console.log('Porch to study, games, bath and garden passed');
+// Use the real menu mesh and controller events for the manager and practice list.
+renderer.xr.isPresenting=true;
+renderer.xr.getSession=()=>({inputSources:[]});
+street.enter(0,false,true);
+street.me.x=-.52;street.me.z=-24.95;
+move(0,0,1);
+assert.equal(street.label(),'Ask Gio');
+street.act();assert(panel.visible);
+const selectRow=(i,hand)=>point(hand,panel,(.5-(165+85*i)/780)*1.2);
+selectRow(1,hands[0]);assert(panel.visible);
+selectRow(0,hands[1]);assert(panel.visible);
+selectRow(3,hands[0]);assert(!panel.visible);
+street.leave();
+console.log('XR household practice menu passed');

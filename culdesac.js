@@ -85,7 +85,7 @@ sign(L,'HEDGE MAZE',2.57,0,2.62,-8.11,Math.PI,'#174337','#ffe2a4');
 for(const side of [-1,1])sign(L,side>0?'MAZE  →':'←  MAZE',2.1,side*4.28,2.1,0,side*Math.PI/2,'#174337','#ffe2a4');
 /* trees, flowers, fence */
 var crowns=[];[[-11,-18],[11,-18],[-22,-5],[22,-5],[-9,21],[9,21],[0,25],[-19,-14],[19,-14],[-24,19],[24,19]].forEach(function(p,i){p=[p[0]*1.28,p[1]*1.28];add(out,cyl(.25,.38,2.2,8),0x6b4c35,p[0],1.1,p[1]);var c=grp(out,p[0],3,p[1]);[[0,.2,0,1.5],[.9,-.3,.3,1],[-.8,-.2,-.3,1.1]].forEach(function(b){add(c,ball(b[3]),i%3?0x4f8f43:0xe59ab0,b[0],b[1],b[2])});crowns.push(c);solid.push([p[0],p[1],.5])});
-for(i=0;i<90;i++){a=i*2.39996;var r=i%3?20.3+(i%5)*.4:21+(i%9)*.8;add(out,ball(.11),[0xf25f5c,0xffd166,0xffffff,0xb388eb][i%4],Math.sin(a)*r,.16,Math.cos(a)*r)}
+for(i=0;i<90;i++){a=i*2.39996;var r=i%3?20.3+(i%5)*.4:21+(i%9)*.8;if(Math.cos(a)*r<-21.8&&Math.abs(Math.sin(a)*r)<12.4)continue;add(out,ball(.11),[0xf25f5c,0xffd166,0xffffff,0xb388eb][i%4],Math.sin(a)*r,.16,Math.cos(a)*r)}
 for(i=0;i<60;i++){a=i/60*6.283;if(Math.cos(a)<-.95)continue;add(out,box(.2,1,.2),0xf6f1e6,Math.sin(a)*37,.5,Math.cos(a)*37)}
 tick.push(function(t){crowns.forEach(function(c,i){c.rotation.z=Math.sin(t*1.3+i)*.04})});
 /* life: neighbours, kids with a ball, dogs, birds, butterflies, clouds, mail truck, sprinkler */
@@ -104,8 +104,31 @@ tick.push(function(t,dt){
  flies.forEach(function(f,i){var a=t*(.3+i*.03)+i*2;f.position.set(Math.sin(a)*(3+i%4),1+Math.sin(t*3+i)*.4,Math.cos(a*1.3)*(3+i%5));f.rotation.y=a;f.userData.w.forEach(function(w,j){w.rotation.z=(j?1:-1)*Math.sin(t*18)})});
  clouds.forEach(function(c){c.position.x+=dt*.8;if(c.position.x>60)c.position.x=-60});
  var a=-t*.22;truck.position.set(Math.sin(a)*15,0,Math.cos(a)*15);truck.rotation.y=a-1.571;
- spray.forEach(function(s,i){var k=(t*.9+i/24)%1,d=Math.sin(t*1.5)*.8+.9;s.position.set(9+Math.sin(d)*k*3,.1+Math.sin(k*3.14),-23+Math.cos(d)*k*3)})});
+ spray.forEach(function(s,i){var k=(t*.9+i/24)%1,d=Math.sin(t*1.5)*.8+.9;s.position.set(9+Math.sin(d)*k*3,.1+Math.sin(k*3.14),-20.6+Math.cos(d)*k*3)})});
 var og=gio(out,1.6,12.5,-.15);solid.push([1.6,12.5,.4]);
+const manager=gio(H,-1.72,-1.58,0);
+manager.position.y=.07;
+const banker=gio(A,1.46,1.26,0);
+const bankSpot=banker.getWorldPosition(new THREE.Vector3());
+solid.push([bankSpot.x,bankSpot.z,.36],[-1.72,-26.78,.36]);
+const guides=[manager,banker,og];
+for(const actor of guides){
+  const target=add(actor,box(.65,1.95,.45),new THREE.MeshBasicMaterial({visible:false}),0,1,0);
+  target.userData.kind='gio';
+  actor.userData.target=target;
+}
+let currentGuide;
+function placeGuide(dt){
+  const local=Math.abs(me.x)<12.5&&me.z<-19;
+  const bank=Math.hypot(me.x-bankSpot.x,me.z-bankSpot.z)<7;
+  const actor=local?manager:bank?banker:og;
+  guides.forEach(g=>g.visible=g===actor);
+  currentGuide=actor;
+  if(window.GioActor)GioActor.update(actor,local?'manager':bank?'banker':'adventure',dt);
+  const pos=actor.getWorldPosition(guidePos);
+  if(Math.hypot(me.x-pos.x,me.z-pos.z)<4)actor.rotation.y=Math.atan2(me.x-pos.x,me.z-pos.z)-(bank?B.rotation.y:0);
+}
+const guidePos=new THREE.Vector3();
 
 /* ===== playground in the middle, simulated ===== */
 function sit(p,x,y,z,ry){var k=person(p,x>0?0x2a9d8f:0xe76f51,0xc68642,.62);k.position.set(x,y-.5,z);k.rotation.y=ry||0;k.userData.legs.forEach(function(l){l.rotation.x=-1.45});k.userData.arms.forEach(function(a){a.rotation.x=-.9});return k}
@@ -169,7 +192,98 @@ function jump(){if(inMaze)return;
  if(!vy&&h===0)vy=onTramp()?6.5:4.2}
 function onTramp(){return where===out&&Math.hypot(me.x-home.trampoline.x,me.z-home.trampoline.z)<home.trampolineRadius}
 /* who can be asked for a turn right here */
+// Household practice stays in this page session and never modifies a child's account.
+const routine=['Put a book back','Clear a place at the table','Pack a school bag'];
+let done=new Set(),panelSeq=0;
+function options(title,subtitle,items){
+  closeRead();
+  items.push({label:'Close',fn:closeRead});
+  if(R3.xr.isPresenting){
+    atmOpen=true;
+    atmPanel.show('guide'+(++panelSeq),title,subtitle,items);
+    return;
+  }
+  readBox=document.createElement('section');
+  readBox.setAttribute('role','dialog');readBox.setAttribute('aria-label',title);
+  readBox.style.cssText='position:fixed;z-index:110;top:50%;left:50%;transform:translate(-50%,-50%);width:min(390px,90vw);max-height:82vh;overflow:auto;box-sizing:border-box;background:#143a35;color:#fff4db;padding:24px;border:2px solid #dbb578;border-radius:18px;box-shadow:0 12px 70px #120e09a0;font:17px/1.4 Georgia';
+  const heading=document.createElement('h2');heading.textContent=title;heading.style.margin='0';
+  const note=document.createElement('p');note.textContent=subtitle;
+  readBox.append(heading,note);
+  items.forEach(item=>{
+    const button=document.createElement('button');
+    button.style.cssText='display:block;width:100%;white-space:normal;text-align:left;background:#fff0cd;color:#153632;border-radius:10px;padding:12px;margin:8px 0;font:700 16px system-ui;border:0;cursor:pointer';
+    button.textContent=item.label;button.onclick=item.fn;readBox.append(button);
+  });
+  document.body.append(readBox);readBox.querySelector('button').focus();
+}
+function chores(){
+  options('Household practice',done.size===3?'Remarkable! Civilization has been restored.':done.size+' of 3 done this visit. Mark what you did.',
+    routine.map((task,i)=>({label:(done.has(i)?'✓  ':'○  ')+task,fn(){
+      if(done.has(i))done.delete(i);else done.add(i);
+      if(window.GioActor)GioActor.play(done.size===3?'cheer':'point');
+      chores();
+    }})));
+}
+function numbers(){
+  const a=2+Math.floor(Math.random()*8),b=2+Math.floor(Math.random()*7),n=a*b;
+  const choices=[n+a,n,n-b];
+  choices.push(...choices.splice(0,Math.floor(Math.random()*3)));
+  function round(hint){
+    options('Number Club',hint||a+' rows of '+b+' books. How many books?',choices.map(value=>({
+      label:String(value),fn(){
+        if(value!==n)return round('Try adding '+b+' together '+a+' times.');
+        if(window.GioActor)GioActor.play('cheer');
+        options('Nicely reasoned!',a+' × '+b+' = '+n+'. Try swapping rows and columns.',[{label:'Play again',fn:numbers}]);
+      }
+    })));
+  }
+  round();
+}
+function study(){
+  options('Study with Gio','What do you want to figure out?',[
+    {label:'Practice multiplication',fn:numbers},
+    {label:'Choose a book',fn:openRead},
+    {label:'I’m stuck on homework',fn:()=>options('Try a smaller step','What do you know? Draw it. What is missing?',[
+      {label:'One more hint',fn:()=>options('Test your idea','Try a simple example. Ask an adult to check.',[])}
+    ])}
+  ]);
+}
+function guide(){
+  if(currentGuide===banker){
+    options('Gio at the bank','A deposit moves coins from wallet to bank.',[
+      {label:'Try the practice ATM',fn:()=>{closeRead();if(R3.xr.isPresenting)showATM();else toast('Tap Withdraw or Deposit on the ATM.')}}]);
+    return;
+  }
+  if(currentGuide===og){
+    options('Adventure Gio','I know the way out, naturally. Probably.',[
+      {label:'Explore the hedge maze',fn:()=>{closeRead();ctx.onMaze()}},
+      {label:'Visit the house',fn:()=>{closeRead();ctx.onHouse()}}
+    ]);
+    return;
+  }
+  if(window.GioActor)GioActor.play('talk');
+  options('Ask Gio','A curious mind is always welcome here.',[
+    {label:'Find my way',fn:()=>options('From the front door','Left to study. Right to bed. Straight to the yard.',[])},
+    {label:'Household practice',fn:chores},{label:'Study and play',fn:study},
+    {label:'Reading corner',fn:openRead},
+    {label:'How does the ATM work?',fn:()=>options('Practice coins','Deposits move wallet coins into savings.',[
+      {label:'What about withdrawals?',fn:()=>options('Withdrawals','Move coins back to your wallet. The total stays put.',[])}
+    ])}
+  ]);
+}
+const stations=[
+  [-2.5,1.96,'Household practice',chores],[-10,2.1,'Play Number Club',numbers],
+  [-10,-2.32,'Study with Gio',study],[-6,1.84,'Read on the sofa',openRead],
+  [6,-1.75,'Bedtime reading',openRead]
+];
+for(const [x,z,label,fn] of stations){
+  const hit=add(H,box(1.6,.94,.85),new THREE.MeshBasicMaterial({visible:false}),x,.56,z);
+  hit.userData.station=fn;home.targets.push(hit);
+}
+
 function asking(){if(mode||where!==out)return null;var list=[],near=function(x,z,d){return Math.hypot(me.x-x,me.z-z)<d};
+ if(currentGuide&&near(guidePos.x,guidePos.z,2.25))list.push({label:'Ask Gio',quiet:true,yes:guide});
+ for(const [x,z,label,fn] of stations)if(near(x,z-25.2,1.8))list.push({label,quiet:true,yes:fn});
  if(near(gatePoint.x,gatePoint.z,1.85))list.push({label:'Enter hedge maze',quiet:true,yes:ctx.onMaze});
  [0,1].forEach(function(i){var x=-5.5+[-1.8,0][i];if(swings[i].kid.visible&&near(x,-3.2,.9))list.push({label:'Ask for a turn',yes:function(){lend(swings[i].kid,x-.6,-2.2);getOn('swing',i)}})});
  if(home.readSpots.some(function(p){return near(p.x,p.z,1.15)}))list.push({label:'\ud83d\udcd6 Read here',quiet:true,yes:openRead});
@@ -209,11 +323,12 @@ function atmChoose(action){var before=atmBalance;if(action==='withdraw'&&atmBala
 function drawATM(){var c=sc.getContext('2d');c.fillStyle='#06305c';c.fillRect(0,0,256,192);c.textAlign='center';c.fillStyle='#ffd978';c.font='bold 19px sans-serif';c.fillText('GIO PRACTICE ATM',128,25);c.fillStyle='#fff';c.font='16px sans-serif';c.fillText('Bank: '+atmBalance+'  Wallet: '+atmWallet,128,49);[['Withdraw 10',65],['Deposit 10',104],['Reset practice',143]].forEach(function(a){c.fillStyle='#325979';c.fillRect(12,a[1],232,33);c.fillStyle='#fff';c.fillText(a[0],128,a[1]+22);});am.material.map.needsUpdate=true;}
 function showATM(){atmOpen=true;atmPanel.show('atm:'+atmBalance+':'+atmWallet,'Gio Bank · Practice','Pretend coins only • Bank: '+atmBalance+' • Wallet: '+atmWallet,[{label:'Withdraw 10 coins',fn:function(){atmChoose('withdraw');}},{label:'Deposit 10 coins',fn:function(){atmChoose('deposit');}},{label:'Reset practice balance',fn:function(){atmChoose('reset');}},{label:'Close ATM',fn:function(){atmOpen=false;atmPanel.hide();}}]);}
 drawATM();
-function hitObject(ctrl){if(inMaze)return false;out.updateMatrixWorld(true);if(atmPanel.hit(ray)||atmOpen)return true;var pals=Object.keys(others).map(function(k){return others[k].g});if(pals.length&&ray.intersectObjects(pals,true).length){doEmote('wave');return true}var list=[am].concat(home.targets,tiles);var h=ray.intersectObjects(list,false)[0];if(!h||h.distance>8)return false;if(h.object.userData.read){openRead();return true}if(h.object===am){if(R3.xr.isPresenting){showATM();return true;}var yy=(1-h.uv.y)*192;if(yy>=65&&yy<98)atmChoose('withdraw');else if(yy>=104&&yy<137)atmChoose('deposit');else if(yy>=143&&yy<176)atmChoose('reset');toast('Practice bank: '+atmBalance+' coins · wallet: '+atmWallet);return true;}if(home.pick(h.object,ctrl)){toast('Garden ball');return true;}flip(h.object);return true;}
+function hitObject(ctrl){if(inMaze)return false;out.updateMatrixWorld(true);if(atmPanel.hit(ray)||atmOpen)return true;var pals=Object.keys(others).map(function(k){return others[k].g});if(pals.length&&ray.intersectObjects(pals,true).length){doEmote('wave');return true}if(currentGuide&&Math.hypot(me.x-guidePos.x,me.z-guidePos.z)<3.8&&ray.intersectObject(currentGuide.userData.target).length){guide();return true}
+var list=[am].concat(home.targets,tiles);var h=ray.intersectObjects(list,false)[0];if(!h||h.distance>8)return false;if(h.object.userData.station){if(h.distance>3)return false;h.object.userData.station();return true}if(h.object.userData.read){openRead();return true}if(h.object===am){if(R3.xr.isPresenting){showATM();return true;}var yy=(1-h.uv.y)*192;if(yy>=65&&yy<98)atmChoose('withdraw');else if(yy>=104&&yy<137)atmChoose('deposit');else if(yy>=143&&yy<176)atmChoose('reset');toast('Practice bank: '+atmBalance+' coins · wallet: '+atmWallet);return true;}if(home.pick(h.object,ctrl)){toast('Garden ball');return true;}flip(h.object);return true;}
 
 function hitTile(){out.updateMatrixWorld();var h=ray.intersectObjects(tiles)[0];if(h&&h.distance<9){flip(h.object);return true}return false}
 var ask=null;
-function act(){if(ask){ask.yes();if(!ask||!ask.quiet)toast('Sure, your turn!')}}
+function act(){if(!readBox&&ask){ask.yes();if(!ask||!ask.quiet)toast('Sure, your turn!')}}
 /* Read menu at the picnic spot: a panel in the headset, a card on screens. */
 var readBox=null;
 function closeRead(){if(readBox){readBox.remove();readBox=null}atmOpen=false;atmPanel.hide()}
@@ -270,11 +385,13 @@ function resetMaze(turn=0){
   me.pitch=0;controls={};reset();
 }
 var api={on:false,scene:out,me:me,
- enter:function(headTurn,maze){api.on=true;me.x=-15.4;me.z=7.7;me.yaw=-1.107-(headTurn||0);me.pitch=-.04;armed=false;lastKind='';blend=1;reset();if(/start=yard/.test(location.search)&&!api.seenYard){api.seenYard=true;me.x=home.readSpots[0].x+3.4;me.z=home.readSpots[0].z+4.6;me.yaw=.65}out.add(rig);camera.add(prompt);camera.add(msg);lines.forEach(function(l){l.visible=true});if(maze){
+ enter:function(headTurn,maze,house){api.on=true;me.x=-15.4;me.z=7.7;me.yaw=-1.107-(headTurn||0);me.pitch=-.04;armed=false;lastKind='';blend=1;reset();if(/start=yard/.test(location.search)&&!api.seenYard){api.seenYard=true;me.x=home.readSpots[0].x+3.4;me.z=home.readSpots[0].z+4.6;me.yaw=.65}out.add(rig);camera.add(prompt);camera.add(msg);lines.forEach(function(l){l.visible=true});if(maze){
    inMaze=true;solved=false;ask=null;
    if(!mazeScene)mazeScene=GioEstate.maze();
    api.scene=mazeScene;mazeScene.add(rig);resetMaze(headTurn);
    toast('Find the golden gate');
+ }else if(house){
+   me.x=0;me.z=-19.84;me.yaw=-(headTurn||0);toast('Welcome to Gio’s house');
  }else toast('Welcome to the cul-de-sac')},
  leave:function(){api.on=false;inMaze=false;api.scene=out;ask=null;prompt.visible=false;msg.visible=false;leaveRoom();closeRead();[0,1].forEach(function(i){home.release(R3.xr.getController(i));});reset();camera.remove(prompt);camera.remove(msg);lines.forEach(function(l){l.visible=false})},
  jump:function(){jump()},act:act,
@@ -288,13 +405,16 @@ var api={on:false,scene:out,me:me,
   if(vr){var ses=R3.xr.getSession(),loc=GioVR.movement(ses,controls,dt,1);f=loc.speed/2.6;s=0;turn=0;up=0;vrSpeed=loc.speed;me.yaw+=loc.snap;
    q.setFromRotationMatrix(R3.xr.getCamera(camera).matrixWorld);head=eu.setFromQuaternion(q).y+loc.snap;
    if(atmOpen){me.yaw-=loc.snap;vrSpeed=0;f=0;controls.speed=0;}}
+  if(readBox){turn=up=0;}
   me.yaw-=turn*2*dt;if(!vr)head=me.yaw;if(mode&&mode.type==='top')mode.side=s;me.pitch=Math.max(-.6,Math.min(.6,me.pitch+up*1.2*dt));
+  if(readBox){f=s=0;}
   if(!mode){if(vy||h){h+=vy*dt;vy-=11*dt;if(h<=0){h=0;vy=0}}
    var len=Math.max(1,Math.hypot(f,s)),sp=6*dt/len,sx=Math.sin(head),cz=Math.cos(head),dx=vr?-sx*vrSpeed*dt:(-sx*f+cz*s)*sp,dz=vr?-cz*vrSpeed*dt:(-cz*f-sx*s)*sp;
    [[me.x+dx,me.z],[null,me.z+dz]].forEach(function(w){var x=w[0]===null?me.x:w[0],z=w[1];
     if(inMaze?!GioEstate.blocked(x,z):(Math.hypot(x,z)<36||(Math.abs(x)<6.5&&z>-39&&z<-21))&&!home.blocked(x,z)&&!solid.some(function(c){return Math.hypot(x-c[0],z-c[1])<c[2]+.4})){me.x=x;me.z=z}})}
   if(!inMaze)tick.forEach(function(fn){fn(time,dt)});
   var eye=ride(Math.max(-1,Math.min(1,f)),dt);
+  if(!inMaze)placeGuide(dt);
   og.userData.arm.rotation.z=-2.4+Math.sin(time*5)*.3;
   var kind=mode?mode.type:'';goal.copy(eye||goal.set(me.x,1.65+h+(!inMaze&&onTramp()?.55:0),me.z));if(kind!==lastKind){from.copy(seen);blend=0;lastKind=kind}blend=Math.min(1,blend+dt/.4);seen.copy(from).lerp(goal,blend*blend*(3-2*blend));if(blend===1)seen.copy(goal);
   if(!vr&&atmOpen){atmOpen=false;atmPanel.hide();}if(vr){rig.position.set(seen.x,seen.y-1.65,seen.z);rig.rotation.y=me.yaw}
@@ -312,7 +432,7 @@ var api={on:false,scene:out,me:me,
   freeThings();
   joinRoom();friends(time,dt);
   if(vr&&room){var src=R3.xr.getSession().inputSources,bNow=false;for(var si=0;si<src.length;si++){var gp=src[si].gamepad;if(gp&&gp.buttons[5]&&gp.buttons[5].pressed)bNow=true}if(bNow&&!bWas)doEmote('wave');bWas=bNow}
-  ask=asking();
+  ask=atmOpen||readBox?null:asking();
   prompt.visible=vr&&!!(ask||mode);if(ask)prompt.set('Trigger: '+ask.label);else if(mode)prompt.set('A: jump off');
   if(clockNow>msgUntil)msg.visible=false;
   var near=-1;soon.forEach(function(d,i){if(!mode&&Math.hypot(me.x-d[0],me.z-d[1])<1.6)near=i});if(near>=0&&near!==lastSoon)toast(soon[near][2]);lastSoon=near;
