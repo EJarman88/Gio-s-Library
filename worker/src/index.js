@@ -1,3 +1,4 @@
+import { eligible, connect } from './lounge.js';
 import { story } from './story.js';
 // Gio's Library API (Cloudflare Worker + D1 + Durable Objects)
 // Secrets to set:  ADMIN_KEY (admin passphrase), TOKEN_SECRET (long random string)
@@ -145,10 +146,30 @@ export default {
 
       // ---------- needs a login ----------
       let me = await authUser(env, req);
+      if (path === '/api/lounge/live') {
+        const [protocol, token] = (req.headers.get('Sec-WebSocket-Protocol') || '').split(/,\s*/);
+        if (protocol !== 'gio-live' || req.headers.get('Upgrade') !== 'websocket' ||
+            !env.ALLOWED_ORIGIN.split(',').map(x=>x.trim()).includes(req.headers.get('Origin')))
+          return err(env, req, 'Invalid connection.', 403);
+        const family = url.searchParams.get('mode')==='family';
+        const adult = await readToken(env, token);
+        if (!adult || !await eligible(env, adult, family)) return err(env, req, 'Lounge access required.', 403);
+        const stub = env.ROOMS.get(env.ROOMS.idFromName(family?'private:family':'private:velvet'));
+        return stub.fetch(new Request(req.url, {headers:{Upgrade:'websocket','Sec-WebSocket-Protocol':'gio-live',
+          'x-gio-user':encodeURIComponent(JSON.stringify({...adult,family}))}}));
+      }
       if (!me && path.startsWith('/api/room/')) me = await readToken(env, url.searchParams.get('token')); // browsers cannot set headers on a WebSocket
       if (!me) return err(env, req, 'Please log in.', 401);
 
       if (path.startsWith('/api/story/')) return await story(req, env, url, me, { json, err, cors, audit });
+
+      if (path === '/api/lounge' && req.method === 'GET') {
+        const family = url.searchParams.get('mode')==='family';
+        if (!await eligible(env, me, family)) return err(env, req, 'Lounge access required.', 403);
+        const response = json(env, req, family ? { canSwitch: await eligible(env,me) } : { meeting: env.LOUNGE_URL || '', phone: env.LOUNGE_PHONE || '', instructions: env.LOUNGE_INSTRUCTIONS || '' });
+        response.headers.set('Cache-Control','private, no-store');
+        return response;
+      }
 
       if (path === '/api/me') return json(env, req, { user: { id: me.uid, nickname: me.nick, role: me.role } });
       if (path === '/api/card' && req.method === 'GET') {
@@ -254,6 +275,8 @@ export class Room {
     this.dirty = false;
   }
   async fetch(req) {
+    if (new URL(req.url).pathname === '/api/lounge/live')
+      return connect(this, JSON.parse(decodeURIComponent(req.headers.get('x-gio-user'))));
     const u = JSON.parse(req.headers.get('x-gio-user') || '{}');
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
